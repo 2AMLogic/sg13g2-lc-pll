@@ -8,14 +8,15 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-11-26T16:45:50Z (snapshot; compare against live labels)_
+_Generated: 2026-11-28T19:37:29Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
-Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a human merge decision is missing.
+Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#200**: docs(sim): trace two missed terminal-count captures in the hot divider
-- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met
-- **#262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump
+- **#200**: docs(sim): trace two missed terminal-count captures in the hot divider *(held: champion ratification hold)*
+- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met *(held: champion ratification hold)*
+- **#262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump *(held: champion ratification hold)*
+- **#499**: chore: resync installed Loom surfaces *(held: champion critical-file hold)*
 
 ## Very Important
 
@@ -39,9 +40,15 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — only a h
 
 ## Ready
 
-Human-approved issues ready for implementation (`loom:issue`).
+Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
 - **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
+
+## Issues with Open PRs (Not Dispatchable)
+
+`loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
+
+_None._
 
 ## In Progress
 
@@ -59,11 +66,12 @@ _None._
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review and are queued for Champion auto-merge (`loom:pr`).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#200**: docs(sim): trace two missed terminal-count captures in the hot divider
-- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met
-- **#262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump
+- **#200**: docs(sim): trace two missed terminal-count captures in the hot divider — closes #197 *(held: champion ratification hold)*
+- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
+- **#262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump — closes #252 *(held: champion ratification hold)*
+- **#499**: chore: resync installed Loom surfaces *(held: champion critical-file hold)*
 
 ## Proposed
 
@@ -97,13 +105,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 3 |
+| Operator merge-risk holds | 4 |
 | Very important | 1 |
 | Important | 9 |
-| Ready (`loom:issue`) | 1 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
 | In Progress (`loom:building`) | 3 |
+| Held, no other bucket | 9 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 4 |
 | Curated | 13 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
