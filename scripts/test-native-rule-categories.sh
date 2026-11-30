@@ -64,10 +64,11 @@ if grep -qx 'MIM.gR' "${LIST}"; then
   echo "FAIL MIM.gR is in the committed list but the derivation assumes it is not declared"; bad=$((bad+1))
 fi
 run_gen --region-area 200000 --out "${T}/mim.txt" >/dev/null 2>&1
-if [ "$(comm -13 "${LIST}" "${T}/mim.txt" | tr -d ' \n')" = "MIM.gR" ]; then
+# LC_ALL=C: both lists are in the generator's byte order, which comm must not re-collate by locale
+if [ "$(LC_ALL=C comm -13 "${LIST}" "${T}/mim.txt" | tr -d ' \n')" = "MIM.gR" ]; then
   echo "PASS MIM.gR is declared only above the recommended total MIM area"
 else
-  echo "FAIL feeding a large MIM area did not add exactly MIM.gR"; comm -13 "${LIST}" "${T}/mim.txt" | head; bad=$((bad+1))
+  echo "FAIL feeding a large MIM area did not add exactly MIM.gR"; LC_ALL=C comm -13 "${LIST}" "${T}/mim.txt" | head; bad=$((bad+1))
 fi
 
 # 4b. the layout premises behind 4a and Seal.l, measured rather than assumed
