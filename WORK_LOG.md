@@ -4,6 +4,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-11-30
 
+- **PR #515**: refactor(sim/cp-mc): guard summarize.py's CLI and split make_request.py's request assembly
+- **Issue #513** (closed): Simplify sim/cp-mc/summarize.py and make_request.py: remove dead negative-report load and guard module entry point
 - **PR #512**: test: cover strip-svaricap's mixed 63/0 path on a synthetic cell
 - **PR #510**: fix: erase SVaricap labels in place in strip-svaricap, not clear-and-reinsert
 - **PR #508**: fix: pin LC_ALL=C on comm in test-native-rule-categories.sh check 4a
