@@ -25,3 +25,15 @@ def test_crossing_window(tmp_path, start, stop, edges, summary):
     assert crossings.rstrip() == f"v(x) {edges}"
     rows = subprocess.check_output([*cmd, "v(x)", "--t0", start, "--t1", stop], text=True)
     assert rows.splitlines()[1].split("\t") == ["v(x)", *summary]
+
+
+def test_table_rise_without_pre_edge_sample(tmp_path):
+    raw = tmp_path / "early.raw"
+    raw.write_text(
+        "No. Variables: 2\nNo. Points: 4\nVariables:\n"
+        "\t0\ttime\ttime\n\t1\tv(x)\tvoltage\nValues:\n"
+        "0 0 0\n1 1e-10 3.3\n2 2e-10 0\n3 3e-10 3.3\n"
+    )
+    cmd = [sys.executable, str(SCRIPT), str(raw)]
+    table = subprocess.check_output([*cmd, "--table", "v(x)", "0", "1", "v(x)"], text=True)
+    assert table.splitlines() == ["t_ns\tx", "0.05\tX", "0.25\t1"]
