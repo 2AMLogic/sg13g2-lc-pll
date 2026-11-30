@@ -4,6 +4,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-11-30
 
+- **PR #262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump
+- **PR #200**: docs(sim): trace two missed terminal-count captures in the hot divider
+- **Issue #252** (closed): Spec section 4: state the reference phase-noise requirement and define method N for the switching blocks (decision record)
 - **PR #515**: refactor(sim/cp-mc): guard summarize.py's CLI and split make_request.py's request assembly
 - **Issue #513** (closed): Simplify sim/cp-mc/summarize.py and make_request.py: remove dead negative-report load and guard module entry point
 - **PR #512**: test: cover strip-svaricap's mixed 63/0 path on a synthetic cell
