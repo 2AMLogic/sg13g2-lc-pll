@@ -401,6 +401,12 @@ fail and the control legs still pass, so the script discriminates rather than re
 It needs klt and a python with `klayout` but no PDK; like the other local-only scripts it is not
 in `scripts/ci-harness.sh`, whose runner installs the 0.8.0 signoff pin.
 
+The strip's own mixed-`63/0` path — a cell holding `SVaricap` texts *together with* other shapes,
+a case `layout/top.gds` never presents (its varactor cells carry the label and nothing else on
+`63/0`) and the one that segfaulted before #510 — is covered by
+`scripts/test-drc-strip-svaricap.sh` (#511), a local-only test on a synthetic cell that needs only
+a python with `klayout`.
+
 **Coverage of the cited (curated) report, verbatim** — the clean verdict is clean **for covered
 layers**: `coverage.rules_skipped` = `[]`. `coverage.deck_scope` =
 `['Act','Cnt','Gat','M1','M2','M3','M4','M5','MIM','NW','TM1','TM2','TV1','TV2','V1','V2','V3','V4','pSD','x']`.
