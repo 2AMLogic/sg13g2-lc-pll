@@ -52,41 +52,9 @@ else
 fi
 
 # 3. Negative control. Delete every SVaricap text on TEXT_0 (63/0) from a scratch copy --
-#    geometry untouched, labels gone -- and the carve-out must stop applying.
-"${PY}" -I - "${G}" "${T}/stripped.gds" >/dev/null <<'PYEOF'
-import sys
-
-import klayout.db as db
-
-src, dst = sys.argv[1], sys.argv[2]
-ly = db.Layout()
-ly.read(src)
-idx = ly.layer(63, 0)
-removed = 0
-for cell in ly.each_cell():
-    shapes = cell.shapes(idx)
-    keep, drop = [], 0
-    for sh in shapes.each():
-        if sh.is_text() and sh.text_string == "SVaricap":
-            drop += 1
-        else:
-            keep.append(sh.dup())
-    if drop:
-        shapes.clear()
-        for sh in keep:
-            shapes.insert(sh)
-        removed += drop
-ly.write(dst)
-PYEOF
-rc=$?
-labels="$("${PY}" -I -c '
-import sys
-import klayout.db as db
-ly = db.Layout(); ly.read(sys.argv[1])
-idx = ly.layer(63, 0)
-print(sum(1 for c in ly.each_cell() for s in c.shapes(idx).each()
-          if s.is_text() and s.text_string == "SVaricap"))
-' "${G}" 2>/dev/null)"
+#    geometry untouched, labels gone -- and the carve-out must stop applying. The strip prints
+#    how many labels it removed, which is the count the as-built stream carries.
+labels="$("${PY}" -I "${ROOT}/scripts/drc_checks.py" strip-svaricap "${G}" "${T}/stripped.gds")"; rc=$?
 if [ "${rc}" = 0 ] && [ "${labels}" = "${EXPECT_LABELS}" ]; then
   ok "stream carries the ${EXPECT_LABELS} recorded SVaricap labels on 63/0"
 else

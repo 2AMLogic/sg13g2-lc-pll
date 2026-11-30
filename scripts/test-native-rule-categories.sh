@@ -49,27 +49,7 @@ else
 fi
 
 # 2. include-chain hashes still match the recorded provenance
-python3 -I - "${PROV}" "${PDK_ROOT}" <<'PYEOF' || bad=$((bad+1))
-import hashlib, json, sys
-prov_path, pdk_root = sys.argv[1], sys.argv[2]
-prov = json.load(open(prov_path))
-drift = []
-for entry in prov["include_chain"]:
-    path = f"{pdk_root}/{entry['path']}"
-    try:
-        got = "sha256:" + hashlib.sha256(open(path, "rb").read()).hexdigest()
-    except OSError as exc:
-        drift.append(f"{entry['path']}: {exc}")
-        continue
-    if got != entry["content_hash"]:
-        drift.append(f"{entry['path']}: {entry['content_hash']} -> {got}")
-if drift:
-    print("FAIL deck include chain drifted from the recorded provenance:")
-    for line in drift:
-        print("  " + line)
-    sys.exit(1)
-print(f"PASS all {len(prov['include_chain'])} deck files match their recorded sha256")
-PYEOF
+python3 -I "${ROOT}/scripts/drc_checks.py" include-hashes "${PROV}" "${PDK_ROOT}" || bad=$((bad+1))
 
 # 3. the declared set does not depend on chip area (en_tiles switches run mode only)
 run_gen --chip-area 2000000 --out "${T}/tiled.txt" >/dev/null 2>&1
@@ -93,50 +73,13 @@ fi
 # 4b. the layout premises behind 4a and Seal.l, measured rather than assumed
 LAYOUT_PY="${LAYOUT_PY:-${ROOT}/.venv/bin/python}"
 if [ -x "${LAYOUT_PY}" ] && "${LAYOUT_PY}" -c 'import klayout.db' 2>/dev/null; then
-  "${LAYOUT_PY}" -I - "${ROOT}/layout/top.gds" "${LIST}" <<'PYEOF' || bad=$((bad+1))
-import sys
-import klayout.db as db
-gds, list_path = sys.argv[1], sys.argv[2]
-declared = {line.strip() for line in open(list_path) if line.strip()}
-ly = db.Layout(); ly.read(gds); dbu = ly.dbu
-def area_um2(layer, datatype):
-    li = ly.find_layer(layer, datatype)
-    if li is None:
-        return 0.0
-    r = db.Region(ly.top_cell().begin_shapes_rec(li)); r.merge()
-    return r.area() * dbu * dbu
-MIM_GR_MAX = 174800.0          # rule_decks/sg13g2_tech_default.json, Mim_gR
-mim = area_um2(36, 0)          # mim_drw
-seal = area_um2(39, 4)         # edgeseal_bound
-fail = 0
-if mim >= MIM_GR_MAX:
-    print(f"FAIL total MIM area {mim:.1f} um2 reaches the MIM.gR maximum {MIM_GR_MAX} um2: "
-          "the deck would declare MIM.gR and the committed list is stale")
-    fail += 1
-else:
-    print(f"PASS total MIM area {mim:.1f} um2 is under the MIM.gR maximum {MIM_GR_MAX} um2")
-if seal > 0.0 or "Seal.l" in declared:
-    print(f"FAIL EdgeSeal boundary (39/4) area {seal:.1f} um2: the deck would declare Seal.l")
-    fail += 1
-else:
-    print("PASS no EdgeSeal boundary (39/4) in the stream, so Seal.l stays undeclared")
-sys.exit(1 if fail else 0)
-PYEOF
+  "${LAYOUT_PY}" -I "${ROOT}/scripts/drc_checks.py" layout-premises "${ROOT}/layout/top.gds" "${LIST}" || bad=$((bad+1))
 else
   echo "SKIP layout premise checks (no python with klayout at ${LAYOUT_PY})"
 fi
 
 # 5. the geometry-gated rule files are not part of this deck's include chain
-python3 -I - "${PROV}" <<'PYEOF' || bad=$((bad+1))
-import json, sys
-prov = json.load(open(sys.argv[1]))
-paths = [e["path"] for e in prov["include_chain"]]
-gated = [p for p in paths if p.endswith(("density.drc", "antenna.drc", "sg13g2_maximal.drc"))]
-if gated:
-    print(f"FAIL geometry-gated rule file(s) now in the include chain: {gated}")
-    sys.exit(1)
-print(f"PASS include chain ({len(paths)} files) carries no density/antenna/maximal rule file")
-PYEOF
+python3 -I "${ROOT}/scripts/drc_checks.py" include-ungated "${PROV}" || bad=$((bad+1))
 
 # 6. negative controls -- each switch must actually move the set
 neg() {  # name, expected-direction, grep-pattern that must disappear, --set args...
