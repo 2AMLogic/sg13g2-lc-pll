@@ -2,6 +2,11 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide triage agent.
 
+### 2026-11-30
+
+- **PR #506**: refactor: extract inline Python from the layout and DRC harnesses into tracked helpers
+- **Issue #504** (closed): Extract remaining inline Python blocks (96 lines) from the 3 local layout and DRC test harnesses
+
 ### 2026-11-26
 
 - **Issue #492** (closed): Use the recorded yield limit for each charge-pump worst-corner count
