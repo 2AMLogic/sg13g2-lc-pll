@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""Build the negative-control GDS streams scripts/test-layout-top.sh feeds its checkers.
+"""Build the negative-control GDS streams the local layout harnesses feed their checkers.
 
-usage: layout_top_fixtures.py <top.gds> <out_dir>
+usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
-Writes edited, intr, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup, ind_array, ind_rot,
-ind_mirror, ind_nested and ind_away (.gds) into <out_dir>. Every fixture is read back and the
-property it exists to exercise is asserted; a fixture that cannot discriminate exits non-zero
-with a message, which the caller scores as a harness failure rather than a passing control.
+Default mode (scripts/test-layout-top.sh) writes edited, intr, ind_intr, ind_touch, ind_shift,
+ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
+<out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
+fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
+harness failure rather than a passing control.
+--vco-scaffold (scripts/test-layout-vco.sh) writes vco_edited, intruder and cut_ring (.gds): the
+same VCO edit and keep-out intruder as edited / intr, plus the guard ring (Activ) with its left
+side cut out. klt's own refusal status lines discriminate those, so they carry no readback guard.
 Run as `python -I` with a python that can import klayout.
 """
 import sys
@@ -30,11 +34,38 @@ def first_ind_marker(ly):
     return next(db.Region(ly.cell("vco").begin_shapes_rec(ly.layer(27, 0))).merged().each())
 
 
+def vco_edit(ly, path):
+    """A shape inside the VCO cell: the placed subtree must then differ from the pinned stream."""
+    ly.cell("vco").shapes(ly.layer(8, 0)).insert(db.Box(0, 0, 1000, 1000)); ly.write(path)
+
+
+def keepout_intruder(ly, path):
+    """An intruder box on 8/0 inside the keep-out margin, outside the VCO: keepout-check flags it."""
+    ly.cell("lc_pll_top").shapes(ly.layer(8, 0)).insert(db.Box(-320000, 100000, -315000, 105000)); ly.write(path)
+
+
+def cut_ring(ly, path):
+    """The guard ring (Activ, 1/0) minus a box on its left side: ring-check reports it broken."""
+    ring = ly.cell("lc_pll_top").shapes(ly.layer(1, 0))
+    cut = db.Region(db.Box(-332000, 100000, -330000, 102000))
+    kept = db.Region(ring) - cut
+    ring.clear(); ring.insert(kept); ly.write(path)
+
+
+def vco_scaffold(g, t):
+    ly = load_layout(g)   # 1: a shape inside the VCO cell
+    vco_edit(ly, t + "/vco_edited.gds")
+    ly = load_layout(g)   # 2: an intruder inside the keep-out margin, outside the VCO
+    keepout_intruder(ly, t + "/intruder.gds")
+    ly = load_layout(g)   # 3: cut the guard ring (Activ) on its left side
+    cut_ring(ly, t + "/cut_ring.gds")
+
+
 def main(g, t):
     ly = load_layout(g)
-    ly.cell("vco").shapes(ly.layer(8, 0)).insert(db.Box(0, 0, 1000, 1000)); ly.write(t + "/edited.gds")
+    vco_edit(ly, t + "/edited.gds")
     ly = load_layout(g)
-    ly.cell("lc_pll_top").shapes(ly.layer(8, 0)).insert(db.Box(-320000, 100000, -315000, 105000)); ly.write(t + "/intr.gds")
+    keepout_intruder(ly, t + "/intr.gds")
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard
@@ -139,6 +170,11 @@ def main(g, t):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        sys.exit("usage: layout_top_fixtures.py <top.gds> <out_dir>")
-    main(sys.argv[1], sys.argv[2])
+    args = sys.argv[1:]
+    if args[:1] == ["--vco-scaffold"]:
+        args, build = args[1:], vco_scaffold
+    else:
+        build = main
+    if len(args) != 2:
+        sys.exit("usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>")
+    build(args[0], args[1])
