@@ -96,17 +96,9 @@ def cmd_strip_svaricap(src, dst):
     removed = 0
     for cell in ly.each_cell():
         shapes = cell.shapes(idx)
-        keep, drop = [], 0
-        for sh in shapes.each():
-            if sh.is_text() and sh.text_string == "SVaricap":
-                drop += 1
-            else:
-                keep.append(sh.dup())
-        if drop:
-            shapes.clear()
-            for sh in keep:
-                shapes.insert(sh)
-            removed += drop
+        for sh in [s for s in shapes.each() if s.is_text() and s.text_string == "SVaricap"]:
+            shapes.erase(sh)
+            removed += 1
     ly.write(dst)
     print(removed)
     return 0
