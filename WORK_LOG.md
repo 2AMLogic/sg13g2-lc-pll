@@ -4,6 +4,13 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-11-30
 
+- **PR #512**: test: cover strip-svaricap's mixed 63/0 path on a synthetic cell
+- **PR #510**: fix: erase SVaricap labels in place in strip-svaricap, not clear-and-reinsert
+- **PR #508**: fix: pin LC_ALL=C on comm in test-native-rule-categories.sh check 4a
+- **PR #499**: chore: resync installed Loom surfaces
+- **Issue #511** (closed): test: no regression test covers strip-svaricap's mixed-63/0 path (the one #505 fixed)
+- **Issue #507** (closed): test-native-rule-categories.sh check 4a feeds comm(1) unsorted input
+- **Issue #505** (closed): fix: strip-svaricap reinserts shape copies invalidated by Shapes.clear() (use-after-free, latent in the SVaricap negative control)
 - **PR #506**: refactor: extract inline Python from the layout and DRC harnesses into tracked helpers
 - **Issue #504** (closed): Extract remaining inline Python blocks (96 lines) from the 3 local layout and DRC test harnesses
 
