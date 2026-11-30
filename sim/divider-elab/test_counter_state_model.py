@@ -36,7 +36,7 @@ def _dt_at(d, snap):
     # restored). settle() does not mutate state, but restore anyway so the counter stays reusable.
     saved = dict(d.m.state)
     d.m.state = {b: snap["q"][i] for i, b in enumerate(csm.MSB_FIRST)}
-    d.m.state.update({"b3": snap["b"][0], "b2": snap["b"][1], "b1": snap["b"][2],
+    d.m.state.update({"b3": snap["b"][0], "b2": snap["b"][1],
                       "TC": snap["tc"], "TCN": 1 - snap["tc"], "TC2": snap["tc2"]})
     dt = d.m.settle(d.ext)["DT"]
     d.m.state = saved
@@ -124,9 +124,11 @@ def test_m_code_3_loads_onto_pre_terminal():
 
 def test_m_codes_0_and_1_do_not_period_m():
     # Outside the window (spec row 3 needs M >= 7): the wrap does not reload on the
-    # terminal-count path, so the output period is not the M code.
+    # terminal-count path, so the output period is not the M code. M = 1 free-runs
+    # 1 -> 0 -> 7 -> ... -> 1 (period 9) since #199: the b3 count term is the state-9
+    # decode, so a counter that misses its reload wraps 0 -> 7 instead of 0 -> 15.
     assert csm.analyse(0)["period"] == 16
-    assert csm.analyse(csm.P_MAIN)["period"] == 17
+    assert csm.analyse(csm.P_MAIN)["period"] == 9
 
 
 if __name__ == "__main__":
