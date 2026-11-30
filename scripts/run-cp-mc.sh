@@ -65,7 +65,7 @@ cp "${WORK}/neg/request.json" "${REC_DIR}/${ID}-request-negative-control.json"
 cp "${WORK}/yield-target.json" "${REC_DIR}/${ID}-yield-target.json"
 cp "${WORK}/yield-fallback.json" "${REC_DIR}/${ID}-yield-fallback.json"
 cp "${WORK}/yield-target.txt" "${REC_DIR}/${ID}-yield-target.txt"
-python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${WORK}/neg/report.json" "${REC_DIR}/${ID}-yield-target.json" \
+python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${REC_DIR}/${ID}-yield-target.json" \
   "${REC_DIR}/${ID}-yield-fallback.json" --id "${ID}" --commit "${COMMIT}${DIRTY}" --n "${N}" --n-control "${NC}" --seed "${SEED}" \
   --pdk-tag "$(jq -r .pdk.release_tag "${PINS}")" --host "$(hostname)" --klt "$(klt --version 2>&1 | head -1)" > "${REC}"
 echo "record: ${REC#"${ROOT}/"} (klt yield target-limits exit ${yrc})"
