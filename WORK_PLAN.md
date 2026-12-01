@@ -8,14 +8,14 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-01T02:09:13Z (snapshot; compare against live labels)_
+_Generated: 2026-12-01T21:06:25Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met *(held: champion ratification hold)*
-- **#517**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
+- **#553**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -34,16 +34,18 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
 - **#97**: Divider/prescaler stops dividing at 3.630 V and 125 C corners (row 11 C-grid) *(held)*
+- **#173**: Loaded-VCO corner grid: 125 C units do not converge on the batch route (G2 open) *(held)*
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
+- **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start *(held)*
+- **#277**: README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet") *(held)*
 - **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
-- **#519**: PFD charge-vs-delay bench per C-grid corner: I_eff, tau_0 and UP/DN state durations (inputs to the method-N conversion)
+- **#521**: Divider counters: two-gate next-state paths miss setup at SLOW/125C 687.5 MHz; acounter D1 fall misses on 7 -> 6 at TYP/125C 687.5 MHz (A = 7) *(held)*
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
 - **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
-- **#519**: PFD charge-vs-delay bench per C-grid corner: I_eff, tau_0 and UP/DN state durations (inputs to the method-N conversion)
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -71,8 +73,8 @@ _None._
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
-- **#517**: chore(loom): resync installed Loom to v0.20.59 *(held: champion merge-risk hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
+- **#553**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -91,7 +93,6 @@ Issues carrying `loom:curated`.
 - **#277**: README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet") *(curated)* *(held)*
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4) *(curated)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
-- **#519**: PFD charge-vs-delay bench per C-grid corner: I_eff, tau_0 and UP/DN state durations (inputs to the method-N conversion) *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -109,13 +110,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 3 |
 | Very important | 1 |
-| Important | 10 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 2 |
+| Important | 13 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
 | In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 9 |
+| Held, no other bucket | 5 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 3 |
-| Curated | 14 |
+| Curated | 13 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
