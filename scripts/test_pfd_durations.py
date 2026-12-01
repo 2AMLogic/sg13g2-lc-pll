@@ -290,6 +290,27 @@ def test_report_to_inputs_file_chain(tmp_path):
     assert len(doc["corners"]) == 1 and len(missing) == 2
 
 
+def test_report_with_a_lost_shard_slot_parses():
+    """A sharded run a Spot reclaim interrupted: `remote.fleet[]` carries a null slot for the lost
+    shard, its units come back `lost_shard`, and the run is resumable. The parser reads the job ids
+    null-safe and the grader refuses the lost units by name (CORNER_ERROR), never as numbers."""
+    rep = synthetic_report([klt_corner(synthetic_corner_dict(synthetic_rows()))])
+    rep["status"], rep["passed"], rep["errored"] = "error", 0, 1
+    rep["corners"][0]["status"] = "error"
+    rep["corners"][0]["diagnostics"] = [{"severity": "error", "code": "lost_shard", "message": "batch shard lost"}]
+    rep["corners"][0]["measurements"] = []
+    rem = rep["environment"]["remote"]
+    rem["job_id"] = "klt-sim-done"
+    rem["fleet"] = [None, {"job_id": "klt-sim-done", "state": "done", "instance_type": "c7i.4xlarge", "runner_klt_version": "0.9.0"}]
+    rem["job_ids"] = ["klt-sim-done"]
+    rem["unrun_units"], rem["resumable"] = 1, True
+    run = pb.parse_report(rep)
+    assert run["job_ids"] == ["klt-sim-done"] and run["runner_klt_version"] == "0.9.0" and run["instance_type"] == "c7i.4xlarge"
+    [(code, message)] = list(pb.grade(run).values())[0]
+    assert code == "CORNER_ERROR" and "lost_shard" in message
+    assert pb.charge_balance(run["corners"][0]["rows"]) is None
+
+
 def test_record_writes_the_ten_fields_per_corner(tmp_path):
     c = synthetic_corner_dict(synthetic_rows())
     assert pb.grade_corner(c) == []                # sets c["balance"], as cmd_record does before writing

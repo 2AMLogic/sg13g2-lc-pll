@@ -53,6 +53,7 @@ saves `v(up)` and `v(dn)` next to `i(VO)`, so every nominal record carries these
 scripts/run-pfd-sweep.sh corners debug        # one corner (mos_tt, 27 C, 3.3 V, V_ctrl 2.0 V) on the batch fleet; deck and log kept
 scripts/run-pfd-sweep.sh corners stage1 | stage2   # the C-grid (30 + 36 corners) on the batch fleet; never run locally
 scripts/run-pfd-sweep.sh attach <run dir> <job id | shard map>   # finish a run whose client died
+scripts/run-pfd-sweep.sh resume <run dir>                      # finish a run a Spot reclaim interrupted (only the lost units re-run)
 scripts/run-pfd-sweep.sh report <run dir>    # rebuild a run's .md from its saved request + report (no PDK, no klt)
 python3 -I sim/pfd/pfd_balance.py inputs --report records/<id>-stage1/report.json.gz \
     --pump-noise-report ../pump-noise/records/<id>-stage1/report.json.gz --source-record sim/pfd/records/<id>-stage1.md \
@@ -92,12 +93,21 @@ points within +-100 ps of tau_0 (the nominal script's whole-curve monotonicity i
 250 ps, its solver noise reaches -2.3 fC per step at -40 C, far from every tau_0 read here, 816 to 1122 ps), or a bracketing cycle
 without exactly one overlapping UP and DN pulse (`PULSE_SHAPE`).
 
+The stage-1 run's second shard was Spot-reclaimed twice (jobs `klt-sim-4bbe9163e9e2`, `klt-sim-84b16d2688b2`); `resume`
+re-ran its 15 units as `klt-sim-9ba019d2688b2` and harvested the 15 the first shard (`klt-sim-02c94b5489b7`) had finished.
+The record's header names the job that finished the re-run; the run directory keeps every job's receipt
+(`out/batch-receipt*.json`) and stderr, and the report's `remote.run` counts the rounds.
+
 **Record.** `records/<id>-<name>/` holds the run as the fleet saw it (`request.json`, `body.cir`, the klt
 report, stderr; the debug run also its deck and ngspice log) and `records/<id>-<name>.md` the record: the
 DR-007 section 5 fields that apply, then one block per corner with tau_0 and its bracket, I_eff, the
 durations at both brackets and at tau_0, the linear-region slope (the nominal record's line) and, around
 tau_0, Q and the durations per swept point. Simulated, not measured; V_ctrl is a stated parameter, not the
-VCO's lock point (gate G4 open), so nothing here is a C-grid grade.
+VCO's lock point (gate G4 open), so nothing here is a C-grid grade. Beside each stage record,
+`records/<id>-<name>-pump-noise-inputs.json` is the inputs file `pump_noise.py convert` reads, keyed by the
+corner_ids of the `sim/pump-noise` report of the same stage (the two decks spell their corner_ids differently:
+the pump-noise deck has a VHI source for its ideal UP/DN levels); a pump-noise corner without a passing
+corner here is reported missing, never 0. Applying the conversion is #253's.
 
 **Finding (nominal, V_ctrl 2.0 V, the debug run)**: tau_0 = 945.21 ps and I_eff = 183.27 uA, against DR-007's
 illustration 945 ps and 183 uA (bracket 940 / 950 ps: -0.95 / +0.88 fC). At tau_0 the pump is both-on for
