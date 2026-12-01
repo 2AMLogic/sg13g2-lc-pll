@@ -69,6 +69,8 @@ write_grid_record() {
     echo "${PROV}"
     if [ -f "${D}/report-first-attempt.json.gz" ]; then
       echo "- **Run history**: the first submission returned $(zcat "${D}/report-first-attempt.json.gz" | jq -r .passed) of $(zcat "${D}/report-first-attempt.json.gz" | jq -r .corner_count) corners (the rest \`lost_shard\`: shard jobs submitted but never launched, a klt/fleet capacity effect); the same request was completed with \`klt sim --backend batch --resume\` on the same outdir. Nothing was run locally. \`report.json\` is the merged complete report, \`report-first-attempt.json\` the partial one."
+    elif [ -f "${D}/resumed-without-report" ]; then
+      echo "- **Run history**: the first submission left no report (its client stopped before collection, see \`klt-stderr.txt\`: shard jobs were submitted, recorded in \`out/batch-shards.json\`, but not all were collected); the same request was completed with \`klt sim --backend batch --resume\` on the same outdir. Nothing was run locally. \`report.json\` is the merged complete report; there is no partial first-attempt report to archive."
     else echo "- **Run history**: complete on the first submission (no partial report)."; fi
     echo
     cat "${ROOT}/sim/lock-detector/method.md"
@@ -201,6 +203,9 @@ if [ "${MODE}" = resume ]; then
   if [ -s "${REQDIR}/report.json" ] && [ ! -e "${REQDIR}/report-first-attempt.json.gz" ]; then
     gzip -c "${REQDIR}/report.json" > "${REQDIR}/report-first-attempt.json.gz"
   fi
+  # No partial report and no archive: the first submission's client stopped before collecting. Mark the resume so the
+  # record's run history says so rather than "complete on the first submission".
+  if [ ! -s "${REQDIR}/report.json" ] && [ ! -e "${REQDIR}/report-first-attempt.json.gz" ]; then : > "${REQDIR}/resumed-without-report"; fi
   export PDK_ROOT
   set +e
   klt sim "${REQDIR}/request.json" --backend batch --resume --format json --report-out "${REQDIR}/report.json" --wait-for-capacity "${WAIT}" -o "${REQDIR}/out" > /dev/null 2>> "${REQDIR}/klt-stderr.txt"

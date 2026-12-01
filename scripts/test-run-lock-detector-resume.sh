@@ -174,6 +174,19 @@ if [ "${RUN_RC}" = 1 ] && grid_args "${G}" 600 yes && cmp -s "${FIRST}" "${G}/re
   ok "resume that brings nothing home: fails naming resume again, the first attempt kept, no record, not run locally"
 else failed "resume no-home rc=${RUN_RC}"; cat "${T}/nohome.out" "${T}/nohome.err" "${KARGS}" 2>/dev/null; fi
 
+# A resume entered through the shard map alone (the first client stopped before collecting, so no report.json): the
+# record must not claim "complete on the first submission".
+SM="${T}/y/20261103-000000-abc1234-grid1"; mkdir -p "${SM}/out"; cp "${B}/request.json" "${SM}/"
+echo '{"shards": []}' > "${SM}/out/batch-shards.json"; echo "klt sim: client stopped before collection" > "${SM}/klt-stderr.txt"
+run shardmap STUB_REPORT="${FULL}" STUB_RC=0 STUB_STDERR="klt sim: stub resumed" resume "${SM}"
+if [ "${RUN_RC}" = 0 ] && grid_args "${SM}" 600 yes && cmp -s "${FULL}" "${SM}/report.json" && [ -f "${SM}.md" ] \
+  && [ ! -e "${SM}/report-first-attempt.json.gz" ] \
+  && grep -qF "**Run history**: the first submission left no report" "${SM}.md" \
+  && grep -qF "completed with \`klt sim --backend batch --resume\`" "${SM}.md" \
+  && ! grep -qF "complete on the first submission" "${SM}.md"; then
+  ok "resume from a shard map alone: the record's run history says the first submission left no report, not 'complete on the first submission'"
+else failed "resume shard-map-only rc=${RUN_RC}"; cat "${T}/shardmap.out" "${T}/shardmap.err" 2>/dev/null; grep -F "Run history" "${SM}.md" 2>/dev/null; fi
+
 # Nothing reached the committed records.
 if [ -z "$(git -C "${SRC}" status --porcelain -- sim/lock-detector/records)" ]; then ok "sim/lock-detector/records untouched"
 else failed "sim/lock-detector/records was written"; fi
