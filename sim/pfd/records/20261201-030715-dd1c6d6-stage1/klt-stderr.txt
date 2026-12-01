@@ -1,0 +1,60 @@
+klt sim: notice: splitting 30 units into 2 batch jobs of at most 15 units each (request.batch.job_ceiling_check / max_units_per_job)
+klt: batch job klt-sim-02c94b5489b7 submitting to s3://<bucket>/jobs/klt-sim-02c94b5489b7
+klt: batch job klt-sim-4bbe9163e9e2 submitting to s3://<bucket>/jobs/klt-sim-4bbe9163e9e2
+klt sim: batch job klt-sim-4bbe9163e9e2: submitted
+klt sim: shards 0/2 launched, 1 launching, 1 pending, 0 collected; launch rate unknown, ETA unknown
+klt sim: batch job klt-sim-02c94b5489b7: submitted
+klt sim: waiting for capacity: 2 of 2 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity)
+klt sim: waiting for capacity: 2 of 2 shards pending, 2 waiting on a launch (last refusal: batch_no_capacity)
+klt sim: batch job klt-sim-4bbe9163e9e2 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-4bbe9163e9e2`
+klt sim: batch job klt-sim-4bbe9163e9e2 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-4bbe9163e9e2: running
+klt sim: batch job klt-sim-4bbe9163e9e2 state=running elapsed=32s
+klt sim: waiting for capacity: 2 of 2 shards pending, 1 waiting on a launch (last refusal: batch_no_capacity)
+klt sim: shards 2/2 launched, 0 launching, 0 pending, 0 collected; launch rate 0.4/min, ETA 0m
+klt sim: batch job klt-sim-02c94b5489b7 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-02c94b5489b7`
+klt sim: batch job klt-sim-02c94b5489b7 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-02c94b5489b7: running
+klt sim: batch job klt-sim-02c94b5489b7 state=running elapsed=32s
+klt sim: batch job klt-sim-4bbe9163e9e2: interrupted
+klt sim: batch job klt-sim-4bbe9163e9e2 state=interrupted elapsed=279s
+klt sim: batch job klt-sim-02c94b5489b7 state=running elapsed=340s
+klt sim: batch job klt-sim-02c94b5489b7: done
+klt sim: shards 2/2 launched, 0 launching, 0 pending, 1 collected; launch rate 0.1/min, ETA 0m
+klt sim: batch job klt-sim-4bbe9163e9e2 state=interrupted elapsed=588s
+klt sim: interrupted; reporting the shards that finished and marking the rest lost (re-run with --resume to finish them; launched jobs keep running -- the fleet has no cancel)
+klt sim: 15 unit(s) never ran (lost or interrupted batch shard); rerun with --resume and the same outdir to finish them (state: /home/ubuntu/GitHub/sg13g2-lc-pll/.loom/worktrees/issue-519/sim/pfd/records/20261201-030715-dd1c6d6-stage1/out/batch-shards.json)
+klt sim: notice: --resume did not harvest shard 0 (job klt-sim-4bbe9163e9e2): remote state interrupted
+klt sim: batch job klt-sim-02c94b5489b7: done
+klt sim: --resume harvested 15 already-completed unit(s) from 1 shard(s) of /home/ubuntu/GitHub/sg13g2-lc-pll/.loom/worktrees/issue-519/sim/pfd/records/20261201-030715-dd1c6d6-stage1/out/batch-shards.json
+klt: batch job klt-sim-84b16d2688b2 submitting to s3://<bucket>/jobs/klt-sim-84b16d2688b2
+klt sim: batch job klt-sim-84b16d2688b2: submitted
+klt sim: batch job klt-sim-84b16d2688b2 launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-84b16d2688b2`
+klt sim: batch job klt-sim-84b16d2688b2 state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-84b16d2688b2: running
+klt sim: batch job klt-sim-84b16d2688b2 state=running elapsed=32s
+klt sim: batch job klt-sim-84b16d2688b2: interrupted
+klt sim: batch job klt-sim-84b16d2688b2 state=interrupted elapsed=341s
+klt sim: batch job klt-sim-84b16d2688b2 state=interrupted elapsed=659s
+klt sim: client terminated by SIGTERM while waiting on job klt-sim-84b16d2688b2 (region us-east-1); the remote job is left running -- the fleet has no cancel
+{
+  "schema_version": 1,
+  "error": {
+    "command": "sim",
+    "message": "batch backend failed: client terminated by SIGTERM while waiting on job klt-sim-84b16d2688b2 (region us-east-1); the remote job is left running -- the fleet has no cancel",
+    "code": "batch_client_interrupted"
+  }
+}
+klt sim: notice: --resume did not harvest shard 0 (job klt-sim-4bbe9163e9e2): remote state interrupted
+klt sim: --resume re-attaching to batch job klt-sim-84b16d2688b2 instead of resubmitting
+klt sim: batch job klt-sim-84b16d2688b2: interrupted
+klt sim: batch job klt-sim-84b16d2688b2 state=interrupted elapsed=1s
+klt sim: notice: batch job klt-sim-84b16d2688b2 stayed interrupted (Spot reclaimed) past its grace; submitting the request again
+klt: batch job klt-sim-9ba019d95abc submitting to s3://<bucket>/jobs/klt-sim-9ba019d95abc
+klt sim: batch job klt-sim-9ba019d95abc: submitted
+klt sim: batch job klt-sim-9ba019d95abc launched; re-attach with `klt sim <request> --backend batch --attach klt-sim-9ba019d95abc`
+klt sim: batch job klt-sim-9ba019d95abc state=no status.json yet elapsed=1s
+klt sim: batch job klt-sim-9ba019d95abc: running
+klt sim: batch job klt-sim-9ba019d95abc state=running elapsed=32s
+klt sim: batch job klt-sim-9ba019d95abc state=running elapsed=340s
+klt sim: batch job klt-sim-9ba019d95abc: done
