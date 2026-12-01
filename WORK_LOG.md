@@ -4,6 +4,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-01
 
+- **PR #551**: fix(scripts): run-lock-detector resume refuses a complete grid
+- **Issue #550** (closed): run-lock-detector.sh resume on an already-complete grid writes a run-history line that misreports the first attempt
+- **PR #549**: fix: run-lock-detector resume mode, capacity wait on grid submit
+- **Issue #548** (closed): run-lock-detector.sh's batch-recovery hint names a klt sim --resume that cannot refresh the report.json its own `report` mode reads
+- **PR #547**: refactor(scripts): share the klt sim corner-run lifecycle between bench drivers
+- **Issue #544** (closed): Share the klt-sim corner-run shell lifecycle between run-pfd-sweep.sh and run-pump-noise.sh: ~95 copied lines, and replay/resume drifted
+- **PR #540**: fix(sim): call the cp-dc window, the I_cp spread and four other simulated values extracted, not measured
+- **Issue #536** (closed): Simulated numbers called "measured" outside sim/pfd and sim/pump-noise: the cp-dc window, the I_cp spread, others
+- **PR #517**: chore(loom): resync installed Loom to v0.20.59
 - **PR #543**: test(fetch-vco): assert the 404 fail-fast cases on recorded sleep calls, not wall-clock time
 - **Issue #541** (closed): test-fetch-vco.sh: the two 404 fail-fast cases assert a < 2 s wall-clock bound that flakes on a loaded host
 - **PR #542**: test(ci): run the jitter negative controls in ci-harness.sh
