@@ -15,6 +15,7 @@ divider/prescaler is method T-div (#88); DR-007 section 4 withdraws method N for
 scripts/run-pump-noise.sh debug            # one corner (mos_tt, 27 C, 3.300 V, V_ctrl 2.0 V): records/<id>-debug/ and records/<id>-debug.md
 scripts/run-pump-noise.sh grid1 | grid2    # the C-grid stages (30 + 36 corners) on the Spot batch fleet
 scripts/run-pump-noise.sh report <run dir> # rebuild a run's .md from its saved request + report (no PDK)
+scripts/run-pump-noise.sh attach <run dir> <job id>   # finish a run whose client died while the fleet had no capacity
 scripts/test-pump-noise-negative.sh        # wrong decks and wrong calibrations must trip the named check
 python3 -m pytest -q sim/pump-noise        # grader, conversion, both run-jitter.sh outcomes (needs numpy, jq)
 ```

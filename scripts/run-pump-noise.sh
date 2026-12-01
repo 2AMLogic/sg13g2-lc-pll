@@ -9,6 +9,11 @@
 #                                                   `klt sim --backend batch --wait-for-capacity 600`. Never run locally.
 #   scripts/run-pump-noise.sh report <run dir>       rebuild a run's .md from its saved request.json + report alone: no
 #                                                   PDK, klt, simulator or network. Records are append-only.
+#   scripts/run-pump-noise.sh attach <run dir> <job id>
+#                                                   finish a run whose client was killed while the fleet had no capacity for
+#                                                   its job (the id is in the run dir's klt-stderr.txt): re-attach, collect
+#                                                   the report into the run dir, write the record under the run dir's own
+#                                                   commit. Records are append-only.
 #
 # Environment: PDK_ROOT as for scripts/run-cp-dc.sh (scripts/lib-pdk.sh pin-checks the model libraries and the OSDI
 #   the fleet is handed), KLT (default klt), PUMP_NOISE_BACKEND (default batch; `local` only on a host whose ngspice
@@ -21,7 +26,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-pump-noise: error: $*" >&2; exit 1; }
 MODE="${1:-}"; shift || true
-case "${MODE}" in debug|grid1|grid2|report) ;; *) die "usage: $0 debug|grid1|grid2 [--dry-run] | report <run dir>" ;; esac
+case "${MODE}" in debug|grid1|grid2|report|attach) ;; *) die "usage: $0 debug|grid1|grid2 [--dry-run] | report <run dir> | attach <run dir> <job id>" ;; esac
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 KLT="${KLT:-klt}"
 BACKEND="${PUMP_NOISE_BACKEND:-batch}"
@@ -29,11 +34,34 @@ PY="${PYTHON:-python3}"
 TOOL=("${PY}" -I "${ROOT}/sim/pump-noise/pump_noise.py")
 GEN=("${PY}" -I "${ROOT}/sim/pump-noise/gen_requests.py")
 
+stage_of() { case "${1##*-}" in debug) echo debug ;; stage1) echo 1 ;; stage2) echo 2 ;; *) die "not a pump-noise run directory name: $1" ;; esac; }
+
+if [ "${MODE}" = attach ]; then
+  # Recovery of an interrupted client: the job exists on the fleet, the run dir holds the request it
+  # was submitted from, and nothing of it has come home yet.
+  D="$(cd "${1:?run dir}" && pwd)"; JOB="${2:?job id}"
+  [ -f "${D}/request.json" ] || die "${D} holds no request.json"
+  [ ! -s "${D}/report.json.gz" ] || die "${D} already holds a report; use: $0 report ${D}"
+  command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
+  source "${ROOT}/scripts/lib-pdk.sh"   # the pinned PDK: the request's $PDK_ROOT paths must resolve
+  export PDK_ROOT
+  set +e
+  "${KLT}" sim "${D}/request.json" --backend batch --attach "${JOB}" --format json --report-out "${D}/report.json.gz" -o "${D}/out" > /dev/null 2>> "${D}/klt-stderr.txt"
+  RC=$?
+  set -e
+  [ -s "${D}/report.json.gz" ] || die "klt sim --attach ${JOB} collected no report (rc=${RC}); see ${D}/klt-stderr.txt"
+  "${TOOL[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "$(stage_of "$(basename "${D}")")" \
+      --commit "$(basename "${D}" | sed -E 's/^[0-9]{8}-[0-9]{6}-([0-9a-f]{7}(-dirty)?)-.*/\1/')" --host "$(hostname)" \
+      --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" \
+      --tables "$([ "$(stage_of "$(basename "${D}")")" = debug ] && echo full || echo summary)" --out "${D}.md"
+  exit 0
+fi
+
 if [ "${MODE}" = report ]; then
   # Replay: dispatch BEFORE the PDK checks below, so a completed run can be re-graded on a host with no
   # simulation installation. Provenance is the saved report alone; what it does not record reads unrecorded.
   D="$(cd "${1:?run dir}" && pwd)"
-  NAME="$(basename "${D}")"; case "${NAME##*-}" in debug) STAGE=debug ;; stage1) STAGE=1 ;; stage2) STAGE=2 ;; *) die "not a pump-noise run directory name: ${NAME}" ;; esac
+  NAME="$(basename "${D}")"; STAGE="$(stage_of "${NAME}")"
   [ -f "${D}/report.json.gz" ] && [ -f "${D}/request.json" ] || die "${D} is not a pump-noise run directory (no report.json.gz / request.json)"
   "${TOOL[@]}" record --dir "${D}" --id "${NAME}" --stage "${STAGE}" --replay \
       --dir-rel "${D#"${ROOT}/"}" --out "${D}.md" || die "the replayed run does not pass the grader (record written if new)"
@@ -76,7 +104,7 @@ RC=$?
 set -e
 echo "klt sim exit ${RC}; run dir ${D#"${ROOT}/"}"
 [ -s "${D}/report.json.gz" ] || { echo "run-pump-noise: error: klt sim produced no report (rc=${RC}); see ${D#"${ROOT}/"}/klt-stderr.txt" >&2
-  [ "${BACKEND}" = batch ] && echo "  batch failure reported, NOT run locally; if stderr names a lost or interrupted shard: klt sim ${D#"${ROOT}/"}/request.json --backend batch --resume -o ${D#"${ROOT}/"}/out, then $0 report ${D#"${ROOT}/"}" >&2
+  [ "${BACKEND}" = batch ] && echo "  batch failure reported, NOT run locally; if stderr names the job: $0 attach ${D#"${ROOT}/"} <job id> (or, for a lost or interrupted shard, klt sim ${D#"${ROOT}/"}/request.json --backend batch --resume -o ${D#"${ROOT}/"}/out, then $0 report ${D#"${ROOT}/"})" >&2
   exit 1; }
 "${TOOL[@]}" record --dir "${D}" --id "${ID}" --stage "${STAGE}" --commit "${COMMIT}${DIRTY}" --host "$(hostname)" \
     --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" \
