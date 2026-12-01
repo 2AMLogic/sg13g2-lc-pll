@@ -20,6 +20,7 @@
 # (cases 1-2) the pinned PDK at PDK_ROOT.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+echo "# scripts/test-pump-noise-negative.sh, $(date -u +%Y-%m-%dT%H:%M:%SZ), commit $(git -C "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" rev-parse --short=7 HEAD)$(git -C "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)" status --porcelain -- design sim scripts reuse.lock.json ':(exclude)sim/*/records/*' ':(exclude)sim/*/negative-control-*' | grep -q . && echo -dirty || true), wrong decks on backend ${PUMP_NOISE_BACKEND:-batch}"
 die() { echo "test-pump-noise-negative: error: $*" >&2; exit 1; }
 command -v klt >/dev/null || die "klt not found"
 command -v jq >/dev/null || die "jq is required"
@@ -40,6 +41,7 @@ run_wrong_deck() {
   [ "${BACKEND}" = batch ] && args+=(--wait-for-capacity 600)
   klt sim "${args[@]}" >/dev/null 2>"${D}/klt-stderr.txt"; rc=$?
   [ -s "${D}/report.json.gz" ] || { echo "FAIL: ${label}: klt sim produced no report (rc=${rc}, backend ${BACKEND}); the wrong deck did not run, so nothing was caught"; tail -5 "${D}/klt-stderr.txt"; exit 1; }
+  echo "      (wrong deck run on ${BACKEND}: fleet job $(zcat "${D}/report.json.gz" | jq -r '.environment.remote.job_id // "n/a"'), klt status $(zcat "${D}/report.json.gz" | jq -r '.status'))"
   "${TOOL[@]}" grade --report "${D}/report.json.gz" --request "${D}/request.json" 2>&1
 }
 
@@ -53,6 +55,7 @@ expect_fail() {
     grep -q -- "${code}" <<<"${out}" && { echo "FAIL: ${label}: tripped ${code}, which belongs to another fault (pass for the wrong reason)"; echo "${out}"; exit 1; }
   done
   echo "PASS: ${label}: the grader names ${want}"
+  grep -- '^      (wrong deck run' <<<"${out}" || true
 }
 
 # ---- Case 1: UP/DN polarity reversed in the 'UP only' copy

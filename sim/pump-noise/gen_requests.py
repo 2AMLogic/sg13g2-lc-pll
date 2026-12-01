@@ -154,8 +154,9 @@ def write_negative(kind, out_dir):
         raise SystemExit("the template no longer carries exactly one '%s' line" % good)
     text = text.replace(good, bad).replace(CP_INCLUDE, ".include %s" % (ROOT / pn.CP_NETLIST))
     out_dir.mkdir(parents=True, exist_ok=True)
-    (out_dir / BODY.name).write_text(text)
+    (out_dir / "body.cir").write_text(text)
     req = request("debug")
+    req["netlist"] = "body.cir"
     req["_comment"].insert(0, "NEGATIVE CONTROL, not a result: %s. Expected to fail the grader by a named check (scripts/test-pump-noise-negative.sh)." % what)
     (out_dir / "request.json").write_text(json.dumps(req, indent=1) + "\n")
     print("negative control '%s': %s -> %s" % (kind, what, out_dir))

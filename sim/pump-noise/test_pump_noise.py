@@ -85,6 +85,22 @@ def test_requests_name_library_sections_never_short_corner_names():
     assert pn.process_sections({"corners": {"process": [{"name": "SLOW", "sections": [{"lib": "x.lib", "section": "mos_ss"}]}]}}) == ["mos_ss"]
 
 
+def test_negative_bodies_change_exactly_one_steering_line(tmp_path):
+    import gen_requests as gr
+    good = gr.render_body()
+    for fault, (what, correct, wrong) in gr.NEGATIVE.items():
+        d = tmp_path / fault
+        gr.write_negative(fault, d)
+        body = (d / "body.cir").read_text()
+        req = json.loads((d / "request.json").read_text())
+        assert req["netlist"] == "body.cir" and "NEGATIVE CONTROL" in req["_comment"][0] and what in req["_comment"][0]
+        assert wrong in body and correct not in body
+        circuit = lambda text: [l for l in text.splitlines() if l and not l.startswith("*") and not l.startswith(".include")]
+        diff = [(a, b) for a, b in zip(circuit(good), circuit(body)) if a != b]
+        assert diff == [(correct, wrong)]                      # the one steering line, and nothing else
+        assert ".include %s" % (gr.ROOT / pn.CP_NETLIST) in body
+
+
 def test_options_pin_amplitude_units_and_stage_the_models():
     o = pn.options(keep_artifacts=True)
     assert "unset sqrnoise" in o["ngspice_init"] and "set ngbehavior=hsa" in o["ngspice_init"]
