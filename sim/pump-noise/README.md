@@ -151,9 +151,9 @@ divider are counted. DR-007's illustration is **not reproduced**, and the differ
 assumed inputs, not in the spectra (the bench's S_both equals the probe's integral to five digits):
 the on-time is the dominant input (x6.58: #519 reads both-on 717 ps **and UP-only 952 ps** at charge
 balance against the illustration's assumed 389 ps of equal-pulse overlap, and the UP-only interval,
-a state the illustration did not include, carries 71 % of the brick-wall variance); the measured
-I_eff against the design I_cp is DR-007's own (I_cp/I_eff)^2 = 1.191 (x1.19); the loop weighting
-against the brick wall is x1.26. Under DR-007 Limits' two-term flicker form the number would be
+a state the illustration did not include, carries 71 % of the brick-wall variance); the I_eff extracted
+from the simulation against the design I_cp is DR-007's own (I_cp/I_eff)^2 = 1.191 (x1.19); the loop
+weighting against the brick wall is x1.26. Under DR-007 Limits' two-term flicker form the number would be
 x0.243 of that, about x2.34 the share: smaller, still above it. V_ctrl is a stated parameter, not
 the VCO's lock point (gate G4 open), and the model's loop gain is the design I_cp, not I_eff: none
 of this is a grade.

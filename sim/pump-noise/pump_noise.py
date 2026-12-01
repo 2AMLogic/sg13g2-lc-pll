@@ -537,7 +537,7 @@ def load_inputs(path):
             raise InputError("%s: 'i_eff' must be an object" % where)
         src = _source(ie, where + " i_eff")
         if "value_a" in ie:
-            i_eff = {"mode": "measured", "value_a": _positive(ie, "value_a", where + " i_eff"), "source": src,
+            i_eff = {"mode": "bench_extracted", "value_a": _positive(ie, "value_a", where + " i_eff"), "source": src,
                      "tau0_ps": ie.get("tau0_ps")}
         elif "design_icp_a" in ie:
             bound = ie.get("error_bound_factor")
