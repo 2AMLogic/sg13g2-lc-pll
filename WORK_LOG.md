@@ -2,8 +2,16 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide triage agent.
 
+### 2026-12-01
+
+- **PR #523**: feat(sim): method-N charge-pump noise bench over the C-grid, with grader and DR-007 conversion
+- **Issue #253** (closed): Method-N bench: charge-pump .noise runs for the PFD/CP term of the method-L jitter model, over the C-grid
+
 ### 2026-11-30
 
+- **PR #520**: fix(sim): keep --table rows when a clock edge lacks trace history
+- **Issue #489** (closed): Handle a clock rise before the waveform reader has 0.15 ns of history
+- **Issue #501** (closed): Guide docs-maintenance PRs emit "render-hash n/a", so every plan-body change costs a full Judge review
 - **PR #262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump
 - **PR #200**: docs(sim): trace two missed terminal-count captures in the hot divider
 - **Issue #252** (closed): Spec section 4: state the reference phase-noise requirement and define method N for the switching blocks (decision record)
