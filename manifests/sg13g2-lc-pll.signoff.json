@@ -33,13 +33,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:e1df3b0c13d368e4fe4c2151729396de1f8a7f32a5b83fd6733024299d04245a",
+        "content_hash": "sha256:e06f93e2194399393d48a85200f6ce3ccfffa2f6bf5df33cc4bc1c02bf9f12ec",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:e1df3b0c13d368e4fe4c2151729396de1f8a7f32a5b83fd6733024299d04245a",
+          "content_hash": "sha256:e06f93e2194399393d48a85200f6ce3ccfffa2f6bf5df33cc4bc1c02bf9f12ec",
           "input_verified": true,
           "members": [
             {
@@ -175,7 +175,7 @@
                 "path": "design/cp.sch",
                 "scope": "repo"
               },
-              "content_hash": "sha256:059d39c373977c5c290ba88f30da42f15fc72bcda861228e3ef7eda2d2c16d70",
+              "content_hash": "sha256:5a544408b15e3bb30aaef2efcb65832a7120674d1f4eb75f68126f66b8a819e7",
               "status": "verified"
             },
             {
@@ -916,6 +916,11 @@
             {
               "path": "sim/cp-dc/cp_dc.spice.tmpl",
               "content_hash": "sha256:53205b18de1f7b878562605df3c3a8a3cbc5a838d139c7a601cf838ee6e5fe78",
+              "status": "stale"
+            },
+            {
+              "path": "sim/divider-elab/divider_tran.spice.tmpl",
+              "content_hash": "sha256:6a1667ab5b6974e6e76e5c2c650d7460e0350e339f63cd6d4fd24b5fa85d5110",
               "status": "stale"
             },
             {

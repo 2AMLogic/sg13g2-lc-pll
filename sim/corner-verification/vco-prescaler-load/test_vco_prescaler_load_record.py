@@ -179,3 +179,15 @@ def test_main_render_failure_creates_no_new_record(scratch):
     with pytest.raises(FileNotFoundError):
         mr.main(["rid2", "loaded=" + rep])
     assert os.listdir(here / "records") == []
+
+
+# ---- render_control_27c ----
+
+def test_render_control_27c_calls_the_direction_extracted_not_measured(tmp_path):
+    data = {"loaded": [{"corner_id": "a", "process": "TYP", "T": 27, "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 100.0}]}
+    ctrl = tmp_path / "control-corners.csv"
+    ctrl.write_text("case,corner_id,process,T,vddv,vctrl,status,f_ghz,vpp,tst_ps,diag\n"
+                    "loaded,a,TYP,27,3.3,0.9,pass,5.0,0.5,100.0,\n")
+    text = "\n".join(mr.render_control_27c(data, [str(ctrl)]))
+    assert "the direction above is extracted from the simulation, not attributed" in text
+    assert text.lower().count("measured") == 0

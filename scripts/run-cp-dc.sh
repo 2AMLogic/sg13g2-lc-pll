@@ -68,12 +68,12 @@ CPSHA="$(sha256sum "${CP_NETLIST}" | cut -d' ' -f1)"
   echo "# cp-dc run ${ID}"
   echo
   if [ "${IN165}" = 1 ]; then
-    echo "**Result: measured mismatch <= ${TOL} % window = ${V_LO} V to ${V_TOP} V** (contiguous around 1.65 V; mismatch at 1.65 V = $(MIS_AT 1.65) %). **Spec row 7 is NOT graded here.**"
+    echo "**Result (extracted from the simulation): mismatch <= ${TOL} % window = ${V_LO} V to ${V_TOP} V** (contiguous around 1.65 V; mismatch at 1.65 V = $(MIS_AT 1.65) %). **Spec row 7 is NOT graded here.**"
   else
-    echo "**Result: mismatch at 1.65 V exceeds ${TOL} % ($(MIS_AT 1.65) %); no window around 1.65 V.** **Spec row 7 is NOT graded here.**"
+    echo "**Result (extracted from the simulation): mismatch at 1.65 V exceeds ${TOL} % ($(MIS_AT 1.65) %); no window around 1.65 V.** **Spec row 7 is NOT graded here.**"
   fi
   echo
-  echo "- **Scope**: typical corner (\`mos_tt\`) only, 27 C, nominal 3.3 V supply, one nominal I_cp = 200 uA. No corner grid, no Monte Carlo. **Spec row 7 is not graded:** its upper bound V_hi,req needs the VCO's graded f(Vctrl) curve (gate G4), which does not exist yet. This record lists only the measured window. The numbers are **simulated, not measured**."
+  echo "- **Scope**: typical corner (\`mos_tt\`) only, 27 C, nominal 3.3 V supply, one nominal I_cp = 200 uA. No corner grid, no Monte Carlo. **Spec row 7 is not graded:** its upper bound V_hi,req needs the VCO's graded f(Vctrl) curve (gate G4), which does not exist yet. This record lists only the window extracted from the simulation. The numbers are **simulated, not measured**."
   echo "- **Netlist**: \`${CP_NETLIST#"${ROOT}/"}\` sha256 \`${CPSHA}\`$([ "${CP_NETLIST}" = "${ROOT}/design/netlist/cp.spice" ] && echo ', checked against design/cp.sch with design/netlist.sh --check' || echo ' (NOT the committed netlist: an override, see CP_NETLIST)')"
   echo "- **Deck**: \`sim/cp-dc/cp_dc.spice.tmpl\` sha256 \`$(sha256sum "${ROOT}/sim/cp-dc/cp_dc.spice.tmpl" | cut -d' ' -f1)\`, placeholder substitution only"
   echo "- **PDK**: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}") (model libraries hash-checked against \`sim/pins.json\`); PDK_ROOT \`${PDK_ROOT}\`; PSP103 OSDI \`psp103.osdi\` sha256 \`$(jq -r .psp103.osdi_sha256 "${PINS}")\` (pinned)"
@@ -83,7 +83,7 @@ CPSHA="$(sha256sum "${CP_NETLIST}" | cut -d' ' -f1)"
   echo "- **Commit**: \`${COMMIT}${DIRTY}\` of this repository"
   echo "- **Method**: one \`.dc\` sweep of V_out, 1.0 V to 3.3 V in 0.05 V steps (${NPTS} points). Two copies of \`cp\` in the same deck: copy A has UP=1, DN=0 (I_up = current it sources into the output node); copy B has UP=0, DN=1 (I_dn = current it sinks), its output tied to copy A's by a unity VCVS. IREF = 20 uA into each copy (I_cp = ~10 x IREF; 100-400 uA is IREF 10-40 uA, not exercised here)."
   echo "- **Mismatch definition**: mismatch (%) = |I_up - I_dn| / I_cp,nom x 100, with I_cp,nom = 200 uA (spec row 6 typical), at the same V_out. It is a static DC quantity: no switching, no charge sharing, no pulse-width effect."
-  echo "- **Window definition**: the contiguous run of sweep points with mismatch <= ${TOL} % that contains 1.65 V, extended up and down; V_top is its upper end. Endpoints are not clipped: points outside compliance are reported as measured."
+  echo "- **Window definition**: the contiguous run of sweep points with mismatch <= ${TOL} % that contains 1.65 V, extended up and down; V_top is its upper end. Endpoints are not clipped: points outside compliance are reported at the mismatch extracted from the simulation."
   echo "- **Host**: $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "| V_out (V) | I_up (uA) | I_dn (uA) | mismatch (% of I_cp,nom) |"

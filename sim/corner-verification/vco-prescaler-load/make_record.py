@@ -281,7 +281,7 @@ def render_control_27c(data, controls):
                     for nm, dl, raw in (("f", df, [(x["f_ghz"], float(b["f_ghz"])) for x, b in pairs]),
                                         ("Vpp", dv, [(x["vpp"], float(b["vpp"])) for x, b in pairs]),
                                         ("startup proxy", dt, [(x["tst_ps"], float(b["tst_ps"])) for x, b in pairs])))
-                + ". The card's `tnom` rescales the diode's junction parameters as well as its leakage, so a 27 C shift is expected; the direction above is measured, not attributed.", ""]
+                + ". The card's `tnom` rescales the diode's junction parameters as well as its leakage, so a 27 C shift is expected; the direction above is extracted from the simulation, not attributed.", ""]
 
 
 def render_leakage_bound(isup):
