@@ -4,6 +4,16 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-01
 
+- **PR #543**: test(fetch-vco): assert the 404 fail-fast cases on recorded sleep calls, not wall-clock time
+- **Issue #541** (closed): test-fetch-vco.sh: the two 404 fail-fast cases assert a < 2 s wall-clock bound that flakes on a loaded host
+- **PR #542**: test(ci): run the jitter negative controls in ci-harness.sh
+- **Issue #539** (closed): scripts/test-jitter-negative.sh is not in ci-harness.sh, so the record-wording assertions never run in CI
+- **PR #537**: fix(jitter): derive the PARTIAL record's owed-by text from the model's missing terms
+- **Issue #533** (closed): run-jitter.sh's PARTIAL wording is stale now that an in-band term is supplied
+- **PR #538**: fix(sim): call the bench's I_eff extracted, not measured, in records
+- **Issue #534** (closed): Records call a simulated I_eff "measured", against CLAUDE.md's "a simulated number is never called measured"
+- **PR #532**: refactor(sim): share the klt report reader; fix pump-noise null slot
+- **Issue #530** (closed): Share the klt-report reader and record plumbing between pfd_balance.py and pump_noise.py: ~225 copied lines, and the lost-shard fix landed in one copy only
 - **PR #531**: feat(sim/pump-noise): real-corner DR-007 section 3 conversion of all 66 corners, with the nominal jitter floor on record
 - **Issue #524** (closed): First real-corner method-N conversion: feed #519's I_eff and durations into #253's pump-noise records and record it through run-jitter.sh
 - **PR #529**: feat(pfd): per-corner charge-vs-delay bench: tau_0, I_eff and UP/DN state durations over the C-grid
