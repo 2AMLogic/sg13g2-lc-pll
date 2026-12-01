@@ -5,7 +5,7 @@
   trace_raw.py RAW NODE [NODE...] [--t0 NS --t1 NS]
       sample min/max (blank if the window contains no samples), rising/falling crossings of 1.65 V, time of the last crossing.
   trace_raw.py RAW --table CLK NS0 NS1 NODE [NODE...]
-      logic level (1 above 1.65 V, else 0; X if between 0.8 and 2.5 V) of each NODE 0.15 ns before each rising CLK edge in [NS0, NS1].
+      logic level (1 above 1.65 V, else 0; X if between 0.8 and 2.5 V or no sample that early) of each NODE 0.15 ns before each rising CLK edge in [NS0, NS1].
   trace_raw.py RAW --cross NS0 NS1 NODE [NODE...]
       time (ns) of every 1.65 V crossing (r/f) of each NODE in [NS0, NS1].
   trace_raw.py RAW --at NS NODE [NODE...]    node voltages at the sample nearest NS.
@@ -67,9 +67,9 @@ def main(argv):
         print("t_ns\t" + "\t".join(n[2:-1].replace("xd.", "") for n in nodes))
         for te, edge in crossings(t, c, n0, n1):
             if edge == "r":
-                p = max(i for i in range(npt) if t[i] <= te - 0.15)
+                p = max((i for i in range(npt) if t[i] <= te - 0.15), default=None)
                 lv = lambda v: "X" if 0.8 < v < 2.5 else str(int(v > LEVEL))
-                print(f"{te:.2f}\t" + "\t".join(lv(col[p]) for col in cols))
+                print(f"{te:.2f}\t" + "\t".join("X" if p is None else lv(col[p]) for col in cols))
         return
     if args and args[0] == "--at":
         ns = float(args[1])
