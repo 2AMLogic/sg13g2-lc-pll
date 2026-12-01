@@ -70,6 +70,21 @@ def test_request_pieces_name_every_state_and_every_point():
     assert abs(pn.freq_grid()[20] - 1e6) < 1e-3 and abs(pn.freq_grid()[-1] - 1e7) < 1e-2
 
 
+def test_requests_name_library_sections_never_short_corner_names():
+    """The first stage-1 submission named the short corner names (tt, ss, ...) as .lib sections and
+    failed every corner on the fleet (records/20261201-005554-d6a274c-stage1.md): klt passes a bare
+    process name through opaquely, so the committed requests must carry cornerMOShv.lib's own
+    section names, mos_<corner>."""
+    for name in ("request-stage1.json", "request-stage2.json", "request-debug.json"):
+        req = json.loads((HERE / name).read_text())
+        sections = pn.process_sections(req)
+        assert sections and all(s.startswith("mos_") for s in sections), (name, sections)
+        assert [p["name"] if isinstance(p, dict) else p for p in req["corners"]["process"]]   # non-empty axis
+    stage1 = pn.process_sections(json.loads((HERE / "request-stage1.json").read_text()))
+    assert stage1 == ["mos_tt", "mos_ss", "mos_ff", "mos_sf", "mos_fs"]
+    assert pn.process_sections({"corners": {"process": [{"name": "SLOW", "sections": [{"lib": "x.lib", "section": "mos_ss"}]}]}}) == ["mos_ss"]
+
+
 def test_options_pin_amplitude_units_and_stage_the_models():
     o = pn.options(keep_artifacts=True)
     assert "unset sqrnoise" in o["ngspice_init"] and "set ngbehavior=hsa" in o["ngspice_init"]

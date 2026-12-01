@@ -138,6 +138,19 @@ def spectrum_measurements():
     return out
 
 
+def process_sections(request):
+    """Every `.lib` section name a request's `corners.process` asks for, bare or bundled. klt passes a
+    bare name through opaquely, so a typo or a short corner name reaches the fleet and fails every
+    corner at the `.lib` card; the run script checks each against the model library first."""
+    out = []
+    for p in (request.get("corners") or {}).get("process") or []:
+        if isinstance(p, str):
+            out.append(p)
+        else:
+            out += [e if isinstance(e, str) else e.get("section") for e in p.get("sections") or []]
+    return [s for s in out if s]
+
+
 def options(keep_artifacts):
     return {
         # 90 s per corner: the serial bound 90 x 36 + 120 s stays under the fleet's 3600 s whole-job ceiling

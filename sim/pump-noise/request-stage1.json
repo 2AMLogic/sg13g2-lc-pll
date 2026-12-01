@@ -918,11 +918,11 @@
    }
   ],
   "process": [
-   "tt",
-   "ss",
-   "ff",
-   "sf",
-   "fs"
+   "mos_tt",
+   "mos_ss",
+   "mos_ff",
+   "mos_sf",
+   "mos_fs"
   ]
  },
  "options": {

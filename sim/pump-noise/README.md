@@ -55,6 +55,14 @@ with `klt sim --backend batch --wait-for-capacity 600`; the job id is read from 
 in the `--report-out` report and written into the record. Nothing is run locally except, where the
 host's ngspice loads the pinned `psp103.osdi`, the one debug corner (`PUMP_NOISE_BACKEND=local`).
 
+The first stage-1 submission
+([`records/20261201-005554-d6a274c-stage1.md`](records/20261201-005554-d6a274c-stage1.md), job
+`klt-sim-77983ba0a309`) failed every corner: the generator had written the short corner names
+(`tt`, `ss`, ...) as `.lib` sections, and klt passes a bare process name through to the `.lib`
+card without checking it against the library. The generator now writes `cornerMOShv.lib`'s own
+section names, and the run script checks every section the request names against the pinned
+library before submitting (`check_sections`). The record stays as evidence of the failed run.
+
 ## Grader (`pump_noise.py grade|record`)
 
 A corner is a result only if every named check passes; the record names what tripped.

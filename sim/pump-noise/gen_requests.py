@@ -61,10 +61,12 @@ def corners(stage):
                 "variants": [{"name": pn.VARIANT[2.0], "sources": {"VCTRL": 2.0}}]}
     cs = {"supply_v": supply(stage), "temperature_c": list(corner_set.TEMPS), "variants": variants()}
     if stage == 1:
-        cs["process"] = list(corner_set.MOS)
+        # the .lib section names (mos_tt, ...), not the short corner names corner_set.MOS carries
+        cs["process"] = [corner_set.section("mos", m) for m in corner_set.MOS]
     else:
         cs["process"] = [{"name": b, "sections": [corner_set.section("mos", corner_set.BUNDLE[b]["mos"])]}
                          for b in corner_set.BUNDLES]
+
     return cs
 
 

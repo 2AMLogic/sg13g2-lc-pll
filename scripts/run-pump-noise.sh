@@ -75,6 +75,15 @@ source "${ROOT}/scripts/lib-record.sh"
 command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
 "${GEN[@]}" --check >/dev/null || die "sim/pump-noise/{pump_noise.cir,request-*.json} are stale against the generator (run: python3 -I sim/pump-noise/gen_requests.py)"
 "${ROOT}/design/netlist.sh" --check cp >/dev/null 2>&1 || die "design/netlist/cp.spice is stale against design/cp.sch (run design/netlist.sh cp)"
+# klt passes a bare process name through to the .lib card without checking it against the library;
+# a name the library does not define fails every corner on the fleet (records/20261201-005554-d6a274c-stage1.md).
+check_sections() {
+  local lib="${MODELS}/$(basename "$(jq -r '.models.lib // empty' "${ROOT}/sim/pump-noise/request-${NAME}.json")")" sec
+  [ -f "${lib}" ] || die "model library ${lib} not found under the pinned PDK"
+  while IFS= read -r sec; do
+    grep -qi "^\.lib ${sec}[[:space:]]*\$" "${lib}" || die "cornerMOShv.lib defines no section '${sec}': sim/pump-noise/request-${NAME}.json names it; regenerate with gen_requests.py"
+  done < <(jq -r '.corners.process[] | if type == "string" then . else .sections[] | if type == "string" then . else .section end end' "${ROOT}/sim/pump-noise/request-${NAME}.json")
+}
 rec_dir pump-noise
 record_stamp
 case "${MODE}" in
@@ -90,6 +99,7 @@ sed -e "s|^\.include \.\./\.\./design/netlist/cp\.spice$|.include $(realpath --r
     "${ROOT}/sim/pump-noise/pump_noise.cir" > "${D}/body.cir"
 grep -q '^\.include .*design/netlist/cp\.spice$' "${D}/body.cir" || die "could not re-anchor the body's cp.spice include"
 jq --arg body body.cir '.netlist = $body' "${ROOT}/sim/pump-noise/request-${NAME}.json" > "${D}/request.json"
+check_sections
 export PDK_ROOT
 ARGS=("${D}/request.json" --backend "${BACKEND}" --format json --report-out "${D}/report.json.gz" -o "${D}/out")
 [ "${BACKEND}" = batch ] && ARGS+=(--wait-for-capacity "${WAIT}")
