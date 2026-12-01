@@ -4,6 +4,12 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-01
 
+- **PR #531**: feat(sim/pump-noise): real-corner DR-007 section 3 conversion of all 66 corners, with the nominal jitter floor on record
+- **Issue #524** (closed): First real-corner method-N conversion: feed #519's I_eff and durations into #253's pump-noise records and record it through run-jitter.sh
+- **PR #529**: feat(pfd): per-corner charge-vs-delay bench: tau_0, I_eff and UP/DN state durations over the C-grid
+- **Issue #519** (closed): PFD charge-vs-delay bench per C-grid corner: I_eff, tau_0 and UP/DN state durations (inputs to the method-N conversion)
+- **PR #527**: fix(sim): make the pump-noise duration-move assertion exercise per-state weighting
+- **Issue #525** (closed): pump-noise: the 'each duration counts once' assertion in test_pump_noise.py is vacuous
 - **PR #523**: feat(sim): method-N charge-pump noise bench over the C-grid, with grader and DR-007 conversion
 - **Issue #253** (closed): Method-N bench: charge-pump .noise runs for the PFD/CP term of the method-L jitter model, over the C-grid
 
