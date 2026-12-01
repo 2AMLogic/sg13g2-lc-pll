@@ -1,0 +1,11 @@
+# scripts/test-pump-noise-negative.sh, 2026-12-01T01:14:49Z, commit 12a7192, wrong decks on backend batch
+PASS: case 1, UP/DN polarity reversed in the 'UP only' copy: the grader names LEG_UP_LEVEL
+      (wrong deck run on batch: fleet job klt-sim-277d31dd4b0b, klt status pass)
+      (it also trips RESIDUAL_CONSISTENT, as it must: the both-asserted net no longer equals the single-leg sum)
+PASS: case 2, both legs dumped in the 'both asserted' copy: the grader names BOTH_STATE_LIVE
+      (wrong deck run on batch: fleet job klt-sim-3ce1cc1dec1d, klt status pass)
+      (the DC checks pass on it: a residual that is merely small does not establish the steering state; the spectrum does)
+PASS: case 3, calibration with the wrong units (readings squared): the grader names CALIBRATION_UNITS
+PASS: case 4, calibration at the wrong temperature (corner relabelled 125 C): the grader names CALIBRATION_TEMPERATURE
+PASS: case 5, a corner with no I_eff / duration record is reported missing, never 0, and no input file is written
+test-pump-noise-negative: all 5 controls caught for the named reason

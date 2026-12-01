@@ -1,0 +1,929 @@
+{
+ "_comment": [
+  "DR-007 section 3 method-N charge-pump noise bench (issue #253). Charge pump only: PFD edge jitter is method T, the divider/prescaler method T-div (#88).",
+  "One deck per corner holds four copies of cp (both asserted, UP only, DN only, neither), each output held at V_ctrl through a 0 V sense and a 1 V/A CCVS, plus a 1 kohm units calibration. analysis_steps: op, then one .noise per state and for the calibration, 10 kHz-10 MHz at 10 points per decade.",
+  "Circuit body pump_noise.cir is rendered from pump_noise.spice.tmpl by this generator; grade and convert with pump_noise.py. Simulated, not measured; not a C-grid grade until gate G4 closes (V_ctrl is a stated parameter, not the VCO's lock point).",
+  "Debug corner: mos_tt, 27 C, 3.300 V, V_ctrl = 2.0 V (the probe's point, sim/noise-probe) = 1 corner. Run before any C-grid submission; the backend is chosen on the command line."
+ ],
+ "netlist": "pump_noise.cir",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "ihp-sg13g2",
+  "lib": "libs.tech/ngspice/models/cornerMOShv.lib"
+ },
+ "analysis_steps": [
+  {
+   "name": "op",
+   "analysis": {
+    "kind": "op",
+    "args": ""
+   },
+   "measurements": [
+    {
+     "name": "i_both",
+     "expr": "i(VSENSE_B)",
+     "unit": "A"
+    },
+    {
+     "name": "i_up",
+     "expr": "i(VSENSE_U)",
+     "unit": "A"
+    },
+    {
+     "name": "i_dn",
+     "expr": "i(VSENSE_D)",
+     "unit": "A"
+    },
+    {
+     "name": "i_off",
+     "expr": "i(VSENSE_Z)",
+     "unit": "A"
+    }
+   ]
+  },
+  {
+   "name": "both",
+   "analysis": {
+    "kind": "noise",
+    "args": "v(nb) IREF_B dec 10 10000 1e+07"
+   },
+   "measurements": [
+    {
+     "name": "total",
+     "expr": "onoise_total",
+     "unit": "A"
+    }
+   ]
+  },
+  {
+   "name": "up",
+   "analysis": {
+    "kind": "noise",
+    "args": "v(nu) IREF_U dec 10 10000 1e+07"
+   },
+   "measurements": [
+    {
+     "name": "total",
+     "expr": "onoise_total",
+     "unit": "A"
+    }
+   ]
+  },
+  {
+   "name": "dn",
+   "analysis": {
+    "kind": "noise",
+    "args": "v(nd) IREF_D dec 10 10000 1e+07"
+   },
+   "measurements": [
+    {
+     "name": "total",
+     "expr": "onoise_total",
+     "unit": "A"
+    }
+   ]
+  },
+  {
+   "name": "off",
+   "analysis": {
+    "kind": "noise",
+    "args": "v(nz) IREF_Z dec 10 10000 1e+07"
+   },
+   "measurements": [
+    {
+     "name": "total",
+     "expr": "onoise_total",
+     "unit": "A"
+    }
+   ]
+  },
+  {
+   "name": "cal",
+   "analysis": {
+    "kind": "noise",
+    "args": "v(nrcal) ICAL dec 10 10000 1e+07"
+   },
+   "measurements": [
+    {
+     "name": "total",
+     "expr": "onoise_total",
+     "unit": "V"
+    }
+   ]
+  }
+ ],
+ "measurements": [
+  {
+   "name": "both_n00",
+   "expr": "both.spectrum.onoise_spectrum[0]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n01",
+   "expr": "both.spectrum.onoise_spectrum[1]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n02",
+   "expr": "both.spectrum.onoise_spectrum[2]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n03",
+   "expr": "both.spectrum.onoise_spectrum[3]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n04",
+   "expr": "both.spectrum.onoise_spectrum[4]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n05",
+   "expr": "both.spectrum.onoise_spectrum[5]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n06",
+   "expr": "both.spectrum.onoise_spectrum[6]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n07",
+   "expr": "both.spectrum.onoise_spectrum[7]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n08",
+   "expr": "both.spectrum.onoise_spectrum[8]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n09",
+   "expr": "both.spectrum.onoise_spectrum[9]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n10",
+   "expr": "both.spectrum.onoise_spectrum[10]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n11",
+   "expr": "both.spectrum.onoise_spectrum[11]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n12",
+   "expr": "both.spectrum.onoise_spectrum[12]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n13",
+   "expr": "both.spectrum.onoise_spectrum[13]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n14",
+   "expr": "both.spectrum.onoise_spectrum[14]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n15",
+   "expr": "both.spectrum.onoise_spectrum[15]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n16",
+   "expr": "both.spectrum.onoise_spectrum[16]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n17",
+   "expr": "both.spectrum.onoise_spectrum[17]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n18",
+   "expr": "both.spectrum.onoise_spectrum[18]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n19",
+   "expr": "both.spectrum.onoise_spectrum[19]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n20",
+   "expr": "both.spectrum.onoise_spectrum[20]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n21",
+   "expr": "both.spectrum.onoise_spectrum[21]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n22",
+   "expr": "both.spectrum.onoise_spectrum[22]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n23",
+   "expr": "both.spectrum.onoise_spectrum[23]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n24",
+   "expr": "both.spectrum.onoise_spectrum[24]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n25",
+   "expr": "both.spectrum.onoise_spectrum[25]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n26",
+   "expr": "both.spectrum.onoise_spectrum[26]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n27",
+   "expr": "both.spectrum.onoise_spectrum[27]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n28",
+   "expr": "both.spectrum.onoise_spectrum[28]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n29",
+   "expr": "both.spectrum.onoise_spectrum[29]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "both_n30",
+   "expr": "both.spectrum.onoise_spectrum[30]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n00",
+   "expr": "up.spectrum.onoise_spectrum[0]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n01",
+   "expr": "up.spectrum.onoise_spectrum[1]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n02",
+   "expr": "up.spectrum.onoise_spectrum[2]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n03",
+   "expr": "up.spectrum.onoise_spectrum[3]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n04",
+   "expr": "up.spectrum.onoise_spectrum[4]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n05",
+   "expr": "up.spectrum.onoise_spectrum[5]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n06",
+   "expr": "up.spectrum.onoise_spectrum[6]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n07",
+   "expr": "up.spectrum.onoise_spectrum[7]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n08",
+   "expr": "up.spectrum.onoise_spectrum[8]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n09",
+   "expr": "up.spectrum.onoise_spectrum[9]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n10",
+   "expr": "up.spectrum.onoise_spectrum[10]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n11",
+   "expr": "up.spectrum.onoise_spectrum[11]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n12",
+   "expr": "up.spectrum.onoise_spectrum[12]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n13",
+   "expr": "up.spectrum.onoise_spectrum[13]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n14",
+   "expr": "up.spectrum.onoise_spectrum[14]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n15",
+   "expr": "up.spectrum.onoise_spectrum[15]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n16",
+   "expr": "up.spectrum.onoise_spectrum[16]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n17",
+   "expr": "up.spectrum.onoise_spectrum[17]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n18",
+   "expr": "up.spectrum.onoise_spectrum[18]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n19",
+   "expr": "up.spectrum.onoise_spectrum[19]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n20",
+   "expr": "up.spectrum.onoise_spectrum[20]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n21",
+   "expr": "up.spectrum.onoise_spectrum[21]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n22",
+   "expr": "up.spectrum.onoise_spectrum[22]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n23",
+   "expr": "up.spectrum.onoise_spectrum[23]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n24",
+   "expr": "up.spectrum.onoise_spectrum[24]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n25",
+   "expr": "up.spectrum.onoise_spectrum[25]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n26",
+   "expr": "up.spectrum.onoise_spectrum[26]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n27",
+   "expr": "up.spectrum.onoise_spectrum[27]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n28",
+   "expr": "up.spectrum.onoise_spectrum[28]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n29",
+   "expr": "up.spectrum.onoise_spectrum[29]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "up_n30",
+   "expr": "up.spectrum.onoise_spectrum[30]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n00",
+   "expr": "dn.spectrum.onoise_spectrum[0]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n01",
+   "expr": "dn.spectrum.onoise_spectrum[1]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n02",
+   "expr": "dn.spectrum.onoise_spectrum[2]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n03",
+   "expr": "dn.spectrum.onoise_spectrum[3]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n04",
+   "expr": "dn.spectrum.onoise_spectrum[4]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n05",
+   "expr": "dn.spectrum.onoise_spectrum[5]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n06",
+   "expr": "dn.spectrum.onoise_spectrum[6]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n07",
+   "expr": "dn.spectrum.onoise_spectrum[7]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n08",
+   "expr": "dn.spectrum.onoise_spectrum[8]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n09",
+   "expr": "dn.spectrum.onoise_spectrum[9]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n10",
+   "expr": "dn.spectrum.onoise_spectrum[10]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n11",
+   "expr": "dn.spectrum.onoise_spectrum[11]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n12",
+   "expr": "dn.spectrum.onoise_spectrum[12]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n13",
+   "expr": "dn.spectrum.onoise_spectrum[13]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n14",
+   "expr": "dn.spectrum.onoise_spectrum[14]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n15",
+   "expr": "dn.spectrum.onoise_spectrum[15]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n16",
+   "expr": "dn.spectrum.onoise_spectrum[16]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n17",
+   "expr": "dn.spectrum.onoise_spectrum[17]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n18",
+   "expr": "dn.spectrum.onoise_spectrum[18]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n19",
+   "expr": "dn.spectrum.onoise_spectrum[19]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n20",
+   "expr": "dn.spectrum.onoise_spectrum[20]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n21",
+   "expr": "dn.spectrum.onoise_spectrum[21]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n22",
+   "expr": "dn.spectrum.onoise_spectrum[22]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n23",
+   "expr": "dn.spectrum.onoise_spectrum[23]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n24",
+   "expr": "dn.spectrum.onoise_spectrum[24]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n25",
+   "expr": "dn.spectrum.onoise_spectrum[25]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n26",
+   "expr": "dn.spectrum.onoise_spectrum[26]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n27",
+   "expr": "dn.spectrum.onoise_spectrum[27]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n28",
+   "expr": "dn.spectrum.onoise_spectrum[28]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n29",
+   "expr": "dn.spectrum.onoise_spectrum[29]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "dn_n30",
+   "expr": "dn.spectrum.onoise_spectrum[30]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n00",
+   "expr": "off.spectrum.onoise_spectrum[0]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n01",
+   "expr": "off.spectrum.onoise_spectrum[1]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n02",
+   "expr": "off.spectrum.onoise_spectrum[2]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n03",
+   "expr": "off.spectrum.onoise_spectrum[3]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n04",
+   "expr": "off.spectrum.onoise_spectrum[4]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n05",
+   "expr": "off.spectrum.onoise_spectrum[5]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n06",
+   "expr": "off.spectrum.onoise_spectrum[6]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n07",
+   "expr": "off.spectrum.onoise_spectrum[7]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n08",
+   "expr": "off.spectrum.onoise_spectrum[8]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n09",
+   "expr": "off.spectrum.onoise_spectrum[9]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n10",
+   "expr": "off.spectrum.onoise_spectrum[10]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n11",
+   "expr": "off.spectrum.onoise_spectrum[11]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n12",
+   "expr": "off.spectrum.onoise_spectrum[12]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n13",
+   "expr": "off.spectrum.onoise_spectrum[13]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n14",
+   "expr": "off.spectrum.onoise_spectrum[14]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n15",
+   "expr": "off.spectrum.onoise_spectrum[15]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n16",
+   "expr": "off.spectrum.onoise_spectrum[16]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n17",
+   "expr": "off.spectrum.onoise_spectrum[17]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n18",
+   "expr": "off.spectrum.onoise_spectrum[18]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n19",
+   "expr": "off.spectrum.onoise_spectrum[19]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n20",
+   "expr": "off.spectrum.onoise_spectrum[20]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n21",
+   "expr": "off.spectrum.onoise_spectrum[21]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n22",
+   "expr": "off.spectrum.onoise_spectrum[22]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n23",
+   "expr": "off.spectrum.onoise_spectrum[23]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n24",
+   "expr": "off.spectrum.onoise_spectrum[24]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n25",
+   "expr": "off.spectrum.onoise_spectrum[25]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n26",
+   "expr": "off.spectrum.onoise_spectrum[26]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n27",
+   "expr": "off.spectrum.onoise_spectrum[27]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n28",
+   "expr": "off.spectrum.onoise_spectrum[28]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n29",
+   "expr": "off.spectrum.onoise_spectrum[29]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "off_n30",
+   "expr": "off.spectrum.onoise_spectrum[30]",
+   "unit": "A/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n00",
+   "expr": "cal.spectrum.onoise_spectrum[0]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n01",
+   "expr": "cal.spectrum.onoise_spectrum[1]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n02",
+   "expr": "cal.spectrum.onoise_spectrum[2]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n03",
+   "expr": "cal.spectrum.onoise_spectrum[3]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n04",
+   "expr": "cal.spectrum.onoise_spectrum[4]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n05",
+   "expr": "cal.spectrum.onoise_spectrum[5]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n06",
+   "expr": "cal.spectrum.onoise_spectrum[6]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n07",
+   "expr": "cal.spectrum.onoise_spectrum[7]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n08",
+   "expr": "cal.spectrum.onoise_spectrum[8]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n09",
+   "expr": "cal.spectrum.onoise_spectrum[9]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n10",
+   "expr": "cal.spectrum.onoise_spectrum[10]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n11",
+   "expr": "cal.spectrum.onoise_spectrum[11]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n12",
+   "expr": "cal.spectrum.onoise_spectrum[12]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n13",
+   "expr": "cal.spectrum.onoise_spectrum[13]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n14",
+   "expr": "cal.spectrum.onoise_spectrum[14]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n15",
+   "expr": "cal.spectrum.onoise_spectrum[15]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n16",
+   "expr": "cal.spectrum.onoise_spectrum[16]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n17",
+   "expr": "cal.spectrum.onoise_spectrum[17]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n18",
+   "expr": "cal.spectrum.onoise_spectrum[18]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n19",
+   "expr": "cal.spectrum.onoise_spectrum[19]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n20",
+   "expr": "cal.spectrum.onoise_spectrum[20]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n21",
+   "expr": "cal.spectrum.onoise_spectrum[21]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n22",
+   "expr": "cal.spectrum.onoise_spectrum[22]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n23",
+   "expr": "cal.spectrum.onoise_spectrum[23]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n24",
+   "expr": "cal.spectrum.onoise_spectrum[24]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n25",
+   "expr": "cal.spectrum.onoise_spectrum[25]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n26",
+   "expr": "cal.spectrum.onoise_spectrum[26]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n27",
+   "expr": "cal.spectrum.onoise_spectrum[27]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n28",
+   "expr": "cal.spectrum.onoise_spectrum[28]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n29",
+   "expr": "cal.spectrum.onoise_spectrum[29]",
+   "unit": "V/sqrt(Hz)"
+  },
+  {
+   "name": "cal_n30",
+   "expr": "cal.spectrum.onoise_spectrum[30]",
+   "unit": "V/sqrt(Hz)"
+  }
+ ],
+ "corners": {
+  "process": [
+   "mos_tt"
+  ],
+  "supply_v": {
+   "VDD": [
+    3.3
+   ],
+   "VHI": [
+    3.3
+   ]
+  },
+  "temperature_c": [
+   27
+  ],
+  "variants": [
+   {
+    "name": "vctrl_2p00",
+    "sources": {
+     "VCTRL": 2.0
+    }
+   }
+  ]
+ },
+ "options": {
+  "timeout_s": 90,
+  "keep_artifacts": true,
+  "stage_model_inputs": true,
+  "ngspice_init": [
+   "set ngbehavior=hsa",
+   "unset sqrnoise"
+  ],
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"
+  ]
+ }
+}
