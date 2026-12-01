@@ -4,6 +4,11 @@
 * a stepped schedule: 10 ps steps for |phi| <= 1 ns, 50 ps to 3 ns, 250 ps to T_ref/2).
 * The charge pump output is held at 2.0 V (inside the flat part of the CP window) by an
 * ideal source; the current into that source, integrated per cycle, is the CP charge.
+* The PFD's UP and DN outputs are saved beside it: their VDD/2 crossings give every cycle's
+* UP and DN pulse edges, i.e. the steering-state durations DR-007 section 3 converts with
+* (scripts/run-pfd-sweep.sh reads them through sim/pfd/pfd_balance.py). The same cards before
+* the .control block, read as a circuit body, are the per-corner `klt sim` bench
+* (sim/pfd/gen_pfd_corner_request.py; issue #519).
 * Placeholders (@@...@@) are filled by scripts/run-pfd-sweep.sh; nothing else is substituted.
 .lib @@MODELS_DIR@@/cornerMOShv.lib mos_tt
 .option scale=1 temp=27
@@ -23,9 +28,9 @@ VO vo 0 2.0
 .control
 pre_osdi @@OSDI_PSP@@
 pre_osdi @@OSDI_PSP_NQS@@
-save i(VO)
+save i(VO) v(up) v(dn)
 tran 25p @@TSTOP@@ 0 25p
 * i(VO): current into the + node of VO = sourced by the CP (UP positive).
-wrdata @@DATA_OUT@@ i(VO)
+wrdata @@DATA_OUT@@ i(VO) v(up) v(dn)
 .endc
 .end
