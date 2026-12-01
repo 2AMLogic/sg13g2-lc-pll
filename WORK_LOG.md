@@ -4,6 +4,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-01
 
+- **PR #540**: fix(sim): call the cp-dc window, the I_cp spread and four other simulated values extracted, not measured
+- **Issue #536** (closed): Simulated numbers called "measured" outside sim/pfd and sim/pump-noise: the cp-dc window, the I_cp spread, others
 - **PR #543**: test(fetch-vco): assert the 404 fail-fast cases on recorded sleep calls, not wall-clock time
 - **Issue #541** (closed): test-fetch-vco.sh: the two 404 fail-fast cases assert a < 2 s wall-clock bound that flakes on a loaded host
 - **PR #542**: test(ci): run the jitter negative controls in ci-harness.sh
