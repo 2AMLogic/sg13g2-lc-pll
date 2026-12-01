@@ -18,6 +18,8 @@
 #                                               shards resumable): klt sim --resume re-runs only those units, waiting
 #                                               for fleet capacity, then the stage record is written as for a complete
 #                                               grid. Run it from the checkout that submitted. NEVER run locally.
+#                                               Refused, naming `report <grid dir>`, when the saved report is
+#                                               already complete: then only the record is missing.
 #   scripts/run-lock-detector.sh report <grid dir>
 #                                               rebuild a completed grid's stage record from its saved
 #                                               request.json + report.json alone: no PDK, ngspice, fetch
@@ -200,6 +202,14 @@ if [ "${MODE}" = resume ]; then
   [ -f "${REQDIR}/request.json" ] || die "${REQDIR} holds no request.json"
   [ ! -e "${REQDIR}.md" ] || die "${REQDIR}.md exists; records are append-only (the grid is complete: use $0 report)"
   [ -s "${REQDIR}/out/batch-shards.json" ] || [ -s "${REQDIR}/report.json" ] || die "${REQDIR} holds neither a shard map nor a report: nothing to resume from"
+  # A report that already passes with every corner home: the grid is complete and only its record is missing (the
+  # submission succeeded and the wrapper died before the record). A resume would re-submit a finished grid and,
+  # archiving the complete report as "the first attempt", write a run history that misreports it: the record is
+  # rebuilt offline instead. Checked whether or not an earlier attempt was archived; both counts must be numeric,
+  # since two absent fields compare equal in jq.
+  if jq -e '.status == "pass" and (.passed | type) == "number" and .passed == .corner_count' "${REQDIR}/report.json" >/dev/null 2>&1; then
+    die "${REQDIR}/report.json is already a complete passing report ($(jq -r .passed "${REQDIR}/report.json") of $(jq -r .corner_count "${REQDIR}/report.json") corners): nothing to resume. Write the missing record offline with: $0 report ${REQDIR#"${ROOT}/"}"
+  fi
   if [ -s "${REQDIR}/report.json" ] && [ ! -e "${REQDIR}/report-first-attempt.json.gz" ]; then
     gzip -c "${REQDIR}/report.json" > "${REQDIR}/report-first-attempt.json.gz"
   fi

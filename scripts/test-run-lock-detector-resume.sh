@@ -12,9 +12,10 @@
 #     --wait-for-capacity ... -o <dir>/out on the saved, untouched request; the partial first attempt kept as
 #     report-first-attempt.json.gz; every attempt in klt-stderr.txt; then the stage record as a complete grid's
 #     (lead paragraph and results identical to the archived record, run history quoting the first attempt).
-#  4. resume refuses a directory without request.json, one with neither a shard map nor a report, and one whose
-#     record exists (append-only), before klt is called; a resume that brings nothing home fails, writes no record
-#     and never runs locally.
+#  4. resume refuses a directory without request.json, one with neither a shard map nor a report, one whose record
+#     exists (append-only), and one whose report is already complete (naming `report <dir>`, which then writes the
+#     record with no resume), before klt is called; a resume that brings nothing home fails, writes no record and
+#     never runs locally.
 set -uo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
@@ -31,6 +32,7 @@ done
 FIRST="${T}/first-attempt.json"; zcat "${FIX}/report-first-attempt.json.gz" > "${FIRST}"
 FULL="${FIX}/report.json"
 FIRST_NUMS="$(jq -r '"returned \(.passed) of \(.corner_count) corners"' "${FIRST}")"
+FULL_NUMS="$(jq -r '"\(.passed) of \(.corner_count)"' "${FULL}")"
 
 # A scratch repo holding the driver and what it sources, plus stubs for what it would need an installation for:
 # lib-pdk.sh (a PDK root and model path, no pin check, no ngspice), fetch-pll.sh (no network), the pinned cells the
@@ -186,6 +188,36 @@ if [ "${RUN_RC}" = 0 ] && grid_args "${SM}" 600 yes && cmp -s "${FULL}" "${SM}/r
   && ! grep -qF "complete on the first submission" "${SM}.md"; then
   ok "resume from a shard map alone: the record's run history says the first submission left no report, not 'complete on the first submission'"
 else failed "resume shard-map-only rc=${RUN_RC}"; cat "${T}/shardmap.out" "${T}/shardmap.err" 2>/dev/null; grep -F "Run history" "${SM}.md" 2>/dev/null; fi
+
+# A resume on a grid that is already complete: a saved request, the complete passing report and no record (the
+# submission succeeded and the wrapper died before writing the record, so no failure hint named `report`). Refused
+# with that command before klt is called or any resume evidence is written, the directory left as found; the
+# indicated `report` then writes the record, its run history "complete on the first submission" as no earlier attempt
+# was recorded. The refusal stands with a first-attempt archive already present (a resume that died before its record).
+DONE="${T}/z/20261103-000000-abc1234-grid1"; mkdir -p "${DONE}"; cp "${B}/request.json" "${DONE}/"
+cp "${FULL}" "${DONE}/report.json"; echo "klt sim: stub first submission" > "${DONE}/klt-stderr.txt"
+DONE_REQ_SHA="$(sha256sum "${DONE}/request.json" | cut -d' ' -f1)"; DONE_REP_SHA="$(sha256sum "${DONE}/report.json" | cut -d' ' -f1)"
+run complete STUB_REPORT="${FULL}" STUB_RC=0 STUB_STDERR="klt sim: stub resumed" resume "${DONE}"
+if [ "${RUN_RC}" != 0 ] \
+  && grep -qF "run-lock-detector: error: ${DONE}/report.json is already a complete passing report (${FULL_NUMS} corners): nothing to resume. Write the missing record offline with: ${R}/scripts/run-lock-detector.sh report ${DONE}" "${T}/complete.err" \
+  && [ ! -e "${KARGS}" ] && [ "$(sha256sum "${DONE}/request.json" | cut -d' ' -f1)" = "${DONE_REQ_SHA}" ] && [ "$(sha256sum "${DONE}/report.json" | cut -d' ' -f1)" = "${DONE_REP_SHA}" ] \
+  && [ ! -e "${DONE}/report-first-attempt.json.gz" ] && [ ! -e "${DONE}/resumed-without-report" ] && [ ! -e "${DONE}.md" ] \
+  && cmp -s <(echo "klt sim: stub first submission") "${DONE}/klt-stderr.txt"; then
+  ok "resume on a complete passing report: refused naming report <dir>, klt not called, request, report and stderr log as found, no archive, marker or record"
+else failed "resume on a complete report rc=${RUN_RC}"; cat "${T}/complete.out" "${T}/complete.err" "${KARGS}" 2>/dev/null; ls "${DONE}"; fi
+run complete-report report "${DONE}"
+if [ "${RUN_RC}" = 0 ] && [ -f "${DONE}.md" ] && grep -qF "**Run history**: complete on the first submission (no partial report)." "${DONE}.md" \
+  && grep -qF "record: ${DONE}.md" "${T}/complete-report.out" && [ ! -e "${KARGS}" ]; then
+  ok "report on that directory: the record written with run history 'complete on the first submission'"
+else failed "report on a complete report rc=${RUN_RC}"; cat "${T}/complete-report.out" "${T}/complete-report.err" 2>/dev/null; grep -F "Run history" "${DONE}.md" 2>/dev/null; fi
+DONE2="${T}/w/20261103-000000-abc1234-grid1"; mkdir -p "${DONE2}"
+cp "${B}/request.json" "${B}/report.json" "${B}/report-first-attempt.json.gz" "${B}/klt-stderr.txt" "${DONE2}/"
+run complete-archive STUB_REPORT="${FULL}" STUB_RC=0 STUB_STDERR="klt sim: stub resumed" resume "${DONE2}"
+if [ "${RUN_RC}" != 0 ] \
+  && grep -qF "${DONE2}/report.json is already a complete passing report (${FULL_NUMS} corners): nothing to resume. Write the missing record offline with: ${R}/scripts/run-lock-detector.sh report ${DONE2}" "${T}/complete-archive.err" \
+  && [ ! -e "${KARGS}" ] && zcat "${DONE2}/report-first-attempt.json.gz" | cmp -s - "${FIRST}" && cmp -s "${B}/klt-stderr.txt" "${DONE2}/klt-stderr.txt" && [ ! -e "${DONE2}.md" ]; then
+  ok "resume on a complete report with a first-attempt archive already present: still refused, the archive and stderr log untouched"
+else failed "resume on a complete report with an archive rc=${RUN_RC}"; cat "${T}/complete-archive.out" "${T}/complete-archive.err" "${KARGS}" 2>/dev/null; fi
 
 # Nothing reached the committed records.
 if [ -z "$(git -C "${SRC}" status --porcelain -- sim/lock-detector/records)" ]; then ok "sim/lock-detector/records untouched"
