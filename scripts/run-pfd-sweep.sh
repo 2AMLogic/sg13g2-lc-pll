@@ -31,57 +31,18 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-pfd-sweep: error: $*" >&2; exit 1; }
 PY="${PYTHON:-python3}"
-KLT="${KLT:-klt}"
 WAIT="${PFD_CAPACITY_WAIT_S:-600}"
 GEN=("${PY}" -I "${ROOT}/sim/pfd/gen_pfd_corner_request.py")
-BALANCE=("${PY}" -I "${ROOT}/sim/pfd/pfd_balance.py")
+RECORD_TOOL=("${PY}" -I "${ROOT}/sim/pfd/pfd_balance.py")
+# The corner-run lifecycle (attach, resume, report and `corners` below) is scripts/lib-klt-corners.sh.
+KLT_BENCH="pfd corner"; KLT_BACKEND="batch"
+source "${ROOT}/scripts/lib-klt-corners.sh"
 MODE="${1:-nominal}"; shift || true
 
-stage_of() { case "${1##*-}" in debug) echo debug ;; stage1) echo 1 ;; stage2) echo 2 ;; *) die "not a pfd corner run directory name: $1" ;; esac; }
-
-if [ "${MODE}" = attach ]; then
-  D="$(cd "${1:?run dir}" && pwd)"; JOB="${2:?job id or shard map}"
-  [ -f "${D}/request.json" ] || die "${D} holds no request.json"
-  [ ! -s "${D}/report.json.gz" ] || die "${D} already holds a report; use: $0 report ${D}"
-  command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
-  source "${ROOT}/scripts/lib-pdk.sh"; export PDK_ROOT
-  set +e
-  "${KLT}" sim "${D}/request.json" --backend batch --attach "${JOB}" --format json --report-out "${D}/report.json.gz" -o "${D}/out" > /dev/null 2>> "${D}/klt-stderr.txt"
-  RC=$?
-  set -e
-  [ -s "${D}/report.json.gz" ] || die "klt sim --attach ${JOB} collected no report (rc=${RC}); see ${D}/klt-stderr.txt"
-  "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "$(stage_of "$(basename "${D}")")" \
-      --commit "$(basename "${D}" | sed -E 's/^[0-9]{8}-[0-9]{6}-([0-9a-f]{7}(-dirty)?)-.*/\1/')" --host "$(hostname)" \
-      --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "$(stage_of "$(basename "${D}")")" = debug ] && echo full || echo summary)" --out "${D}.md"
-  exit 0
-fi
-
-if [ "${MODE}" = resume ]; then
-  D="$(cd "${1:?run dir}" && pwd)"
-  [ -f "${D}/request.json" ] || die "${D} holds no request.json"
-  [ -s "${D}/out/batch-shards.json" ] || [ -s "${D}/report.json.gz" ] || die "${D} holds neither a shard map nor a report: nothing to resume from"
-  command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
-  source "${ROOT}/scripts/lib-pdk.sh"; export PDK_ROOT
-  set +e
-  "${KLT}" sim "${D}/request.json" --backend batch --resume --format json --report-out "${D}/report.json.gz" -o "${D}/out" --wait-for-capacity "${WAIT}" > /dev/null 2>> "${D}/klt-stderr.txt"
-  RC=$?
-  set -e
-  echo "klt sim --resume exit ${RC}; run dir ${D#"${ROOT}/"}"
-  [ -s "${D}/report.json.gz" ] || die "klt sim --resume collected no report (rc=${RC}); see ${D}/klt-stderr.txt"
-  "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "$(stage_of "$(basename "${D}")")" \
-      --commit "$(basename "${D}" | sed -E 's/^[0-9]{8}-[0-9]{6}-([0-9a-f]{7}(-dirty)?)-.*/\1/')" --host "$(hostname)" \
-      --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "$(stage_of "$(basename "${D}")")" = debug ] && echo full || echo summary)" --out "${D}.md"
-  exit 0
-fi
-
-if [ "${MODE}" = report ]; then
-  D="$(cd "${1:?run dir}" && pwd)"
-  NAME="$(basename "${D}")"; STAGE="$(stage_of "${NAME}")"
-  [ -f "${D}/report.json.gz" ] && [ -f "${D}/request.json" ] || die "${D} is not a pfd corner run directory (no report.json.gz / request.json)"
-  "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "${STAGE}" --replay --dir-rel "${D#"${ROOT}/"}" --tables "$([ "${STAGE}" = debug ] && echo full || echo summary)" --out "${D}.md" \
-      || die "the replayed run does not pass the grader (record written if new)"
-  exit 0
-fi
+# A helper that fails exits through set -e with its own status (the record tool's, when a corner fails).
+if [ "${MODE}" = attach ]; then klt_corner_attach "$@"; exit 0; fi
+if [ "${MODE}" = resume ]; then klt_corner_resume "$@"; exit 0; fi
+if [ "${MODE}" = report ]; then klt_corner_report "$@"; exit 0; fi
 
 source "${ROOT}/scripts/lib-pdk.sh"
 source "${ROOT}/scripts/lib-record.sh"
@@ -93,42 +54,17 @@ CP_NETLIST="${CP_NETLIST:-${ROOT}/design/netlist/cp.spice}"
 rec_dir pfd
 
 if [ "${MODE}" = corners ]; then
-  # The same deck per corner on the Spot batch fleet (issue #519). The run directory is self-contained: the
-  # body and the request as the fleet saw them. The body's two relative includes are re-anchored at the
-  # record directory (records/<id>-<name>/ is four levels below the repo root).
+  # The same deck per corner on the Spot batch fleet (issue #519). The run directory is self-contained through
+  # scripts/lib-klt-corners.sh: the body and the request as the fleet saw them, the body's two relative includes
+  # re-anchored at the record directory (records/<id>-<name>/ is four levels below the repo root).
   case "${1:-}" in debug|stage1|stage2) NAME="${1}" ;; *) die "usage: $0 corners debug|stage1|stage2 [--dry-run]" ;; esac
   [ "${2:-}" = "--dry-run" ] && DRY=1 || { [ -z "${2:-}" ] || die "usage: $0 corners debug|stage1|stage2 [--dry-run]"; DRY=0; }
   command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
   "${GEN[@]}" --check >/dev/null || die "sim/pfd/{pfd_balance.cir,request-*.json} are stale against the generator (run: python3 -I sim/pfd/gen_pfd_corner_request.py)"
   record_stamp
-  D="${REC_DIR}/${ID}-${NAME}"; [ ! -e "${D}" ] && [ ! -e "${D}.md" ] || die "${D} exists; records are append-only"
-  mkdir -p "${D}"
-  sed -e "s|^\.include \.\./\.\./\.fetched/sg13g2-pll/design/netlist/pfd\.spice$|.include $(realpath --relative-to="${D}" "${PFD_ADOPTED}")|" \
-      -e "s|^\.include \.\./\.\./design/netlist/cp\.spice$|.include $(realpath --relative-to="${D}" "${CP_NETLIST}")|" "${ROOT}/sim/pfd/pfd_balance.cir" > "${D}/body.cir"
-  grep -q '^\.include .*sg13g2-pll/design/netlist/pfd\.spice$' "${D}/body.cir" || die "could not re-anchor the body's pfd.spice include"
-  grep -q '^\.include .*design/netlist/cp\.spice$' "${D}/body.cir" || die "could not re-anchor the body's cp.spice include"
-  jq --arg body body.cir '.netlist = $body' "${ROOT}/sim/pfd/request-${NAME}.json" > "${D}/request.json"
-  # klt passes a bare process name through to the .lib card without checking it against the library
-  # (sim/pump-noise/records/20261201-005554-d6a274c-stage1.md): every section is checked here first.
-  while IFS= read -r sec; do
-    grep -qi "^\.lib ${sec}[[:space:]]*\$" "${MODELS}/cornerMOShv.lib" || die "cornerMOShv.lib defines no section '${sec}': sim/pfd/request-${NAME}.json names it"
-  done < <(jq -r '.corners.process[] | if type == "string" then . else .sections[] | if type == "string" then . else .section end end' "${D}/request.json")
-  export PDK_ROOT
-  ARGS=("${D}/request.json" --backend batch --format json --report-out "${D}/report.json.gz" -o "${D}/out" --wait-for-capacity "${WAIT}")
-  if [ "${DRY}" = 1 ]; then
-    "${KLT}" sim "${ARGS[@]}" --dry-run > "${D}/dry-run.json"; RC=$?
-    jq -e '.status == "valid"' "${D}/dry-run.json" >/dev/null || { cat "${D}/dry-run.json" >&2; rm -rf "${D}"; die "klt sim --dry-run refused the request"; }
-    echo "dry run: valid, $(jq -r '.unit_count' "${D}/dry-run.json") unit(s), backend $(jq -r '.backend' "${D}/dry-run.json")"; rm -rf "${D}"; exit "${RC}"
-  fi
-  set +e
-  "${KLT}" sim "${ARGS[@]}" > /dev/null 2> "${D}/klt-stderr.txt"
-  RC=$?
-  set -e
-  echo "klt sim exit ${RC}; run dir ${D#"${ROOT}/"}"
-  [ -s "${D}/report.json.gz" ] || { echo "run-pfd-sweep: error: klt sim produced no report (rc=${RC}); see ${D#"${ROOT}/"}/klt-stderr.txt" >&2
-    echo "  batch failure reported, NOT run locally: a Spot-interrupted or lost shard -> $0 resume ${D#"${ROOT}/"}; a job still running -> $0 attach ${D#"${ROOT}/"} <job id>" >&2; exit 1; }
-  "${BALANCE[@]}" record --dir "${D}" --id "${ID}" --stage "$(stage_of "${NAME}")" --commit "${COMMIT}${DIRTY}" --host "$(hostname)" \
-      --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "${NAME}" = debug ] && echo full || echo summary)" --out "${D}.md"
+  klt_corner_launch "${NAME}" "${ROOT}/sim/pfd/pfd_balance.cir" "${ROOT}/sim/pfd/request-${NAME}.json" \
+      '\.include \.\./\.\./\.fetched/sg13g2-pll/design/netlist/pfd\.spice' "${PFD_ADOPTED}" \
+      '\.include \.\./\.\./design/netlist/cp\.spice' "${CP_NETLIST}"
   exit 0
 fi
 
@@ -220,7 +156,7 @@ SLOPE_UA="$(awk -v s="${SLOPE}" 'BEGIN{printf "%.1f", s*1e-15/1e-12*1e6}')"   # 
 # ---- DR-007 section 3 inputs from the saved UP / DN waveforms (sim/pfd/pfd_balance.py): tau_0 (the first
 # sign change of Q, interpolated), I_eff by the central difference over its bracket, and the UP-only /
 # DN-only / both-on / both-dumped durations at the bracketing cycles and interpolated to tau_0.
-"${BALANCE[@]}" nominal --data "${WORK}/pfd.data" --curve "${WORK}/curve.txt" --vctrl-v 2.0 --out "${WORK}/balance.json" > "${WORK}/balance.txt" || { cat "${WORK}/balance.txt" >&2; die "the charge-balance readings failed their checks (see above)"; }
+"${RECORD_TOOL[@]}" nominal --data "${WORK}/pfd.data" --curve "${WORK}/curve.txt" --vctrl-v 2.0 --out "${WORK}/balance.json" > "${WORK}/balance.txt" || { cat "${WORK}/balance.txt" >&2; die "the charge-balance readings failed their checks (see above)"; }
 # (dead-zone text is set after the function check below)
 [ "${MONO}" = 1 ] && MONO_TXT="PASS: no step of the curve decreases by more than ${TOL_FC} fC (worst step ${WORST} fC between phi = ${P_A} ps and ${P_B} ps)" \
                   || MONO_TXT="FAIL: worst non-monotone step ${WORST} fC between phi = ${P_A} ps and ${P_B} ps (tolerance ${TOL_FC} fC)"

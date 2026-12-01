@@ -16,6 +16,7 @@ scripts/run-pump-noise.sh debug            # one corner (mos_tt, 27 C, 3.300 V, 
 scripts/run-pump-noise.sh grid1 | grid2    # the C-grid stages (30 + 36 corners) on the Spot batch fleet
 scripts/run-pump-noise.sh report <run dir> # rebuild a run's .md from its saved request + report (no PDK)
 scripts/run-pump-noise.sh attach <run dir> <job id>   # finish a run whose client died while the fleet had no capacity
+scripts/run-pump-noise.sh resume <run dir>            # finish a run a Spot reclaim interrupted: only the lost shards re-run
 scripts/run-pump-noise.sh convert <inputs.json>=<run dir> [...] [--jitter-corner <id>]
                                                   # the DR-007 section 3 conversion of #519's inputs, every corner, then one
                                                   # jitter record (#524); see "Real-corner conversion" below
@@ -64,7 +65,9 @@ The first stage-1 submission
 (`tt`, `ss`, ...) as `.lib` sections, and klt passes a bare process name through to the `.lib`
 card without checking it against the library. The generator now writes `cornerMOShv.lib`'s own
 section names, and the run script checks every section the request names against the pinned
-library before submitting (`check_sections`). The record stays as evidence of the failed run.
+library before submitting (`klt_corner_check_sections` in `scripts/lib-klt-corners.sh`, the
+corner-run lifecycle this driver shares with `scripts/run-pfd-sweep.sh`: `attach`, `resume`,
+`report` and the submission). The record stays as evidence of the failed run.
 
 ## Grader (`pump_noise.py grade|record`)
 
