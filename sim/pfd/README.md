@@ -90,7 +90,7 @@ measured values are printed beside them. The grader refuses a corner klt did not
 missing charge or crossing series, Q that does not start negative and end positive, no sign change, a local
 slope outside 0.2-2 x I_cp,nom, a downward step of more than 0.5 fC between consecutive swept
 points within +-100 ps of tau_0 (the nominal script's whole-curve monotonicity is a separate grade: near aligned edges, |phi| <
-250 ps, its solver noise reaches -2.3 fC per step at -40 C, far from every tau_0 read here, 816 to 1122 ps), or a bracketing cycle
+250 ps, its solver noise reaches -2.3 fC per step at -40 C, far from every tau_0 read over the grid, 805 to 1161 ps), or a bracketing cycle
 without exactly one overlapping UP and DN pulse (`PULSE_SHAPE`).
 
 The stage-1 run's second shard was Spot-reclaimed twice (jobs `klt-sim-4bbe9163e9e2`, `klt-sim-84b16d2688b2`); `resume`
@@ -115,3 +115,5 @@ illustration 945 ps and 183 uA (bracket 940 / 950 ps: -0.95 / +0.88 fC). At tau_
 although the UP and DN pulses there are within 7 ps of each other at VDD/2: the asymmetry that puts the
 balance point ~950 ps away from aligned edges is inside the pump's steering (the sourcing leg's turn-on),
 which the loop pays for as static phase error; it is the pump's and #253's to read, not this bench's.
+Over the 66 C-grid corners (all passing): tau_0 805 to 1161 ps, I_eff 168 to 191 uA, both-on 520 to 1101 ps,
+UP-only 810 to 1170 ps, DN-only 6 to 17 ps.
