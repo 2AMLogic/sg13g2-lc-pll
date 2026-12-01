@@ -69,11 +69,13 @@ FETCH_VCO_REPO=2AMLogic/not-in-lock FETCH_PLL_REPO=2AMLogic/not-in-lock \
     "${F}"
 
 # Transient transport failure (#348): one blob blipping mid-fetch must not fail the
-# deterministic gate. curl and gh are stubbed on PATH -- the stub curl dies with a
-# transport error on its first call, then serves the blob -- so the case is offline,
-# deterministic, and cannot pass without fetch_one's retry loop.
+# deterministic gate. curl, gh and sleep are stubbed on PATH -- the stub curl dies with a
+# transport error on its first call, then serves the blob; the stub sleep records each backoff
+# call in ${stub}/sleeps and returns at once -- so the case is offline, deterministic, and
+# cannot pass without fetch_one's retry loop, and the fail-fast cases below assert on the
+# recorded calls instead of on wall-clock time, which flakes on a loaded host (#541).
 stub="${T}/stub-bin"; mkdir -p "${stub}"
-printf '0' > "${stub}/count"
+printf '0' > "${stub}/count"; : > "${stub}/sleeps"
 printf 'transient-retry stub blob\n' > "${stub}/blob"
 cat > "${stub}/curl" <<'STUB'
 #!/usr/bin/env bash
@@ -108,7 +110,15 @@ if [ -f "${self}/always-404" ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1
 echo "gh: stub failure (HTTP 403)" >&2
 exit 1
 STUB
-chmod +x "${stub}/curl" "${stub}/gh"
+cat > "${stub}/sleep" <<'STUB'
+#!/usr/bin/env bash
+# Test stub: record the backoff call and return at once; no case waits on the clock (#541).
+self="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+echo "$*" >> "${self}/sleeps"
+STUB
+chmod +x "${stub}/curl" "${stub}/gh" "${stub}/sleep"
+# sleep_calls  -> the backoff calls the stub recorded, space-joined ("1 2"; empty for none).
+sleep_calls() { paste -sd' ' "${stub}/sleeps"; }
 stub_sha="$(sha256sum "${stub}/blob" | cut -d' ' -f1)"
 jq -n --arg sha "${stub_sha}" '{schema: 1, imports: [{from: "2AMLogic/stub-repo",
   commit: "4444444444444444444444444444444444444444", mode: "fetched",
@@ -116,36 +126,44 @@ jq -n --arg sha "${stub_sha}" '{schema: 1, imports: [{from: "2AMLogic/stub-repo"
   in_tree: []}' > "${T}/reuse.lock.json"
 PATH="${stub}:${PATH}" FETCH_VCO_REPO=2AMLogic/stub-repo FETCH_PLL_REPO=2AMLogic/stub-repo \
   expect "transient transport failure retried ok" ok "${F}"
+# One retry, one 1 s backoff. This and the check after the next case prove the sleep stub is
+# live, so the empty `sleeps` the fail-fast cases require cannot pass vacuously.
+if [ "$(sleep_calls)" = 1 ]; then
+  echo "PASS transient retry backs off once (sleep 1)"; pass=$((pass+1))
+else echo "FAIL transient retry backoff (sleeps=[$(sleep_calls)], wanted [1])"; bad=$((bad+1)); fi
 # Permanent failure: every attempt fails, so the bounded retries run out; the refusal
 # keeps the "missing or unreachable at <commit>" form and names the last error (#348).
-printf '0' > "${stub}/count"; : > "${stub}/always-fail"
+printf '0' > "${stub}/count"; : > "${stub}/always-fail"; : > "${stub}/sleeps"
 PATH="${stub}:${PATH}" FETCH_VCO_REPO=2AMLogic/stub-repo FETCH_PLL_REPO=2AMLogic/stub-repo \
   expect "permanent failure names the last error" \
     "refuse:fetch-vco: stub\\.txt missing or unreachable at [0-9a-f]{40} \\(last error: curl: \\(56\\) Recv failure: Connection reset by peer" \
     "${F}"
+if [ "$(sleep_calls)" = "1 2" ]; then
+  echo "PASS retries back off 1 s then 2 s"; pass=$((pass+1))
+else echo "FAIL retry backoff (sleeps=[$(sleep_calls)], wanted [1 2])"; bad=$((bad+1)); fi
 rm -f "${stub}/always-fail"
 # Permanent 404 (a bad pin) must not burn the retry loop: one curl call, no backoff sleep.
-printf '0' > "${stub}/count"; : > "${stub}/always-404"
-s0=${SECONDS}
+printf '0' > "${stub}/count"; : > "${stub}/always-404"; : > "${stub}/sleeps"
 PATH="${stub}:${PATH}" FETCH_VCO_REPO=2AMLogic/stub-repo FETCH_PLL_REPO=2AMLogic/stub-repo \
   expect "permanent 404 fails fast" \
     "refuse:fetch-vco: stub\\.txt missing or unreachable at [0-9a-f]{40} \\(last error: curl: \\(22\\) The requested URL returned error: 404" \
     "${F}"
-if [ "$(cat "${stub}/count")" = 1 ] && [ $((SECONDS - s0)) -lt 2 ]; then
-  echo "PASS 404 not retried (1 attempt)"; pass=$((pass+1))
-else echo "FAIL 404 retried (attempts=$(cat "${stub}/count"), $((SECONDS - s0))s)"; bad=$((bad+1)); fi
+attempts="$(cat "${stub}/count")"
+if [ "${attempts}" = 1 ] && [ ! -s "${stub}/sleeps" ]; then
+  echo "PASS 404 not retried (1 attempt, no backoff sleep)"; pass=$((pass+1))
+else echo "FAIL 404 retried (attempts=${attempts}, backoff sleeps=[$(sleep_calls)])"; bad=$((bad+1)); fi
 # CI runs without GH_TOKEN, where stock gh exits 4 ("gh auth login") instead of HTTP 404:
 # curl 404 + unauthenticated gh must still fail fast on attempt 1, while curl transport
 # errors + unauthenticated gh must still retry (#432).
-printf '0' > "${stub}/count"; : > "${stub}/unauth-gh"
-s0=${SECONDS}
+printf '0' > "${stub}/count"; : > "${stub}/unauth-gh"; : > "${stub}/sleeps"
 PATH="${stub}:${PATH}" FETCH_VCO_REPO=2AMLogic/stub-repo FETCH_PLL_REPO=2AMLogic/stub-repo \
   expect "permanent 404 with unauthenticated gh fails fast" \
     "refuse:fetch-vco: stub\\.txt missing or unreachable at [0-9a-f]{40} \\(last error: curl: \\(22\\) The requested URL returned error: 404.*gh auth login" \
     "${F}"
-if [ "$(cat "${stub}/count")" = 1 ] && [ $((SECONDS - s0)) -lt 2 ]; then
-  echo "PASS 404 with unauthenticated gh not retried (1 attempt)"; pass=$((pass+1))
-else echo "FAIL 404 with unauthenticated gh retried (attempts=$(cat "${stub}/count"), $((SECONDS - s0))s)"; bad=$((bad+1)); fi
+attempts="$(cat "${stub}/count")"
+if [ "${attempts}" = 1 ] && [ ! -s "${stub}/sleeps" ]; then
+  echo "PASS 404 with unauthenticated gh not retried (1 attempt, no backoff sleep)"; pass=$((pass+1))
+else echo "FAIL 404 with unauthenticated gh retried (attempts=${attempts}, backoff sleeps=[$(sleep_calls)])"; bad=$((bad+1)); fi
 rm -f "${stub}/always-404"
 printf '0' > "${stub}/count"
 PATH="${stub}:${PATH}" FETCH_VCO_REPO=2AMLogic/stub-repo FETCH_PLL_REPO=2AMLogic/stub-repo \
