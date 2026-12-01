@@ -72,9 +72,30 @@ if [ "${NMISS}" = 0 ]; then
   METHOD_N_NOTE="The in-band terms were supplied from the \`NOISE_INPUTS\` file above; whether that file's numbers come from an ngspice \`.noise\` run (method N) is stated in each term's own \`source\` field, listed above, not here."
 else
   PARTIAL_TAG="PARTIAL, "; PARTIAL_COL=" partial"
-  METHOD_N_NOTE="Measurement of the in-band terms by ngspice \`.noise\` (method N) is owed and not run (#252, #253)."
-  COVERAGE="**${NMISS} of the five spec section 4 terms have no input supplied: ${MISSING}.** The model reports each of them as \`null\` (missing), never as zero, so this number is a floor over the terms that do have an input, not an estimate of the loop's jitter. Their inputs are owed by #252 (the reference requirement and the definition of method N for the switching blocks) and #253 (the method-N bench)."
-  [ "${NI_NTERMS}" = 0 ] || COVERAGE="${COVERAGE} The in-band terms that do have an input are listed with their \`source\` under **In-band noise inputs supplied** below."
+  # Who owes each missing term's input, taken from the model's own missing_terms so a term that was supplied
+  # is never described as owed. Method N (ngspice `.noise`) is kept for the charge pump alone (DR-007 section 3):
+  # section 4 withdraws it for the divider, whose term is method T-div, and R-REF-1's mask (section 1) was
+  # never a method-N number. A term with no entry here falls back to "no owing issue recorded".
+  owed_by() {  # owed_by <term>: one clause, without the term's name
+    case "$1" in
+      reference_x_N2)
+        echo "its requirement is stated as the mask R-REF-1 (DR-007 section 1, #252), which \`sim/jitter/r-ref-1.json\` supplies as a worst-case input; what is still owed is a chosen reference source, for which no owing issue is recorded" ;;
+      pfd_cp_x_N2)
+        echo "the charge pump alone is on record (#253's bench, #524's conversion under \`sim/pump-noise/records/\`) and was not supplied to this run; the PFD's own edge jitter is method T (DR-007 section 3, #88), not run" ;;
+      divider_prescaler)
+        echo "method N is withdrawn for it (DR-007 section 4); its term is method T-div (#88), not run" ;;
+      *) echo "no owing issue recorded" ;;
+    esac
+  }
+  OWED=""
+  for t in $(jq -r '.method.missing_terms[]' "${WORK}/lm.json"); do OWED="${OWED} \`${t}\`: $(owed_by "${t}")."; done
+  COVERAGE="**${NMISS} of the five spec section 4 terms have no input supplied: ${MISSING}.** The model reports each of them as \`null\` (missing), never as zero, so this number is a floor over the terms that do have an input, not an estimate of the loop's jitter. Their inputs are owed as follows.${OWED}"
+  if [ "${NI_NTERMS}" = 0 ]; then
+    METHOD_N_NOTE="Method N (ngspice \`.noise\`) contributes nothing to this run, no in-band input having been supplied; what each missing term is owed by is stated in the result line."
+  else
+    COVERAGE="${COVERAGE} The in-band terms that do have an input are listed with their \`source\` under **In-band noise inputs supplied** below."
+    METHOD_N_NOTE="Method N (ngspice \`.noise\`) enters this run only through the in-band inputs listed above, each with its own \`source\`; what each missing term is owed by is stated in the result line."
+  fi
 fi
 FC="$(jq -r "${P} | .f_c_hz/1e6*1000|round/1000" "${WORK}/lm.json")"
 PM="$(jq -r "${P} | .pm_deg*10|round/10" "${WORK}/lm.json")"
