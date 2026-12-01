@@ -78,7 +78,7 @@ if [ "${MODE}" = report ]; then
   D="$(cd "${1:?run dir}" && pwd)"
   NAME="$(basename "${D}")"; STAGE="$(stage_of "${NAME}")"
   [ -f "${D}/report.json.gz" ] && [ -f "${D}/request.json" ] || die "${D} is not a pfd corner run directory (no report.json.gz / request.json)"
-  "${BALANCE[@]}" record --dir "${D}" --id "${NAME}" --stage "${STAGE}" --replay --dir-rel "${D#"${ROOT}/"}" --out "${D}.md" \
+  "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "${STAGE}" --replay --dir-rel "${D#"${ROOT}/"}" --tables "$([ "${STAGE}" = debug ] && echo full || echo summary)" --out "${D}.md" \
       || die "the replayed run does not pass the grader (record written if new)"
   exit 0
 fi

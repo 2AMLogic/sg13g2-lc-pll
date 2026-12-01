@@ -94,7 +94,7 @@ points within +-100 ps of tau_0 (the nominal script's whole-curve monotonicity i
 without exactly one overlapping UP and DN pulse (`PULSE_SHAPE`).
 
 The stage-1 run's second shard was Spot-reclaimed twice (jobs `klt-sim-4bbe9163e9e2`, `klt-sim-84b16d2688b2`); `resume`
-re-ran its 15 units as `klt-sim-9ba019d2688b2` and harvested the 15 the first shard (`klt-sim-02c94b5489b7`) had finished.
+re-ran its 15 units as `klt-sim-9ba019d95abc` and harvested the 15 the first shard (`klt-sim-02c94b5489b7`) had finished.
 The record's header names the job that finished the re-run; the run directory keeps every job's receipt
 (`out/batch-receipt*.json`) and stderr, and the report's `remote.run` counts the rounds.
 

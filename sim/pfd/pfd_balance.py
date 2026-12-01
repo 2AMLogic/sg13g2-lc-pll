@@ -51,7 +51,7 @@ MONO_SPAN_PS = 100                                  # ... checked over +-100 ps 
                                                     # whole-curve check is a separate grade, and near aligned edges (|phi| < 250 ps) its solver
                                                     # noise reaches -2.3 fC per step at -40 C, 700 ps or more from every tau_0 read
 PFD_NETLIST = ".fetched/sg13g2-pll/design/netlist/pfd.spice"
-CP_NETLIST = gen.CP_NETLIST
+CP_NETLIST = "design/netlist/cp.spice"                  # repo-relative, as `netlist_closure` records it (gen's is deck-relative)
 DR = "DR-007 section 3"
 # DR-007 section 3's illustration, from the committed nominal sweep sim/pfd/records/20261124-174920-c7e5a6b-dirty.md:
 ILLUSTRATION = {"i_eff_ua": 183.0, "tau0_ps": 945.0, "bracket_ps": (940, 950), "q0_fc": -162.5, "slope_ua": 190.1}
@@ -226,6 +226,7 @@ def parse_report(rep, request=None):
     for c in rep.get("corners") or []:
         pc = parse_corner(c, sched)
         pc["sections"] = pn._sections(secs, pc["process"])
+        pc["pfd_sha256"], pc["cp_sha256"] = run["pfd_sha256"], run["cp_sha256"]
         run["corners"].append(pc)
     return run
 
@@ -519,9 +520,9 @@ def _record_provenance(a):
         pfd_now = _sha(ROOT / PFD_NETLIST)
         cp_now = _sha(ROOT / CP_NETLIST)
         pfd_commit = next((i["commit"] for i in json.loads((ROOT / "reuse.lock.json").read_text())["imports"] if i.get("from") == "2AMLogic/sg13g2-pll"), "unrecorded")
-        if run["cp_sha256"] and cp_now != run["cp_sha256"]:
+        if run["cp_sha256"] is None or cp_now is None or cp_now != run["cp_sha256"]:
             raise SystemExit("the report's cp.spice sha256 %s is not the committed design/netlist/cp.spice (%s): not a result about this netlist" % (run["cp_sha256"], cp_now))
-        if run["pfd_sha256"] and pfd_now and pfd_now != run["pfd_sha256"]:
+        if run["pfd_sha256"] is None or pfd_now is None or pfd_now != run["pfd_sha256"]:
             raise SystemExit("the report's pfd.spice sha256 %s is not the fetched design/netlist/pfd.spice (%s): not a result about the pinned PFD" % (run["pfd_sha256"], pfd_now))
     prov = {
         "id": a.id, "label": a.label, "scope_note": a.scope_note, "commit": commit, "replay": replay,
@@ -621,8 +622,11 @@ def cmd_inputs(a):
 
 
 def cmd_nominal(a):
-    """The nominal local run (scripts/run-pfd-sweep.sh): the same readings from the wrdata file
-    (t, i(VO), v(up), v(dn)) and the script's own curve, written as JSON for the record's lines."""
+    """The nominal local run (scripts/run-pfd-sweep.sh): the same readings from the wrdata file and
+    the script's own curve, written as JSON for the record's lines. ngspice's default `wrdata`
+    (no `set wr_singlescale`) writes one (time, value) pair per saved vector, (t, i(VO), t, v(up),
+    t, v(dn)); with `set wr_singlescale` it writes one time column, (t, i(VO), v(up), v(dn)): both
+    are read."""
     sched = gen.phase_schedule()
     w0, w1 = gen.window_start_ps(sched), gen.window_end_ps(sched)
     curve = {}
@@ -633,10 +637,12 @@ def cmd_nominal(a):
     t, i, up, dn = [], [], [], []
     for line in Path(a.data).read_text().splitlines():
         p = line.split()
-        if len(p) >= 4:
+        if len(p) >= 6:                                 # (t, i(VO), t, v(up), t, v(dn)): the default, one pair per vector
+            t.append(float(p[0])); i.append(float(p[1])); up.append(float(p[3])); dn.append(float(p[5]))
+        elif len(p) == 4:                               # (t, i(VO), v(up), v(dn)): `set wr_singlescale`
             t.append(float(p[0])); i.append(float(p[1])); up.append(float(p[2])); dn.append(float(p[3]))
     if len(t) < 2:
-        raise SystemExit("%s: no waveform columns (expected t, i(VO), v(up), v(dn))" % a.data)
+        raise SystemExit("%s: no waveform columns (expected (t, i(VO), t, v(up), t, v(dn)) or (t, i(VO), v(up), v(dn)))" % a.data)
     level = a.level_v if a.level_v is not None else a.vdd_v / 2.0
     xu = crossings_from_samples(t, up, level)
     xd = crossings_from_samples(t, dn, level)
@@ -705,7 +711,7 @@ def main(argv=None):
     i.add_argument("--out")
     i.set_defaults(fn=cmd_inputs)
     n = sub.add_parser("nominal", help="the nominal local run's readings from its wrdata file and curve")
-    n.add_argument("--data", required=True, help="the deck's wrdata file: t, i(VO), v(up), v(dn)")
+    n.add_argument("--data", required=True, help="the deck's wrdata file: (t, i(VO), t, v(up), t, v(dn)) as ngspice writes it by default, or (t, i(VO), v(up), v(dn)) with wr_singlescale")
     n.add_argument("--curve", required=True, help="the script's curve.txt: phi_ps Q_fC Iavg_uA")
     n.add_argument("--sched", help="unused: the schedule is gen_pfd_corner_request.py's (kept for the caller's symmetry)")
     n.add_argument("--vctrl-v", type=float, required=True)

@@ -6,6 +6,7 @@ duration extraction on synthetic waveforms, the charge-balance readings against 
 
     python3 -m pytest -q scripts/test_pfd_durations.py
 """
+import argparse
 import copy
 import json
 import math
@@ -227,7 +228,7 @@ def synthetic_report(corners):
     return {"schema_version": 3, "status": "pass", "corner_count": len(corners), "corners": corners,
             "environment": {"engine": "ngspice", "engine_version": "47", "engine_host": "worker", "backend": "batch",
                             "netlist_sha256": "x" * 64, "netlist_closure": [
-                                {"path": "design/netlist/pfd.spice", "sha256": "a" * 64}, {"path": "design/netlist/cp.spice", "sha256": "b" * 64}],
+                                {"path": ".fetched/sg13g2-pll/design/netlist/pfd.spice", "sha256": "a" * 64}, {"path": "design/netlist/cp.spice", "sha256": "b" * 64}],
                             "remote": {"job_id": "klt-sim-synthetic", "runner_klt_version": "0.9.0", "instance_type": "c7i.4xlarge"}},
             "provenance": {"klt_version": "0.9.3"}}
 
@@ -259,6 +260,9 @@ def test_report_to_inputs_file_chain(tmp_path):
     verdicts = pb.grade(run)
     assert all(not v for v in verdicts.values()), verdicts
     assert [c["balance"]["tau0_ps"] for c in run["corners"]] == [pytest.approx(945.0, abs=0.01)] * 2
+    # the netlist closure reaches the run and every corner: both blocks' sha256, never None (rendered `n/a`)
+    assert (run["pfd_sha256"], run["cp_sha256"]) == ("a" * 64, "b" * 64)
+    assert all((c["pfd_sha256"], c["cp_sha256"]) == ("a" * 64, "b" * 64) for c in run["corners"])
     # the pump-noise side: the same two points, spelled with its VHI source
     pn_rep = {"corners": [{"corner_id": "%s/VCTRL=%.3f_VDD=3.300_VHI=3.300V/%dC/@%s" % (sec, vctrl, temp, vname), "process": sec,
                            "temperature_c": temp, "supply_v": {"VDD": 3.3, "VHI": 3.3, "VCTRL": vctrl}, "variant": vname}
@@ -312,19 +316,95 @@ def test_report_with_a_lost_shard_slot_parses():
 
 
 def test_record_writes_the_ten_fields_per_corner(tmp_path):
-    c = synthetic_corner_dict(synthetic_rows())
-    assert pb.grade_corner(c) == []                # sets c["balance"], as cmd_record does before writing
-    run = {"corners": [c], "job_ids": ["klt-sim-synthetic"], "pin_mismatches": [], "pins_used": [], "engine_version": "47",
-          "backend": "batch", "engine_host": "worker", "client_klt_version": "0.9.3", "runner_klt_version": "0.9.0",
-          "instance_type": "c7i.4xlarge", "status": "pass", "corner_count": 1, "pfd_sha256": "a" * 64, "cp_sha256": "b" * 64}
+    rep = synthetic_report([klt_corner(synthetic_corner_dict(synthetic_rows()))])
+    run = pb.parse_report(rep)                     # the chain cmd_record runs: parse, grade (sets each balance), render
+    verdicts = pb.grade(run)
+    assert verdicts == {run["corners"][0]["corner_id"]: []}
     prov = {"id": "x", "label": "synthetic", "scope_note": "fixture", "commit": "0" * 7, "replay": True, "host": "h", "date": "d",
             "tables": "full", "pfd_commit": "e71ff61", "request": "r", "request_sha256": "1", "body": "b", "body_sha256": "2",
             "template_sha256": "3", "generator_sha256": "4", "report": "p", "pfd_sha256_now": None, "cp_sha256_now": None}
-    md = pb.record_markdown(run, prov, {c["corner_id"]: []})
+    md = pb.record_markdown(run, prov, verdicts)
     for n in range(1, 11):
         assert ("%d. " % n) in md
     assert "simulated, not measured" in md and "tau_0 = 945.00 ps" in md and "I_eff = 183.00 uA" in md
     assert "Nominal comparison" in md and "within tolerance" in md
+    # DR-007 section 5 field 1 names both blocks' sha256 from the closure, in the header and in every corner block
+    assert "sha256 `n/a`" not in md
+    assert "charge pump `design/netlist/cp.spice` `%s` (current file `n/a`)" % ("b" * 64) in md      # replayed: no current file claimed
+    assert "1. Blocks: PFD `pfd.spice` sha256 `%s`; charge pump `cp.spice` sha256 `%s` (see the run header)." % ("a" * 64, "b" * 64) in md
+
+
+def test_record_provenance_fails_closed_on_a_missing_or_stale_netlist_hash(tmp_path, monkeypatch):
+    """`record` of a fresh run refuses a report whose `netlist_closure` carries no sha256 for the charge
+    pump or the PFD, one whose sha256 is not the current file's, and a current file it cannot hash: a
+    missing hash is never written as `n/a` beside a result (the stale-netlist guard used to be skipped
+    silently whenever the hash was None)."""
+    files = {pb.ROOT / pb.CP_NETLIST: "b" * 64, pb.ROOT / pb.PFD_NETLIST: "a" * 64}
+    monkeypatch.setattr(pb, "_sha", lambda p: files.get(Path(p)))
+
+    def provenance(mutate):
+        rep = synthetic_report([klt_corner(synthetic_corner_dict(synthetic_rows()))])
+        mutate(rep)
+        (tmp_path / "report.json").write_text(json.dumps(rep))
+        (tmp_path / "request.json").write_text("{}")
+        ns = argparse.Namespace(dir=str(tmp_path), report="report.json", replay=False, commit="0" * 7, id="x", label="l",
+                                scope_note="s", host="h", date="d", dir_rel=None, tables="summary")
+        return pb._record_provenance(ns)
+
+    def closure(r):
+        return r["environment"]["netlist_closure"]
+
+    def drop_cp(r):
+        closure(r).pop(1)
+
+    def unhashed_cp(r):
+        closure(r)[1] = {"path": "design/netlist/cp.spice"}
+
+    def stale_cp(r):
+        closure(r)[1] = {"path": "design/netlist/cp.spice", "sha256": "c" * 64}
+
+    def stale_pfd(r):
+        closure(r)[0] = {"path": "design/netlist/pfd.spice", "sha256": "c" * 64}
+
+    run, prov = provenance(lambda r: None)
+    assert (run["pfd_sha256"], run["cp_sha256"], prov["pfd_sha256_now"], prov["cp_sha256_now"]) == ("a" * 64, "b" * 64, "a" * 64, "b" * 64)
+    for mutate in (drop_cp, unhashed_cp, stale_cp, stale_pfd):
+        with pytest.raises(SystemExit):
+            provenance(mutate)
+    files[pb.ROOT / pb.CP_NETLIST] = None                 # the current design/netlist/cp.spice is not there to hash
+    with pytest.raises(SystemExit):
+        provenance(lambda r: None)
+
+
+def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
+    """`nominal` (the local script's readings) reads ngspice's default wrdata layout, one (t, y) pair per
+    saved vector without `set wr_singlescale`: (t, i(VO), t, v(up), t, v(dn)) — and still the single-time
+    layout `set wr_singlescale` writes, (t, i(VO), v(up), v(dn)). Read as four columns, the default file's
+    time axis became v(up): never above VDD/2, so every nominal sweep failed CROSSINGS_MISSING."""
+    k_lo = WARMUP_K + [r[1] for r in SCHED[gen.WARMUP:]].index(940.0)
+    k_hi = k_lo + 1
+    assert SCHED[k_hi][1] == 950.0
+    edges = {"up": [], "dn": []}
+    for k in (k_lo, k_hi):
+        _, _, t_ref, t_fb = SCHED[k]
+        edges["up"].append(pfd_pulses(t_ref, t_fb)[:2])
+        edges["dn"].append(pfd_pulses(t_ref, t_fb)[2:])
+    start, end = W0[k_lo] - 2000, W1[k_hi] + 2000
+    t, up = sample_waveform(edges["up"], step_ps=20.0, t_start_ps=start, t_end_ps=end)
+    _, dn = sample_waveform(edges["dn"], step_ps=20.0, t_start_ps=start, t_end_ps=end)
+    curve = tmp_path / "curve.txt"
+    curve.write_text("".join("%d %.10g %.6g\n" % (phi, q * 1e15, q / T_REF * 1e6) for _, phi, _, _ in SCHED[gen.WARMUP:] for q in (model_q(phi),)))
+    want = pb.charge_balance(synthetic_rows())["dur"]
+    for name, row in (("pairs", lambda j: (t[j], 2e-4, t[j], up[j], t[j], dn[j])), ("singlescale", lambda j: (t[j], 2e-4, up[j], dn[j]))):
+        data = tmp_path / ("pfd-%s.data" % name)
+        data.write_text("".join(" ".join("%.9e" % v for v in row(j)) + "\n" for j in range(len(t))))
+        out = tmp_path / ("balance-%s.json" % name)
+        ns = argparse.Namespace(data=str(data), curve=str(curve), sched=None, level_v=None, vctrl_v=2.0, vdd_v=3.3, out=str(out))
+        assert pb.cmd_nominal(ns) == 0, name
+        doc = json.loads(out.read_text())
+        assert doc["grader"] == [] and doc["balance"]["tau0_ps"] == pytest.approx(945.0, abs=0.01), name
+        for key in pb.DURATIONS:
+            assert doc["balance"]["dur"][key] == pytest.approx(want[key], abs=2e-12), (name, key)   # the UP and DN columns, not the time axis
 
 
 # ---------------------------------------------------------------------------------------------- the generator and the deck
