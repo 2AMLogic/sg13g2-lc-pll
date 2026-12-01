@@ -1,14 +1,17 @@
-"""The pump-noise grader, report parser and DR-007 section 3 conversion (issue #253).
+"""The pump-noise grader, report parser and DR-007 section 3 conversion (issue #253), and the real-corner
+conversion driver (issue #524).
 
 The wrong inputs vary one thing at a time on a synthetic good corner built from the probe's
 readings; the committed debug record (`records/*-debug/report.json.gz`) is the real-report fixture
-for the parser, the grader and both `run-jitter.sh` outcomes. The charge-balance inputs are a
-hand-computed FIXTURE, labelled as one everywhere it is echoed: no file under records/ carries them.
+for the parser, the grader and both `run-jitter.sh` outcomes. The tests' charge-balance inputs are a
+hand-computed FIXTURE, labelled as one everywhere it is echoed; the real ones are #519's
+`sim/pfd/records/*-pump-noise-inputs.json`, and `convert_corners.py` is what converts them.
 """
 import gzip
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -17,10 +20,12 @@ from pathlib import Path
 import pytest
 
 import pump_noise as pn
+import convert_corners as cc
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEBUG_REPORTS = sorted(HERE.glob("records/*-debug/report.json.gz"))
+FAILED_REPORTS = sorted(HERE.glob("records/*-d6a274c-stage1/report.json.gz"))   # the first stage-1 submission: 0 of 30 pass
 PROBE_BOTH_10K, PROBE_BOTH_1M = 1.273e-10, 1.793e-11   # sim/noise-probe, nominal, V_ctrl 2.0 V, both asserted
 
 FIXTURE = {"label": "FIXTURE, hand-computed for the test, not a record and not a result",
@@ -392,3 +397,120 @@ def test_run_jitter_without_input_names_the_term_missing(tmp_path):
     text = _run_jitter(tmp_path)
     assert "no input supplied: reference_x_N2, pfd_cp_x_N2, divider_prescaler" in text
     assert "pfd_cp_x_N2 = MISSING (no input)" in text
+
+
+# ---------------------------------------------------------------- the real-corner conversion driver (issue #524)
+def test_id_set_check_names_every_difference_and_passes_one_set():
+    assert cc.id_set_problems(["a", "b"], ["a", "b"], ["a", "b"]) == []
+    assert cc.id_set_problems(["a", "b"], ["a"], ["a", "c"]) == [
+        "in the inputs file but not the report: b", "in the report but not the inputs file: c",
+        "in the report but not the bench record headings: c"]
+
+
+def test_corner_ids_become_file_names_that_stay_apart():
+    a = "mos_tt/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00"
+    assert cc.safe_name(a) == "mos_tt_VCTRL-2.000_VDD-3.300_VHI-3.300V_27C_vctrl_2p00"
+    assert cc.safe_name("SLOW/VCTRL=1.650_VDD=2.970_VHI=2.970V/-40C/@vctrl_1p65") == "SLOW_VCTRL-1.650_VDD-2.970_VHI-2.970V_-40C_vctrl_1p65"
+    ids = [a, a.replace("vctrl_2p00", "vctrl_1p65").replace("VCTRL=2.000", "VCTRL=1.650")]
+    assert len({cc.safe_name(c) for c in ids}) == 2
+
+
+def test_the_illustration_is_reproduced_from_dr007s_own_inputs():
+    """DR-007 "Illustration": the pump alone fills the 2.0e-4 rad^2 share at t_on = 389 ps from the probe's
+    1.0424e-15 A^2 with I_cp = 200 uA and N = 100 under d x S_i on DR-001's brick wall."""
+    duty = {"both": cc.ILL_T_ON_S / 20e-9, "up": 0.0, "dn": 0.0, "off": 0.0}
+    assert cc.brick_wall_rad2(cc.I_CP_DESIGN_A, duty, {"both": cc.ILL_PROBE_INT_A2}) == pytest.approx(cc.SHARE_PFD_CP_RAD2, rel=1e-3)
+    assert abs(cc.BRICK_WALL_HZ - math.pi / 2 * 1e6) < 1e-3 and cc.N_DIV == 100
+
+
+def test_band_integral_to_is_the_probe_records_method():
+    """Trapezoid on linear f over the grid, log-log at the top: exact for white, and within 1 % above the
+    exact K ln(B_n / f_lo) for 1/f (the convex integrand), where the exact power-law integral of
+    pn.band_integral is not what the probe record did."""
+    white = [1e-11] * pn.n_points()
+    assert cc.band_integral_to(white, cc.BRICK_WALL_HZ) == pytest.approx(1e-22 * (cc.BRICK_WALL_HZ - 1e4), rel=1e-12)
+    k = (1.27e-10) ** 2 * 1e4
+    flick = [math.sqrt(k / f) for f in pn.freq_grid()]
+    exact = k * math.log(cc.BRICK_WALL_HZ / 1e4)
+    assert exact < cc.band_integral_to(flick, cc.BRICK_WALL_HZ) < 1.01 * exact
+    assert cc.band_integral_to(flick, 1e6) == pytest.approx(sum(0.5 * (k / f0 + k / f1) * (f1 - f0) for f0, f1 in zip(pn.freq_grid()[:21], pn.freq_grid()[1:21])), rel=1e-12)
+
+
+def test_two_term_form_equals_d_times_s_for_white_and_d_times_that_for_flicker():
+    duty = {"both": 0.04, "up": 0.05, "dn": 0.005, "off": 0.905}
+    ints = {s: 1e-15 for s in pn.STATE_NAMES}
+    d_s = cc.brick_wall_rad2(183e-6, duty, ints)
+    assert cc.two_term_rad2(183e-6, duty, {s: (0.0, 1e-15) for s in cc.ASSERTED}, ints) == pytest.approx(d_s, rel=1e-12)
+    expected = 100 ** 2 * (2 * math.pi / 183e-6) ** 2 * (sum(duty[s] ** 2 * 1e-15 for s in cc.ASSERTED) + duty["off"] * 1e-15)
+    assert cc.two_term_rad2(183e-6, duty, {s: (1e-15, 0.0) for s in cc.ASSERTED}, ints) == pytest.approx(expected, rel=1e-12)
+    mixed = cc.two_term_rad2(183e-6, duty, {s: (0.8e-15, 0.2e-15) for s in cc.ASSERTED}, ints)
+    assert expected < mixed < d_s
+
+
+def _driver(tmp_path, inputs, run_dir, *extra):
+    """convert_corners.main on one inputs/run pair into a scratch record directory: (exit code, the record directory)."""
+    out = tmp_path / "records" / "id-conversion"
+    rc = cc.main(["--run", "%s=%s" % (inputs, run_dir), "--out-dir", str(out), "--id", "id", "--commit", "0" * 7] + list(extra))
+    return rc, out
+
+
+@pytest.mark.skipif(not DEBUG_REPORTS, reason="no committed debug record under records/*-debug/")
+def test_convert_corners_refuses_an_id_set_mismatch_and_writes_nothing(tmp_path, capsys):
+    rep = DEBUG_REPORTS[-1]
+    inputs = tmp_path / "inputs.json"
+    inputs.write_text(json.dumps(_inputs("some-other-corner")))
+    rc, out = _driver(tmp_path, inputs, rep.parent)
+    assert rc == 1 and not out.exists() and not Path(str(out) + ".md").exists()
+    err = capsys.readouterr().err
+    assert "corner-id set mismatch: in the inputs file but not the report: some-other-corner" in err
+    assert "in the report but not the inputs file: %s" % pn.parse_report(pn.load_report(rep))["corners"][0]["corner_id"] in err
+
+
+@pytest.mark.skipif(not DEBUG_REPORTS, reason="no committed debug record under records/*-debug/")
+def test_convert_corners_converts_the_debug_corner_runs_jitter_and_compares(tmp_path, monkeypatch, capsys):
+    """The whole route on the committed debug record: the gate, `convert` as the CLI, `run-jitter.sh` on the
+    converted table, and one record that cites the jitter record and reproduces DR-007's 2.0e-4 from its
+    own inputs before moving one input per line."""
+    pytest.importorskip("numpy")
+    if not (_has("jq") and _has("bash")):
+        pytest.skip("run-jitter.sh needs jq and bash")
+    monkeypatch.setenv("RECORD_DIR", str(tmp_path / "records"))
+    rep = DEBUG_REPORTS[-1]
+    corner = pn.parse_report(pn.load_report(rep))["corners"][0]
+    inputs = tmp_path / "fixture-inputs.json"
+    inputs.write_text(json.dumps(_inputs(corner["corner_id"])))
+    rc, out = _driver(tmp_path, inputs, rep.parent, "--jitter-corner", corner["corner_id"], "--python", sys.executable)
+    assert rc == 0, capsys.readouterr().out
+    name = cc.safe_name(corner["corner_id"])
+    ni, details = out / "debug" / ("%s-noise-inputs.json" % name), out / "debug" / ("%s-details.json" % name)
+    assert ni.is_file() and details.is_file() and FIXTURE["label"] in json.loads(ni.read_text())["pfd_cp_x_N2"]["source"]
+    text = Path(str(out) + ".md").read_text()
+    assert "1 of 1 corners converted" in text and "inputs file 1 = bench record headings 1 = report corners 1, identical sets" in text
+    assert "sha256 `%s`" % pn.ru.sha256_bytes(inputs.read_bytes()) in text and "`%s`" % corner["corner_id"] in text
+    assert "V_ctrl is a stated parameter" in text and "not the VCO's graded lock point (gate G4" in text and "simulated, not measured" in text
+    # line 1 of the comparison is DR-007's own figure; line 6 is the jitter record's number, read back from that record
+    duty = {"both": cc.ILL_T_ON_S / 20e-9, "up": 0.0, "dn": 0.0, "off": 0.0}
+    assert "| 1 | DR-007's illustration: the probe's S_both, both-on 389 ps (assumed), I_cp = 200 uA | %.4e | 1.00 |" % cc.brick_wall_rad2(cc.I_CP_DESIGN_A, duty, {"both": cc.ILL_PROBE_INT_A2}) in text
+    jit_id = re.search(r"the jitter record `([^`]+)` lists it", text).group(1)
+    jit_rec = tmp_path / "records" / ("%s.md" % jit_id)
+    m = re.search(r"pfd_cp_x_N2 = ([-0-9.e+]+)", jit_rec.read_text()) if jit_rec.is_file() else None   # a number, never MISSING (no input)
+    assert m, "the jitter record must list pfd_cp_x_N2 with a number"
+    record_rad2 = float(m.group(1))
+    assert "| 6 | the record's number: method L's \\|G/(1+G)\\|^2 over 10 kHz-10 MHz on line 4 | %.4e |" % record_rad2 in text
+    assert "Nothing was tuned to match" in text
+
+
+@pytest.mark.skipif(not FAILED_REPORTS, reason="no committed failed record under records/*-d6a274c-stage1/")
+def test_convert_corners_names_a_grader_failing_corner_and_writes_nothing_for_it(tmp_path):
+    """The first stage-1 submission (0 of 30 passing): the id sets agree, so the gate passes, and every
+    corner is refused by `convert` (exit 2), named in the record, with no per-corner file written."""
+    rep = FAILED_REPORTS[-1]
+    ids = [c["corner_id"] for c in pn.parse_report(pn.load_report(rep))["corners"]]
+    doc = {"t_ref_s": 20e-9, "corners": [_inputs(c, vctrl_v=1.65 if c.endswith("vctrl_1p65") else 2.0)["corners"][0] for c in ids]}
+    inputs = tmp_path / "inputs.json"
+    inputs.write_text(json.dumps(doc))
+    rc, out = _driver(tmp_path, inputs, rep.parent)
+    text = Path(str(out) + ".md").read_text()
+    assert rc == 1 and "0 of %d corners converted (%d fail the grader, 0 missing" % (len(ids), len(ids)) in text
+    assert text.count("FAIL: grader or pins, nothing written (exit 2)") == len(ids) == 30
+    assert not list(out.rglob("*.json"))
