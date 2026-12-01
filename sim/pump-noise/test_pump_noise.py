@@ -257,7 +257,7 @@ def test_conversion_matches_a_hand_computation(tmp_path):
     s_phi, l_in, dbc = pn.convert(spec, 200e-6, {"both": 1e-9, "up": 0.0, "dn": 0.0, "off": 19e-9}, 20e-9)
     assert dbc == [pytest.approx(10 * math.log10(0.05 * 1e-20 * (2 * math.pi / 200e-6) ** 2 / 2))] * 31
     # each duration counts once: moving the 1 ns from 'both' to 'dn' with equal spectra changes nothing
-    s_phi2, _, _ = pn.convert(spec, 200e-6, {"both": 1e-9, "up": 0.0, "dn": 0.0, "off": 19e-9}, 20e-9)
+    s_phi2, _, _ = pn.convert({**spec, "dn": spec["both"]}, 200e-6, {"both": 0.0, "up": 0.0, "dn": 1e-9, "off": 19e-9}, 20e-9)
     assert s_phi2 == s_phi
 
 
