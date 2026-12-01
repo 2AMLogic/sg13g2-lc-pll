@@ -118,9 +118,6 @@ def request(stage):
     return req
 
 
-STAGES = {"request-stage1.json": 1, "request-stage2.json": 2, "request-debug.json": "debug"}
-
-
 def documents():
     """Every generated file as {path: text}."""
     docs = {BODY: render_body()}
