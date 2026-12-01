@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "sim" / "pfd"))
 import gen_pfd_corner_request as gen  # noqa: E402
 import pfd_balance as pb  # noqa: E402
 import pump_noise as pn  # noqa: E402
+import record_util as ru  # noqa: E402  (the klt report reader and record plumbing both benches share)
 
 T_REF = pb.T_REF_S
 SCHED = gen.phase_schedule()
@@ -340,7 +341,7 @@ def test_record_provenance_fails_closed_on_a_missing_or_stale_netlist_hash(tmp_p
     missing hash is never written as `n/a` beside a result (the stale-netlist guard used to be skipped
     silently whenever the hash was None)."""
     files = {pb.ROOT / pb.CP_NETLIST: "b" * 64, pb.ROOT / pb.PFD_NETLIST: "a" * 64}
-    monkeypatch.setattr(pb, "_sha", lambda p: files.get(Path(p)))
+    monkeypatch.setattr(ru, "sha", lambda p: files.get(Path(p)))     # the current-file hashes `record` compares are sim/record_util.py's
 
     def provenance(mutate):
         rep = synthetic_report([klt_corner(synthetic_corner_dict(synthetic_rows()))])
