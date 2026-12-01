@@ -182,6 +182,22 @@ def parse_corner(c, sched):
     }
 
 
+def _fleet(rem):
+    """`environment.remote.fleet[]` without its null slots (a shard the fleet never launched, or
+    lost, is a null entry at its own index; klt sim.md 'Fleet sharding')."""
+    return [f for f in (rem.get("fleet") or []) if isinstance(f, dict)]
+
+
+def job_ids(rep):
+    """The fleet job ids a report records, null-safe: `remote.job_id`, or every launched shard's."""
+    rem = (rep.get("environment") or {}).get("remote") or {}
+    if not isinstance(rem, dict):
+        return []
+    ids = [f.get("job_id") for f in _fleet(rem) if f.get("job_id")]
+    ids += [rem.get("job_id")] if rem.get("job_id") else []
+    return list(dict.fromkeys(ids))
+
+
 def parse_report(rep, request=None):
     """The run-level provenance of a report and its corners, parsed."""
     env = rep.get("environment") or {}
@@ -189,14 +205,14 @@ def parse_report(rep, request=None):
     rem = env.get("remote") or {}
     if not isinstance(rem, dict):
         rem = {}
-    fleet = rem.get("fleet") or []
+    fleet = _fleet(rem)
     backend = env.get("backend")
     if isinstance(backend, dict):
         backend = backend.get("resolved")
     sched = gen.phase_schedule()
     run = {
         "schema_version": rep.get("schema_version"), "status": rep.get("status"), "corner_count": rep.get("corner_count"),
-        "job_ids": pn.job_ids(rep), "backend": backend or ("batch" if rem else None),
+        "job_ids": job_ids(rep), "backend": backend or ("batch" if rem else None),
         "engine_version": env.get("engine_version"), "engine_host": env.get("engine_host"),
         "runner_klt_version": rem.get("runner_klt_version") or next((f.get("runner_klt_version") for f in fleet if f.get("runner_klt_version")), None),
         "client_klt_version": rem.get("client_klt_version") or prov.get("klt_version"),

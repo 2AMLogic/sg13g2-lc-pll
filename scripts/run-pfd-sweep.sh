@@ -18,6 +18,9 @@
 #   scripts/run-pfd-sweep.sh attach <run dir> <job id | shard map>
 #                                                    finish a corners run whose client was killed: re-attach, collect
 #                                                    the report into the run dir, write the record under its own commit
+#   scripts/run-pfd-sweep.sh resume <run dir>        finish a corners run a Spot reclaim interrupted (its report marks the
+#                                                    lost shards resumable): klt sim --resume re-runs only those units,
+#                                                    then the record is written under the run dir's own commit
 #   scripts/run-pfd-sweep.sh report <run dir>        rebuild a run's .md from its saved request + report alone
 #
 # Environment: PDK_ROOT, NGSPICE as for scripts/run-cp-dc.sh; KLT (default klt), PFD_CAPACITY_WAIT_S
@@ -47,6 +50,24 @@ if [ "${MODE}" = attach ]; then
   RC=$?
   set -e
   [ -s "${D}/report.json.gz" ] || die "klt sim --attach ${JOB} collected no report (rc=${RC}); see ${D}/klt-stderr.txt"
+  "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "$(stage_of "$(basename "${D}")")" \
+      --commit "$(basename "${D}" | sed -E 's/^[0-9]{8}-[0-9]{6}-([0-9a-f]{7}(-dirty)?)-.*/\1/')" --host "$(hostname)" \
+      --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "$(stage_of "$(basename "${D}")")" = debug ] && echo full || echo summary)" --out "${D}.md"
+  exit 0
+fi
+
+if [ "${MODE}" = resume ]; then
+  D="$(cd "${1:?run dir}" && pwd)"
+  [ -f "${D}/request.json" ] || die "${D} holds no request.json"
+  [ -s "${D}/out/batch-shards.json" ] || [ -s "${D}/report.json.gz" ] || die "${D} holds neither a shard map nor a report: nothing to resume from"
+  command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
+  source "${ROOT}/scripts/lib-pdk.sh"; export PDK_ROOT
+  set +e
+  "${KLT}" sim "${D}/request.json" --backend batch --resume --format json --report-out "${D}/report.json.gz" -o "${D}/out" --wait-for-capacity "${WAIT}" > /dev/null 2>> "${D}/klt-stderr.txt"
+  RC=$?
+  set -e
+  echo "klt sim --resume exit ${RC}; run dir ${D#"${ROOT}/"}"
+  [ -s "${D}/report.json.gz" ] || die "klt sim --resume collected no report (rc=${RC}); see ${D}/klt-stderr.txt"
   "${BALANCE[@]}" record --dir "${D}" --id "$(basename "${D}" | sed 's/-\(debug\|stage[12]\)$//')" --stage "$(stage_of "$(basename "${D}")")" \
       --commit "$(basename "${D}" | sed -E 's/^[0-9]{8}-[0-9]{6}-([0-9a-f]{7}(-dirty)?)-.*/\1/')" --host "$(hostname)" \
       --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "$(stage_of "$(basename "${D}")")" = debug ] && echo full || echo summary)" --out "${D}.md"
@@ -105,13 +126,13 @@ if [ "${MODE}" = corners ]; then
   set -e
   echo "klt sim exit ${RC}; run dir ${D#"${ROOT}/"}"
   [ -s "${D}/report.json.gz" ] || { echo "run-pfd-sweep: error: klt sim produced no report (rc=${RC}); see ${D#"${ROOT}/"}/klt-stderr.txt" >&2
-    echo "  batch failure reported, NOT run locally: if stderr names the job, $0 attach ${D#"${ROOT}/"} <job id> (a shard map path from --submit-only attaches the same way)" >&2; exit 1; }
+    echo "  batch failure reported, NOT run locally: a Spot-interrupted or lost shard -> $0 resume ${D#"${ROOT}/"}; a job still running -> $0 attach ${D#"${ROOT}/"} <job id>" >&2; exit 1; }
   "${BALANCE[@]}" record --dir "${D}" --id "${ID}" --stage "$(stage_of "${NAME}")" --commit "${COMMIT}${DIRTY}" --host "$(hostname)" \
       --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --dir-rel "${D#"${ROOT}/"}" --tables "$([ "${NAME}" = debug ] && echo full || echo summary)" --out "${D}.md"
   exit 0
 fi
 
-[ "${MODE}" = nominal ] || die "usage: $0 [nominal] | corners debug|stage1|stage2 [--dry-run] | attach <run dir> <job id> | report <run dir>"
+[ "${MODE}" = nominal ] || die "usage: $0 [nominal] | corners debug|stage1|stage2 [--dry-run] | attach <run dir> <job id> | resume <run dir> | report <run dir>"
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 
 T_PS=20000          # T_ref = 20 ns (50 MHz)
