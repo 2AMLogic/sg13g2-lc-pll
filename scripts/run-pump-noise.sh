@@ -17,8 +17,9 @@
 #
 # Environment: PDK_ROOT as for scripts/run-cp-dc.sh (scripts/lib-pdk.sh pin-checks the model libraries and the OSDI
 #   the fleet is handed), KLT (default klt), PUMP_NOISE_BACKEND (default batch; `local` only on a host whose ngspice
-#   loads the pinned psp103.osdi -- the dispatch workers' does not), RECORD_DIR (default sim/pump-noise/records),
-#   PYTHON (default python3; the grader needs no numpy).
+#   loads the pinned psp103.osdi -- the dispatch workers' does not), PUMP_NOISE_CAPACITY_WAIT_S (default 600: how long
+#   a refused launch is retried for fleet capacity; on expiry the run fails and is reported, never run locally),
+#   RECORD_DIR (default sim/pump-noise/records), PYTHON (default python3; the grader needs no numpy).
 # Exit 0 if `klt sim` ran and the grader passed every corner and the record was written; non-zero otherwise
 # (a failing run still leaves its record, with the tripped checks named).
 set -euo pipefail
@@ -30,6 +31,7 @@ case "${MODE}" in debug|grid1|grid2|report|attach) ;; *) die "usage: $0 debug|gr
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 KLT="${KLT:-klt}"
 BACKEND="${PUMP_NOISE_BACKEND:-batch}"
+WAIT="${PUMP_NOISE_CAPACITY_WAIT_S:-600}"
 PY="${PYTHON:-python3}"
 TOOL=("${PY}" -I "${ROOT}/sim/pump-noise/pump_noise.py")
 GEN=("${PY}" -I "${ROOT}/sim/pump-noise/gen_requests.py")
@@ -90,7 +92,7 @@ grep -q '^\.include .*design/netlist/cp\.spice$' "${D}/body.cir" || die "could n
 jq --arg body body.cir '.netlist = $body' "${ROOT}/sim/pump-noise/request-${NAME}.json" > "${D}/request.json"
 export PDK_ROOT
 ARGS=("${D}/request.json" --backend "${BACKEND}" --format json --report-out "${D}/report.json.gz" -o "${D}/out")
-[ "${BACKEND}" = batch ] && ARGS+=(--wait-for-capacity 600)
+[ "${BACKEND}" = batch ] && ARGS+=(--wait-for-capacity "${WAIT}")
 if [ "${DRY}" = 1 ]; then
   echo "run dir: ${D#"${ROOT}/"}"
   "${KLT}" sim "${ARGS[@]}" --dry-run > "${D}/dry-run.json"; RC=$?
