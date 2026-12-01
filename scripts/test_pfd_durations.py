@@ -10,6 +10,7 @@ import argparse
 import copy
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -277,7 +278,7 @@ def test_report_to_inputs_file_chain(tmp_path):
     assert set(loaded) == {c["corner_id"] for c in pn_rep["corners"]}
     for cid, inp in loaded.items():
         assert abs(sum(inp["durations"][k] for k in pb.DURATIONS) - inp["t_ref_s"]) < 1e-3 * inp["t_ref_s"]
-        assert inp["i_eff"]["mode"] == "measured" and inp["i_eff"]["value_a"] * 1e6 == pytest.approx(183.0, abs=0.05)
+        assert inp["i_eff"]["mode"] == "bench_extracted" and inp["i_eff"]["value_a"] * 1e6 == pytest.approx(183.0, abs=0.05)
         spec = {s: [1e-11] * pn.n_points() for s in pn.STATE_NAMES}
         by_state = {s: inp["durations"][k] for s, k in zip(pn.STATE_NAMES, pb.DURATIONS)}   # noise_inputs' own mapping
         s_phi, l_in, dbc = pn.convert(spec, inp["i_eff"]["value_a"], by_state, inp["t_ref_s"])
@@ -328,6 +329,7 @@ def test_record_writes_the_ten_fields_per_corner(tmp_path):
     for n in range(1, 11):
         assert ("%d. " % n) in md
     assert "simulated, not measured" in md and "tau_0 = 945.00 ps" in md and "I_eff = 183.00 uA" in md
+    assert re.sub(r"(?i)simulated, not measured", "", md).lower().count("measured") == 0 and "extracted from the simulation" in md
     assert "Nominal comparison" in md and "within tolerance" in md
     # DR-007 section 5 field 1 names both blocks' sha256 from the closure, in the header and in every corner block
     assert "sha256 `n/a`" not in md

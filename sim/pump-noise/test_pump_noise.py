@@ -555,6 +555,7 @@ def test_convert_corners_converts_the_debug_corner_runs_jitter_and_compares(tmp_
     assert "1 of 1 corners converted" in text and "inputs file 1 = bench record headings 1 = report corners 1, identical sets" in text
     assert "sha256 `%s`" % pn.ru.sha256_bytes(inputs.read_bytes()) in text and "`%s`" % corner["corner_id"] in text
     assert "V_ctrl is a stated parameter" in text and "not the VCO's graded lock point (gate G4" in text and "simulated, not measured" in text
+    assert re.sub(r"(?i)simulated, not measured", "", text).lower().count("measured") == 0 and "extracted from #519" in text
     # line 1 of the comparison is DR-007's own figure; line 6 is the jitter record's number, read back from that record
     duty = {"both": cc.ILL_T_ON_S / 20e-9, "up": 0.0, "dn": 0.0, "off": 0.0}
     assert "| 1 | DR-007's illustration: the probe's S_both, both-on 389 ps (assumed), I_cp = 200 uA | %.4e | 1.00 |" % cc.brick_wall_rad2(cc.I_CP_DESIGN_A, duty, {"both": cc.ILL_PROBE_INT_A2}) in text

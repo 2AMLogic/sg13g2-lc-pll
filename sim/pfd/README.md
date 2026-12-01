@@ -85,10 +85,10 @@ interpolated linearly between the bracketing swept points (the nominal record's 
 Q_lo) / (phi_hi - phi_lo) over that bracket; the durations come from the bracketing cycles' pulse edges at
 VDD/2 (both-on = the UP/DN overlap, UP-only and DN-only = the rest of each pulse, both-dumped = the rest of
 T_ref), and **at tau_0 are the linear interpolation of the two brackets** (for a tri-state PFD they are affine
-in phi on either side of zero, so over a 10 ps bracket this is exact to the edge rates); both brackets'
-measured values are printed beside them. The grader refuses a corner klt did not run to `pass`, one with a
-missing charge or crossing series, Q that does not start negative and end positive, no sign change, a local
-slope outside 0.2-2 x I_cp,nom, a downward step of more than 0.5 fC between consecutive swept
+in phi on either side of zero, so over a 10 ps bracket this is exact to the edge rates); the values extracted
+from the simulation at both brackets are printed beside them. The grader refuses a corner klt did not run to
+`pass`, one with a missing charge or crossing series, Q that does not start negative and end positive, no sign
+change, a local slope outside 0.2-2 x I_cp,nom, a downward step of more than 0.5 fC between consecutive swept
 points within +-100 ps of tau_0 (the nominal script's whole-curve monotonicity is a separate grade: near aligned edges, |phi| <
 250 ps, its solver noise reaches -2.3 fC per step at -40 C, far from every tau_0 read over the grid, 805 to 1161 ps), or a bracketing cycle
 without exactly one overlapping UP and DN pulse (`PULSE_SHAPE`).
