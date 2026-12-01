@@ -14,6 +14,13 @@
 #                                                   its job (the id is in the run dir's klt-stderr.txt): re-attach, collect
 #                                                   the report into the run dir, write the record under the run dir's own
 #                                                   commit. Records are append-only.
+#   scripts/run-pump-noise.sh convert <inputs.json>=<run dir> [...] [--jitter-corner <id>]
+#                                                   the real-corner DR-007 section 3 conversion (issue #524): #519's inputs
+#                                                   files through the bench records, every corner, gated on the corner-id sets
+#                                                   before anything is written (sim/pump-noise/convert_corners.py). Writes
+#                                                   records/<id>-conversion/ and records/<id>-conversion.md; with
+#                                                   --jitter-corner also runs scripts/run-jitter.sh on that corner's table
+#                                                   (needs PYTHON with numpy). No PDK, klt, simulator or network.
 #
 # Environment: PDK_ROOT as for scripts/run-cp-dc.sh (scripts/lib-pdk.sh pin-checks the model libraries and the OSDI
 #   the fleet is handed), KLT (default klt), PUMP_NOISE_BACKEND (default batch; `local` only on a host whose ngspice
@@ -21,13 +28,14 @@
 #   a refused launch is retried for fleet capacity; on expiry the run fails and is reported, never run locally),
 #   RECORD_DIR (default sim/pump-noise/records), PYTHON (default python3; the grader needs no numpy).
 # Exit 0 if `klt sim` ran and the grader passed every corner and the record was written; non-zero otherwise
-# (a failing run still leaves its record, with the tripped checks named).
+# (a failing run still leaves its record, with the tripped checks named). `convert` exits 0 if every corner was
+# converted and, when asked, the jitter record was written; a corner-id set mismatch writes nothing.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-pump-noise: error: $*" >&2; exit 1; }
 MODE="${1:-}"; shift || true
-case "${MODE}" in debug|grid1|grid2|report|attach) ;; *) die "usage: $0 debug|grid1|grid2 [--dry-run] | report <run dir> | attach <run dir> <job id>" ;; esac
+case "${MODE}" in debug|grid1|grid2|report|attach|convert) ;; *) die "usage: $0 debug|grid1|grid2 [--dry-run] | report <run dir> | attach <run dir> <job id> | convert <inputs.json>=<run dir> [...] [--jitter-corner <id>]" ;; esac
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 KLT="${KLT:-klt}"
 BACKEND="${PUMP_NOISE_BACKEND:-batch}"
@@ -68,6 +76,33 @@ if [ "${MODE}" = report ]; then
   "${TOOL[@]}" record --dir "${D}" --id "${NAME}" --stage "${STAGE}" --replay \
       --dir-rel "${D#"${ROOT}/"}" --out "${D}.md" || die "the replayed run does not pass the grader (record written if new)"
   exit 0
+fi
+
+if [ "${MODE}" = convert ]; then
+  # The real-corner DR-007 section 3 conversion (issue #524): #519's inputs files through the bench records above.
+  # Dispatch before the PDK checks below: committed reports only, no klt, simulator or network. The driver gates on
+  # the corner-id sets (inputs file = bench record headings = report corners) before it creates anything.
+  [ $# -ge 1 ] || die "usage: $0 convert <inputs.json>=<run dir> [<inputs.json>=<run dir> ...] [--jitter-corner <corner_id>]"
+  source "${ROOT}/scripts/lib-record.sh"
+  rec_dir pump-noise
+  # Stamps sim scripts only, as run-jitter.sh does: the conversion reads sim/ and scripts/, no design/ file and no VCO pin.
+  record_stamp sim scripts
+  D="${REC_DIR}/${ID}-conversion"; [ ! -e "${D}" ] && [ ! -e "${D}.md" ] || die "${D} exists; records are append-only"
+  ARGS=()   # every positional pair becomes the driver's --run; --jitter-corner passes through
+  while [ $# -gt 0 ]; do
+    if [ "${1}" = --jitter-corner ]; then
+      [ $# -ge 2 ] || die "--jitter-corner needs a corner id"
+      ARGS+=(--jitter-corner "$2"); shift 2
+    else
+      ARGS+=(--run "$1"); shift
+    fi
+  done
+  set +e
+  "${PY}" -I "${ROOT}/sim/pump-noise/convert_corners.py" --out-dir "${D}" --id "${ID}" --commit "${COMMIT}${DIRTY}" \
+      --host "$(hostname)" --date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --python "${PY}" "${ARGS[@]}"
+  RC=$?
+  set -e
+  exit "${RC}"
 fi
 
 source "${ROOT}/scripts/lib-pdk.sh"

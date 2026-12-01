@@ -480,6 +480,7 @@ def find_corner(run, corner_id):
 
 # ---------------------------------------------------------------------------------------------- record
 _g = ru.g                               # `n/a` for a missing reading: the formatters are sim/record_util.py's
+load_report = ru.load_report            # sibling tools import it from here (convert_corners.py, the tests)
 
 
 METHOD = """## Method (stated next to every number below; DR-007 section 3, fields per DR-007 section 5)
