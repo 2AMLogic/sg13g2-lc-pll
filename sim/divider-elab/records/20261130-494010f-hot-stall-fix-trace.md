@@ -1,0 +1,59 @@
+# Divider hot-corner trace after the retiming 20261130-494010f (issue #199)
+
+**Simulation result.** With the divider of `494010f`, the M-counter terminal-count decode `DT` is valid across the `TC` flop's sampling edge at SLOW/125C 625 MHz and TYP/125C 687.5 MHz, and both units divide by 100 in their single-unit traces: `DT` rises 0.22 ns (SLOW, 625 MHz) and 0.19 ns (TYP, 687.5 MHz) before the edge that captures it, where the [pre-fix trace](20261110-3f59e40-hot-stall-trace.md) showed it rising 0.15 and 0.14 ns after that edge. At SLOW/125C 687.5 MHz the counter never reaches Q = 0010: a two-gate next-state path fails before the decode matters, so no `DT` pulse exists there to time. TYP/125C 687.5 MHz with A = 7 still divides wrongly (N = 105) for its first two output periods, on an `acounter` path. The 54-unit grid of the same circuit is [20261130-494010f-corners.md](20261130-494010f-corners.md).
+
+All traces used the `cml2cmos`, `mcounter` and `acounter` chain at M = 12, 3.3 V and 125 C, the ramped-start bench `divider_corner.cir` of #198 (after the 3 ns ramp, BP and BN drive opposite 0.2 V peak sinusoids around 3.18 V common mode, 0.8 Vpp differential, as in the pre-fix trace) and A = 4 unless stated. SLOW is `hbt_wcs`, `mos_ss`, `cap_wcs`, `res_wcs`; TYP is `hbt_typ`, `mos_tt`, `cap_typ`, `res_typ`.
+
+**Circuit under test (`494010f`).** `mcounter`: `DTN = NAND(q0n, q1 & q3n & q2n)` and `DT = INV(DTN)` (one gate from the QN output of the `q0` flop); the bit-1 borrow flag is `q0n` itself (the former `b1` flop is gone); `b2`, `b3` stay registered; the q hold terms carry no `TCN`; `D0 = q0 NAND (M0 AND TC2)`; the `b3` count term is gated by the state-9 decode `q3 & q2n`; the `b2`/`b3` load terms take `TC2`. `acounter`: count terms from pre-settled `za = TCN & s1` and `wb = TCN & s2`. Every complemented state output comes from a `dff_tg_hv_qn`. The `CK` -> `CKL` buffer in `divider` is `inv2x_hv`. The N = 8 M + A mapping, the M >= 3 condition and the 625 / 687.5 MHz targets are unchanged; `cml2cmos`, the VCO and `cml_div23` are untouched. The zero-delay model of the netlist (`counter_state_model.py`, 35 tests) still decodes Q = 0010 only, counts down with period M and holds MC high for exactly A clocks.
+
+**Method.** Each unit ran once with local `klt sim` (single-unit runs; the grid went to the batch fleet), ngspice-47, `tran 20p 60n 0 20p`, `save all`, `options.waveforms`. [gen_hot_trace_requests.py](../gen_hot_trace_requests.py) writes the three requests of the units issue #199 names; the A = 0 and A = 7 units are the 687.5 MHz requests with the `a0v`/`a1v`/`a2v` ties at 0 V and 3.3 V. [trace_raw.py](../trace_raw.py) interpolates 1.65 V crossings between adjacent samples; the per-edge slack tables below list, for every rising `CKL` edge, the time from the last 1.65 V crossing of each flop input to that edge. 60 ns holds two to three M = 12 output periods after the start-up transient, so `TC` and `FB` can be seen rising every M cycles. The raw waveforms were discarded after the tables were taken.
+
+## The decode against the sampling edge
+
+`DT` rises when the counter enters Q = 0010 and `XFT` captures it on the next rising edge of `CKL`. The first row of each unit is the first terminal count after start-up.
+
+| Unit | `DT` rise (ns) | q0 fall before it (ns) | capture `CKL` rise (ns) | `DT` before the edge | `DTN` before the edge | `TC` / `TC2` rise, `TCN` fall (ns) | `FB` rise (ns) |
+|---|---:|---:|---:|---:|---:|---|---:|
+| SLOW/125C 625 MHz | 19.748 | 0.376 | 19.967 | 219 ps | 632 ps | 20.916 / 20.902 / 20.893 | 22.184 |
+| SLOW/125C 625 MHz | 38.973 | 0.372 | 39.191 | 218 ps | 628 ps | 40.141 / 40.126 / 40.117 | 41.406 |
+| SLOW/125C 625 MHz | 58.183 | 0.374 | 58.399 | 216 ps | 628 ps | 59.348 / 59.335 / 59.325 | (run ends) |
+| TYP/125C 687.5 MHz | 18.236 | 0.343 | 18.433 | 197 ps | 575 ps | 19.277 / 19.266 / 19.277 | 20.435 |
+| TYP/125C 687.5 MHz | 35.710 | 0.343 | 35.904 | 194 ps | 572 ps | 36.749 / 36.738 / 36.748 | 37.904 |
+| TYP/125C 687.5 MHz | 53.172 | 0.345 | 53.364 | 192 ps | 572 ps | 54.209 / 54.198 / 54.208 | 55.364 |
+
+In every pulse `DT` is high across the capture edge and `TC`, `TC2` and `TCN` change together after it; `FB` rises two `CKL` edges after each `DT` rise. The `FB` period is 19.22 ns at 625 MHz (12 x 1.602 ns) and 17.46 ns at 687.5 MHz (12 x 1.455 ns): twelve `CKL` cycles, M = 12, every time. N per `FB` window after the first is 100 at both units (12 `CK` edges, 4 `MC`-high).
+
+The decode path is now `q0n` (the QN output of `XQ0`, about 0.25 ns ahead of `q0`) -> `NAND2` fall -> inverter rise: `DT` rises 0.37 ns after `q0` falls at SLOW and 0.34 ns after it at TYP. The former path (`q0` -> `NOR2` rise -> `NAND2` fall -> inverter rise, with `q1n` through its own inverter) took 0.80 ns at SLOW.
+
+## Node activity, 6 to 60 ns
+
+| node | SLOW/125C 625 MHz, A = 4 | TYP/125C 687.5 MHz, A = 4 | SLOW/125C 687.5 MHz, A = 4 |
+|---|---|---|---|
+| `xcv.cmo` | 0.87 to 3.15 V, 34 rises | 0.86 to 3.14 V, 37 rises | 0.92 to 3.12 V, 37 rises |
+| `ckl` | -0.04 to 3.39 V, 34 rises | -0.04 to 3.38 V, 37 rises | -0.02 to 3.39 V, 37 rises |
+| `q0` | 17 rises, 16 falls | 19 rises, 18 falls | 18 rises, 18 falls |
+| `dt` | -0.15 to 3.42 V, **3 rises** | -0.15 to 3.41 V, **3 rises** | -0.16 to 0.09 V, **0 rises** |
+| `dtn` | -0.08 to 3.39 V, 3 falls | -0.08 to 3.39 V, 3 falls | 3.17 to 3.38 V, 0 falls |
+| `tc` / `tcn` / `tc2` | 3 rises / 3 falls / 3 rises | 3 / 3 / 3 | 0 / 0 / 0 |
+| `fb` | -0.07 to 3.40 V, **2 rises** | -0.08 to 3.39 V, **3 rises** | 0 rises |
+| `mc` | 2 rises, 3 falls | 3 rises, 3 falls | 0 rises |
+
+## Setup slack of every flop input (steady state)
+
+Last 1.65 V crossing before each rising `CKL` edge, in ps; the thinnest inputs are listed, everything else had more than 350 ps at every edge from 20 ns on. Negative would be a late arrival.
+
+| Unit | `m.d1` | `m.d2` (reload edge) | `m.db2` | `m.db3` | `m.dt` | `a.d0` | `a.d1` | `a.d2` | `a.dm` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| SLOW/125C 625 MHz, A = 4 | 176 to 193 | 277 to 282 | 211 to 230 | 210 to 232 | 216 to 218 | 219 to 339 | 176 to 196 | 155 to 159 | 128 to 200 |
+| TYP/125C 687.5 MHz, A = 4 | 158 to 174 | 162 to 163 | 198 to 209 | 197 to 212 | 192 to 194 | 226 to 310 | 178 to 229 | 129 to 131 | 113 to 220 |
+
+Every flop input is valid before its edge at both units, with 113 ps as the thinnest margin (`a.dm`, the `MC` next-state input). These margins are a property of the adopted `dff_tg_hv` at 125 C: 0.87 ns (TYP) to 1.0 ns (SLOW) from the `CKL` crossing to Q leaves 0.45 to 0.6 ns for logic, which is one to two gates of these cells. The widths are not a sign-off; a different machine or ngspice build will move them by tens of ps.
+
+## The four hot units that still fail
+
+- **SLOW/125C 687.5 MHz, A = 4, 0 and 7: no toggle, one `FB` edge.** After the start-up transient the program counter alternates 10 <-> 11 (1010 <-> 1011): `q1` never clears. The first failing edge is at 9.707 ns: `q0` falls at 9.227 (1.01 ns after the previous edge), `c1 = NAND(q0, q1)` rises at 9.370 and `D1` falls at 9.630, 77 ps before the edge; the `XQ1` master crosses 1.65 V at 9.726, after the edge, and re-latches the old value, so `q1` stays 1 and Q = 0010 is never decoded. The `acounter`'s `D1` arrives 13 to 54 ps before its edge at this corner. These are two-gate paths from a Q output; at SLOW/125C they do not fit the 1.455 ns period and no decode change reaches them. `DT`, `TC`, `TC2` and `FB` have no crossing in 6 to 60 ns at all three A codes.
+- **TYP/125C 687.5 MHz, A = 7: N = 105 for the first two output periods, 103 afterwards** (the grid shows 105, 105, then 103 on every later window; the grader counts any wrong window as FAIL). The `acounter` loads 7 and alternates 7 <-> 6 for two periods. On the 7 -> 6 transition `s0` falls at 22.323 (0.98 ns after the edge), `l1a = NAND(za, s0)` rises at 22.454 and `D1` falls at 22.698, 105 ps before the 22.803 edge; `D1` is a `NAND3` output and its fall is a slow three-stack pull-down (0.5 ns from 3.3 V to 0.1 V), the `XQ1` master follows it down to 0.84 V at 22.95 and is then pushed back by its re-latching feedback before the loop has inverted, so `s1` is captured as 1 and the state returns to 7. From the third period the same race happens to resolve the other way and the count runs 7 -> 0 correctly. The same unit with A = 0 gives N = 96 and with A = 4 gives N = 100 on every window.
+
+## Disposition
+
+The terminal-count decode no longer fails at 125 C and the required 5.0 GHz channel (SLOW/125C, 625 MHz, N = 100) divides, as do TYP/125C 687.5 MHz with A = 4 and A = 0 and every unit that passed before. The remaining failures are next-state and reload paths of the two counters behind a 0.9 to 1.0 ns clock-to-Q, not the decode: SLOW/125C 687.5 MHz needs every path to be one gate from a Q output (or a faster flop than the pinned `dff_tg_hv`), and TYP/125C 687.5 MHz with A = 7 needs the 7 -> 6 fall of `D1` about 0.2 ns earlier. They are filed as #521 with these numbers; the 625 / 687.5 MHz targets are not relaxed.

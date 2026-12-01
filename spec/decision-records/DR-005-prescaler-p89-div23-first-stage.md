@@ -184,3 +184,20 @@ This follow-up does not close the divider grading. This PR's own divider record,
   0.03 V, and `FB` had no rising edge from 8 to 30 ns. The evidence leaves the setup hypothesis and the causes of the
   other five stalls open. The stage-2 corner gate stays open at 625 and 687.5 MHz, including the required 5.0 GHz channel
   at SLOW/125 °C. [Issue #199](https://github.com/2AMLogic/sg13g2-lc-pll/issues/199) tracks the design fix and post-fix grid.
+
+- **Appended note (issue #199), simulated counter evidence at 125 °C after the retiming (circuit `494010f`).** The counters
+  were restructured with the pinned cells and the N = 8 M + A mapping unchanged (M = 11, 12 and 13 for N = 90-110 as in the
+  table above): the terminal-count decode is one gate from the complementary output of `q0`, the bit-1 borrow flag is that
+  output itself, every complemented state output comes from a `dff_tg_hv_qn`, and the reload paths of both counters were
+  shortened (the `CK` -> `CKL` buffer is `inv2x_hv`). Method: the same 54-unit `klt sim` grid as the #197 note above
+  (ramped start, 3.3 V, 160 ns speed and 650 ns count requests, `--wait-for-capacity`), on the batch fleet as jobs
+  `klt-sim-5fc6f3610db1` and `klt-sim-dd9f2fd84f0c`, graded by the same `divider_corner_record.py`; record
+  [`20261130-494010f-corners.md`](../../sim/divider-elab/records/20261130-494010f-corners.md). Result: **50 of 54 units divide
+  to the expected N, 1 wrong, 3 not graded** (baseline 47, 0, 7). The required 5.0 GHz channel (SLOW/125 °C, 625 MHz,
+  N = 100) divides, as do TYP/125 °C at 687.5 MHz with A = 4 and A = 0, every unit that passed before, FAST/125 °C at both
+  rates, TYP/125 °C at 625 MHz, and all 18 100 MHz count units (N = 100 and N = 90). Still failing, none on the decode:
+  SLOW/125 °C at 687.5 MHz (A = 4, 0, 7; no toggle, two-gate next-state paths behind a 1.0 ns clock-to-Q) and TYP/125 °C
+  at 687.5 MHz with A = 7 (N = 105 for its first two output periods, then 103). The single-unit traces of the three units
+  #199 names are in [`20261130-494010f-hot-stall-fix-trace.md`](../../sim/divider-elab/records/20261130-494010f-hot-stall-fix-trace.md):
+  `DT` rises 0.19 to 0.22 ns before the `TC` sampling edge where the #197 note showed 0.14 to 0.15 ns after it. The stage-2
+  corner gate stays open at SLOW/125 °C 687.5 MHz; the 625 / 687.5 MHz targets are unchanged.
