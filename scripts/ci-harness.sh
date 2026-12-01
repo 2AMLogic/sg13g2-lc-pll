@@ -21,6 +21,7 @@ python3 scripts/gen_prescaler_vce_request.py --check
 bash scripts/test-lib-record.sh
 bash scripts/test-lib-klt-corners.sh
 bash scripts/test-lock-detector-report.sh
+bash scripts/test-run-lock-detector-resume.sh
 bash scripts/test-lib-pdk.sh
 python3 sim/prescaler-div89/gen_requests.py --check
 python3 -I sim/pump-noise/gen_requests.py --check
