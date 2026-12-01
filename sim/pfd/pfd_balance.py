@@ -25,7 +25,6 @@ two VDD/2 crossing series. Per corner this tool reads, next to each other and in
 """
 import argparse
 import json
-import math
 import sys
 from pathlib import Path
 
@@ -36,8 +35,8 @@ sys.path.insert(0, str(SIM))
 sys.path.insert(0, str(SIM / "pump-noise"))
 sys.path.insert(0, str(HERE))
 import ngpin  # noqa: E402  (the simulator pin check, computed from the report and sim/pins.json)
-import record_util as ru  # noqa: E402  (append-only guard, deterministic report archive)
-import pump_noise as pn  # noqa: E402  (the shared klt report provenance readers: load_report, job_ids, pins)
+import record_util as ru  # noqa: E402  (the klt report reader, the record commands' skeleton, the append-only guard)
+import pump_noise as pn  # noqa: E402  (the pump-noise report's own corner parser: `inputs` matches this bench's corners to that report's)
 import gen_pfd_corner_request as gen  # noqa: E402  (the one schedule, its windows and the request)
 
 T_REF_S = gen.T_PS * 1e-12
@@ -52,6 +51,10 @@ MONO_SPAN_PS = 100                                  # ... checked over +-100 ps 
                                                     # noise reaches -2.3 fC per step at -40 C, 700 ps or more from every tau_0 read
 PFD_NETLIST = ".fetched/sg13g2-pll/design/netlist/pfd.spice"
 CP_NETLIST = "design/netlist/cp.spice"                  # repo-relative, as `netlist_closure` records it (gen's is deck-relative)
+CLOSURE = {"pfd_sha256": PFD_NETLIST, "cp_sha256": CP_NETLIST}   # the netlists the report's `netlist_closure` hashes: at run level and on every corner
+# A fresh record is about both committed netlists or it is not written: (run key, path, the file as the refusal names it, what a result is about)
+NETLISTS = (("cp_sha256", CP_NETLIST, "committed design/netlist/cp.spice", "this netlist"),
+            ("pfd_sha256", PFD_NETLIST, "fetched design/netlist/pfd.spice", "the pinned PFD"))
 DR = "DR-007 section 3"
 # DR-007 section 3's illustration, from the committed nominal sweep sim/pfd/records/20261124-174920-c7e5a6b-dirty.md:
 ILLUSTRATION = {"i_eff_ua": 183.0, "tau0_ps": 945.0, "bracket_ps": (940, 950), "q0_fc": -162.5, "slope_ua": 190.1}
@@ -128,26 +131,8 @@ def state_durations(up_iv, dn_iv, t_ref=T_REF_S):
 
 
 # ---------------------------------------------------------------------------------------------- parser
-def _num(x):
-    if isinstance(x, bool) or not isinstance(x, (int, float)):
-        return None
-    return float(x) if math.isfinite(x) else None
-
-
-def _supply(corner, name):
-    for k, v in (corner.get("supply_v") or {}).items():
-        if str(k).lower() == name.lower():
-            return _num(v)
-    return None
-
-
-def _closure_sha(env, suffix):
-    for e in env.get("netlist_closure") or []:
-        if str(e.get("path") or "").endswith(suffix) and e.get("sha256"):
-            return e["sha256"]
-    return None
-
-
+# The report envelope (job ids, backend, pins, netlist hashes, model sections) is read by
+# sim/record_util.py, shared with sim/pump-noise/pump_noise.py; only a corner's own readings are read here.
 def parse_corner(c, sched):
     """One report corner as the grader and the record see it: the per-cycle charge, the UP and DN
     pulse edges per cycle and the four durations, per swept cycle. Missing readings are None."""
@@ -158,13 +143,13 @@ def parse_corner(c, sched):
     for name in ("x_up", "x_dn"):
         e = m.get(name) or {}
         x[name] = {"status": e.get("status"), "truncated": bool((e.get("crossings") or {}).get("truncated")),
-                   "level": _num((e.get("crossings") or {}).get("level")),
+                   "level": ru.num((e.get("crossings") or {}).get("level")),
                    "times": [v for v in (e.get("crossings") or {}).get("times") or [] if isinstance(v, (int, float)) and not isinstance(v, bool)],
                    "edges": list((e.get("crossings") or {}).get("edges") or [])}
     rows = []
     for k, phi, t_ref, t_fb in sched[WARMUP:]:
         a, b = w0[k] * 1e-12, w1[k] * 1e-12
-        avg = _num((m.get("q%d" % k) or {}).get("value"))
+        avg = ru.num((m.get("q%d" % k) or {}).get("value"))
         up_iv, up_bad = pulse_intervals(x["x_up"]["times"], x["x_up"]["edges"], a, b)
         dn_iv, dn_bad = pulse_intervals(x["x_dn"]["times"], x["x_dn"]["edges"], a, b)
         rows.append({"k": k, "phi_ps": phi, "t_ref_s": t_ref * 1e-12, "t_fb_s": t_fb * 1e-12,
@@ -173,62 +158,19 @@ def parse_corner(c, sched):
                      "dur": state_durations(up_iv, dn_iv)})
     return {
         "corner_id": c.get("corner_id", "?"), "process": c.get("process"), "sections": [],
-        "temperature_c": _num(c.get("temperature_c")), "supply_v": dict(c.get("supply_v") or {}),
-        "vctrl_v": _supply(c, "VO"), "variant": c.get("variant"), "status": c.get("status"),
-        "runtime_s": _num(c.get("runtime_s")),
+        "temperature_c": ru.num(c.get("temperature_c")), "supply_v": dict(c.get("supply_v") or {}),
+        "vctrl_v": ru.supply(c, "VO"), "variant": c.get("variant"), "status": c.get("status"),
+        "runtime_s": ru.num(c.get("runtime_s")),
         "diagnostics": [{"severity": d.get("severity"), "code": d.get("code"), "message": d.get("message")}
                         for d in c.get("diagnostics") or [] if isinstance(d, dict)],
         "x": x, "rows": rows,
     }
 
 
-def _fleet(rem):
-    """`environment.remote.fleet[]` without its null slots (a shard the fleet never launched, or
-    lost, is a null entry at its own index; klt sim.md 'Fleet sharding')."""
-    return [f for f in (rem.get("fleet") or []) if isinstance(f, dict)]
-
-
-def job_ids(rep):
-    """The fleet job ids a report records, null-safe: `remote.job_id`, or every launched shard's."""
-    rem = (rep.get("environment") or {}).get("remote") or {}
-    if not isinstance(rem, dict):
-        return []
-    ids = [f.get("job_id") for f in _fleet(rem) if f.get("job_id")]
-    ids += [rem.get("job_id")] if rem.get("job_id") else []
-    return list(dict.fromkeys(ids))
-
-
 def parse_report(rep, request=None):
     """The run-level provenance of a report and its corners, parsed."""
-    env = rep.get("environment") or {}
-    prov = rep.get("provenance") or {}
-    rem = env.get("remote") or {}
-    if not isinstance(rem, dict):
-        rem = {}
-    fleet = _fleet(rem)
-    backend = env.get("backend")
-    if isinstance(backend, dict):
-        backend = backend.get("resolved")
     sched = gen.phase_schedule()
-    run = {
-        "schema_version": rep.get("schema_version"), "status": rep.get("status"), "corner_count": rep.get("corner_count"),
-        "job_ids": job_ids(rep), "backend": backend or ("batch" if rem else None),
-        "engine_version": env.get("engine_version"), "engine_host": env.get("engine_host"),
-        "runner_klt_version": rem.get("runner_klt_version") or next((f.get("runner_klt_version") for f in fleet if f.get("runner_klt_version")), None),
-        "client_klt_version": rem.get("client_klt_version") or prov.get("klt_version"),
-        "instance_type": rem.get("instance_type") or ", ".join(str(f.get("instance_type")) for f in fleet if f.get("instance_type")) or None,
-        "netlist_sha256": env.get("netlist_sha256"), "pfd_sha256": _closure_sha(env, PFD_NETLIST),
-        "cp_sha256": _closure_sha(env, CP_NETLIST), "models_lib_sha256": env.get("models_lib_sha256"),
-        "pins_used": pn.pins_used(rep), "pin_mismatches": pn.pin_mismatches(rep),
-    }
-    secs = pn.sections_map(request)
-    run["corners"] = []
-    for c in rep.get("corners") or []:
-        pc = parse_corner(c, sched)
-        pc["sections"] = pn._sections(secs, pc["process"])
-        pc["pfd_sha256"], pc["cp_sha256"] = run["pfd_sha256"], run["cp_sha256"]
-        run["corners"].append(pc)
-    return run
+    return ru.parse_report(rep, request, lambda c: parse_corner(c, sched), CLOSURE)
 
 
 # ---------------------------------------------------------------------------------------------- derived numbers
@@ -323,17 +265,11 @@ def grade_corner(c):
 
 def grade(run):
     """{corner_id: [(code, message), ...]} for every corner of a parsed run."""
-    return {c["corner_id"]: grade_corner(c) for c in run["corners"]}
+    return ru.grade(run, grade_corner)
 
 
 # ---------------------------------------------------------------------------------------------- record
-def _sha(path):
-    p = Path(path)
-    return ru.sha256_bytes(p.read_bytes()) if p.is_file() else None
-
-
-def _g(x, fmt="%.6g"):
-    return "n/a" if x is None else fmt % x
+_g, _ua, _v = ru.g, ru.ua, ru.volts     # `n/a` for a missing reading: the formatters are sim/record_util.py's
 
 
 def _fc(x):
@@ -342,15 +278,6 @@ def _fc(x):
 
 def _ps(x):
     return "n/a" if x is None else "%.2f" % (x * 1e12)
-
-
-def _ua(x):
-    return "n/a" if x is None else "%.2f" % (x * 1e6)
-
-
-def _v(x):
-    t = ("%.3f" % x).rstrip("0")
-    return t + "0" if t.endswith(".") else t
 
 
 def _rel_edges(cyc):
@@ -440,16 +367,6 @@ def _corner_block(c, fails, tables):
     return L
 
 
-def _pins_line(run):
-    used = list(dict.fromkeys(run["pins_used"]))
-    bad = run["pin_mismatches"]
-    if not used:
-        return "The report records no hash of the model library or OSDI binaries it loaded: **the pins are unchecked for this run**."
-    text = "Loaded, as recorded in the report: " + ", ".join("`%s` sha256 `%s`" % (n, h or "not recorded") for n, h in used) + "."
-    return text + (" **MISMATCH against `sim/pins.json`: %s.**" % "; ".join("%s pinned %s, ran %s" % b for b in bad) if bad
-                   else " Each is the hash `sim/pins.json` pins.")
-
-
 def nominal_comparison(c):
     """The debug corner against DR-007's illustration (I_eff ~ 183 uA, tau_0 ~ 945 ps) and the
     committed nominal sweep: the differences, stated, or None when the corner has no balance."""
@@ -469,7 +386,7 @@ def record_markdown(run, prov, verdicts):
     n = len(run["corners"])
     n_pass = sum(1 for v in verdicts.values() if not v)
     jobs = ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded"
-    pins_bad = " **The run did not load the pinned PDK files (see PDK / OSDI pins): not a result.**" % () if run["pin_mismatches"] else ""
+    pins_bad = " **The run did not load the pinned PDK files (see PDK / OSDI pins): not a result.**" if run["pin_mismatches"] else ""
     eng = ngpin.engine(run["engine_version"]) if run["engine_version"] else "not reported"
     pin = ngpin.verdict(run["engine_version"]) if run["engine_version"] else "pin not checked: no `engine_version` in the report"
     head = [
@@ -487,7 +404,7 @@ def record_markdown(run, prov, verdicts):
         "- **Simulator (DR-007 section 5 field 9)**: %s on the %s, `engine_host` %s, instances %s; pin check: %s. klt %s (client), runner klt %s." % (
             eng, run["backend"] or "backend not recorded", _g(run["engine_host"], "%s"), _g(run["instance_type"], "%s"), pin,
             _g(run["client_klt_version"], "%s"), _g(run["runner_klt_version"], "%s")),
-        "- **PDK / OSDI pins (what the run loaded, against `sim/pins.json`)**: %s" % _pins_line(run),
+        "- **PDK / OSDI pins (what the run loaded, against `sim/pins.json`)**: %s" % ru.pins_line(run),
         "- **Commit**: `%s` of this repository%s. Run on %s at %s." % (prov["commit"], " (replayed from the saved report; not recorded there)" if prov.get("replay") else "", prov["host"], prov["date"]),
         "- **klt status**: %s, %s corner(s) reported. One `.meas AVG i(VO)` per swept cycle and two `crossings` series per corner; the per-corner ngspice time is in each block." % (_g(run["status"], "%s"), _g(run["corner_count"], "%s")),
         "",
@@ -506,73 +423,32 @@ def record_markdown(run, prov, verdicts):
 
 
 def _record_provenance(a):
-    d = Path(a.dir).resolve()
-    request = json.loads((d / "request.json").read_text()) if (d / "request.json").is_file() else None
-    run = parse_report(pn.load_report(d / a.report), request)
-    replay = bool(a.replay)
-    pins = json.loads((SIM / "pins.json").read_text())
-    if replay:
-        commit = a.commit or "unrecorded"
-        pfd_now = cp_now = None
-        pfd_commit = "unrecorded"
-    else:
-        commit = a.commit
-        pfd_now = _sha(ROOT / PFD_NETLIST)
-        cp_now = _sha(ROOT / CP_NETLIST)
-        pfd_commit = next((i["commit"] for i in json.loads((ROOT / "reuse.lock.json").read_text())["imports"] if i.get("from") == "2AMLogic/sg13g2-pll"), "unrecorded")
-        if run["cp_sha256"] is None or cp_now is None or cp_now != run["cp_sha256"]:
-            raise SystemExit("the report's cp.spice sha256 %s is not the committed design/netlist/cp.spice (%s): not a result about this netlist" % (run["cp_sha256"], cp_now))
-        if run["pfd_sha256"] is None or pfd_now is None or pfd_now != run["pfd_sha256"]:
-            raise SystemExit("the report's pfd.spice sha256 %s is not the fetched design/netlist/pfd.spice (%s): not a result about the pinned PFD" % (run["pfd_sha256"], pfd_now))
-    prov = {
-        "id": a.id, "label": a.label, "scope_note": a.scope_note, "commit": commit, "replay": replay,
-        "host": a.host, "date": a.date, "tables": a.tables, "pfd_sha256_now": pfd_now, "cp_sha256_now": cp_now, "pfd_commit": pfd_commit,
-        "request": "%s/%s" % (a.dir_rel, "request.json"), "request_sha256": _sha(d / "request.json"),
-        "body": "%s/%s" % (a.dir_rel, "body.cir"), "body_sha256": _sha(d / "body.cir"),
-        "template_sha256": _sha(HERE / "pfd_sweep.spice.tmpl"), "generator_sha256": _sha(HERE / "gen_pfd_corner_request.py"),
-        "report": "%s/%s" % (a.dir_rel, a.report),
-    }
+    run, prov = ru.record_provenance(a, parse_report, NETLISTS, HERE / "pfd_sweep.spice.tmpl", HERE / "gen_pfd_corner_request.py")
+    prov["pfd_commit"] = "unrecorded" if prov["replay"] else next(
+        (i["commit"] for i in json.loads((ROOT / "reuse.lock.json").read_text())["imports"] if i.get("from") == "2AMLogic/sg13g2-pll"), "unrecorded")
     return run, prov
 
 
 # ---------------------------------------------------------------------------------------------- commands
+def _balance_note(c):
+    """`grade`'s per-corner line ends with the corner's readings once it has a balance (the grader sets it)."""
+    bal = c.get("balance")
+    return "" if bal is None else "  tau_0 %.2f ps, I_eff %.2f uA" % (bal["tau0_ps"], bal["i_eff_a"] * 1e6)
+
+
 def cmd_grade(a):
-    request = json.loads(Path(a.request).read_text()) if a.request else None
-    run = parse_report(pn.load_report(a.report), request)
-    verdicts = grade(run)
-    for c in run["corners"]:
-        v = verdicts[c["corner_id"]]
-        bal = c.get("balance")
-        print("%s: %s%s" % (c["corner_id"], "PASS" if not v else "FAIL " + " ".join(code for code, _ in v),
-                           "" if bal is None else "  tau_0 %.2f ps, I_eff %.2f uA" % (bal["tau0_ps"], bal["i_eff_a"] * 1e6)))
-    n_fail = sum(1 for v in verdicts.values() if v)
-    print("pfd-balance: %d corners, %d pass, %d fail; jobs %s; pin mismatches %d" % (len(run["corners"]), len(run["corners"]) - n_fail, n_fail, ", ".join(run["job_ids"]) or "none", len(run["pin_mismatches"])))
-    if a.json:
-        Path(a.json).write_text(json.dumps({"run": run, "verdicts": verdicts}, indent=1, default=str) + "\n")
-    return 1 if n_fail or run["pin_mismatches"] or not run["corners"] else 0
+    return ru.cmd_grade(a, "pfd-balance", parse_report, grade, _balance_note)
 
 
 def cmd_record(a):
-    run, prov = _record_provenance(a)
-    verdicts = grade(run)
-    out = Path(a.out)
-    ru.ensure_new(out)
-    out.write_text(record_markdown(run, prov, verdicts))
-    print("record: %s" % out)
-    for c in run["corners"]:
-        v = verdicts[c["corner_id"]]
-        print("  %s: %s" % (c["corner_id"], "PASS" if not v else "FAIL " + " ".join(code for code, _ in v)))
-    n_fail = sum(1 for v in verdicts.values() if v)
-    if run["pin_mismatches"]:
-        print("pfd-balance: pin mismatch: %s" % "; ".join("%s pinned %s, ran %s" % b for b in run["pin_mismatches"]))
-    return 1 if n_fail or run["pin_mismatches"] else 0
+    return ru.cmd_record(a, "pfd-balance", _record_provenance, grade, record_markdown)
 
 
 def _match_key(c):
     """(process lower, temperature C, VDD V, V_ctrl V): the point a pump-noise corner and a PFD
     corner share; the two benches spell their corner_ids differently (the pump-noise deck has a
     VHI source for its ideal UP/DN levels, this deck has none), so they are matched on the point."""
-    return (str(c.get("process")).lower(), c.get("temperature_c"), _supply(c, "VDD"), c.get("vctrl_v"))
+    return (str(c.get("process")).lower(), c.get("temperature_c"), ru.supply(c, "VDD"), c.get("vctrl_v"))
 
 
 def inputs_document(run, verdicts, pn_run, source_record):
@@ -594,7 +470,7 @@ def inputs_document(run, verdicts, pn_run, source_record):
                "difference over the bracket phi = %d / %d ps (Q = %s / %s fC), tau_0 = %.2f ps; simulated, not measured; "
                "not the VCO's lock point (gate G4 open)" % (
                    source_record, c["corner_id"], " / ".join(c["sections"]) or c["process"], _g(c["temperature_c"], "%g"),
-                   _g(_supply(c, "VDD"), "%.3f"), _g(c["vctrl_v"], "%.3f"), bal["lo"]["phi_ps"], bal["hi"]["phi_ps"],
+                   _g(ru.supply(c, "VDD"), "%.3f"), _g(c["vctrl_v"], "%.3f"), bal["lo"]["phi_ps"], bal["hi"]["phi_ps"],
                    _fc(bal["lo"]["q_c"]), _fc(bal["hi"]["q_c"]), bal["tau0_ps"]))
         dsrc = ("%s; corner %s of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = %d / %d ps), "
                 "both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the "
@@ -607,8 +483,8 @@ def inputs_document(run, verdicts, pn_run, source_record):
 
 
 def cmd_inputs(a):
-    run = parse_report(pn.load_report(a.report))
-    pn_run = pn.parse_report(pn.load_report(a.pump_noise_report))
+    run = parse_report(ru.load_report(a.report))
+    pn_run = pn.parse_report(ru.load_report(a.pump_noise_report))
     verdicts = grade(run)
     doc, missing = inputs_document(run, verdicts, pn_run, a.source_record)
     if a.out:
@@ -686,24 +562,8 @@ LABELS = {"debug": ("debug corner (nominal, V_ctrl = 2.0 V)", "One corner throug
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    g = sub.add_parser("grade", help="grade every corner of a klt report; exit 1 if any fails")
-    g.add_argument("--report", required=True)
-    g.add_argument("--request", help="the request the report came from (resolves each corner's model sections)")
-    g.add_argument("--json", help="also write the parsed run and verdicts here")
-    g.set_defaults(fn=cmd_grade)
-    r = sub.add_parser("record", help="grade a run directory and write its append-only record (.md)")
-    r.add_argument("--dir", required=True, help="the run directory holding request.json, body.cir and the report")
-    r.add_argument("--report", default="report.json.gz")
-    r.add_argument("--id", required=True)
-    r.add_argument("--stage", required=True, choices=sorted(LABELS))
-    r.add_argument("--commit", help="COMMIT or COMMIT-dirty (required unless --replay)")
-    r.add_argument("--host", default="an unrecorded host")
-    r.add_argument("--date", default="an unrecorded time")
-    r.add_argument("--dir-rel", help="the run directory as written into the record (default: as given)")
-    r.add_argument("--tables", choices=("summary", "full"), default="summary")
-    r.add_argument("--replay", action="store_true", help="rebuild from the saved request and report alone")
-    r.add_argument("--out", required=True)
-    r.set_defaults(fn=cmd_record)
+    ru.add_grade_subparser(sub, cmd_grade)
+    ru.add_record_subparser(sub, cmd_record, LABELS)
     i = sub.add_parser("inputs", help="the charge-balance inputs file for pump_noise.py convert, keyed by a pump-noise report's corner_ids")
     i.add_argument("--report", required=True)
     i.add_argument("--pump-noise-report", required=True)
@@ -720,18 +580,9 @@ def main(argv=None):
     n.add_argument("--out", required=True)
     n.set_defaults(fn=cmd_nominal)
     a = ap.parse_args(argv)
-    if a.fn is cmd_record:
-        if a.stage not in LABELS:
-            ap.error("unknown stage")
-        a.label, a.scope_note = LABELS[a.stage]
-        a.dir_rel = a.dir_rel or a.dir
-        if not a.replay and not a.commit:
-            ap.error("--commit is required unless --replay")
-    try:
-        return a.fn(a)
-    except pn.InputError as exc:
-        print("pfd-balance: %s" % exc, file=sys.stderr)
-        return 2
+    if a.cmd == "record":
+        ru.finish_record_args(a, ap, LABELS)
+    return a.fn(a)
 
 
 if __name__ == "__main__":

@@ -7,6 +7,7 @@ for the parser, the grader and both `run-jitter.sh` outcomes. The tests' charge-
 hand-computed FIXTURE, labelled as one everywhere it is echoed; the real ones are #519's
 `sim/pfd/records/*-pump-noise-inputs.json`, and `convert_corners.py` is what converts them.
 """
+import argparse
 import gzip
 import json
 import math
@@ -20,6 +21,7 @@ from pathlib import Path
 import pytest
 
 import pump_noise as pn
+import record_util as ru  # noqa: E402  (pump_noise's import put sim/ on sys.path: the shared klt report reader)
 import convert_corners as cc
 
 HERE = Path(__file__).resolve().parent
@@ -218,14 +220,14 @@ def test_pin_mismatches_are_detected():
     env = {"models_lib_sha256": "5a1f862dc304fdfe2fb9758b15d54809a688d83c3ce981dad2e8473b3e93481a",
            "osdi_preload_runner_resolved": [{"entry": os + "psp103.osdi", "sha256": "0" * 64},
                                             {"entry": os + "psp103_nqs.osdi", "sha256": "839b164483205601c09032951f6c41d3580f15e506dc40a7202950d3afbdfc7d"}]}
-    bad = pn.pin_mismatches({"environment": env})
+    bad = ru.pin_mismatches({"environment": env})
     assert [b[0] for b in bad] == ["psp103.osdi"] and bad[0][1] == "2e4299c4683997e26469410dc1ab36b02ced924b1ac0972d6c4eae360e1fc796"
     # a library the run names without a recorded hash is not a mismatch (a local run's PDK is
     # pin-checked by scripts/lib-pdk.sh); the record states it as not recorded, never as matched
     env["osdi_preload_runner_resolved"][0]["sha256"] = None
-    assert pn.pin_mismatches({"environment": env}) == []
+    assert ru.pin_mismatches({"environment": env}) == []
     run = pn.parse_report({"environment": env, "corners": []})
-    assert "sha256 `not recorded`" in pn._pins_line(run)
+    assert "sha256 `not recorded`" in ru.pins_line(run)
 
 
 # ---------------------------------------------------------------- conversion
@@ -320,6 +322,36 @@ def test_parser_reads_a_report_the_way_klt_writes_it():
     assert pn.grade(run) == {c["corner_id"]: []}
 
 
+def _lost_shard_report(c):
+    """A sharded run a Spot reclaim interrupted, as klt writes it: `remote.fleet[]` carries a null slot
+    for the lost shard, and its units come back `error` with `lost_shard` and no measurements."""
+    rep = _report_of(c)
+    rep["status"], rep["passed"], rep["errored"] = "error", 0, 1
+    rep["corners"][0]["status"] = "error"
+    rep["corners"][0]["diagnostics"] = [{"severity": "error", "code": "lost_shard", "message": "batch shard lost"}]
+    rep["corners"][0]["measurements"] = []
+    rep["environment"]["remote"] = {
+        "job_id": "klt-sim-done", "job_ids": ["klt-sim-done"], "unrun_units": 1, "resumable": True,
+        "fleet": [None, {"job_id": "klt-sim-done", "state": "done", "instance_type": "c7i.4xlarge", "runner_klt_version": "0.9.0"}]}
+    return rep
+
+
+def test_report_with_a_lost_shard_slot_parses(tmp_path, capsys):
+    """The parser reads the job ids null-safe and `grade` refuses the lost unit by name (CORNER_ERROR),
+    never as a number. `grade`, `record` and `convert` all go through the parser, and the private copy
+    of the reader this bench carried raised AttributeError on the null slot (issue #530) while
+    sim/pfd's copy, which the fix had reached, did not: both read sim/record_util.py now."""
+    c = _corner()
+    run = pn.parse_report(_lost_shard_report(c))
+    assert run["job_ids"] == ["klt-sim-done"] and run["runner_klt_version"] == "0.9.0" and run["instance_type"] == "c7i.4xlarge"
+    [(code, message)] = pn.grade(run)[c["corner_id"]]
+    assert code == "CORNER_ERROR" and "lost_shard" in message
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(_lost_shard_report(c)))
+    assert pn.main(["grade", "--report", str(path)]) == 1
+    assert "%s: FAIL CORNER_ERROR" % c["corner_id"] in capsys.readouterr().out
+
+
 def test_a_corner_without_inputs_is_missing_never_zero(tmp_path):
     c = _corner()
     f = tmp_path / "inputs.json"
@@ -331,10 +363,45 @@ def test_a_corner_without_inputs_is_missing_never_zero(tmp_path):
     assert rc == 3 and not out.exists()
 
 
+# ---------------------------------------------------------------- record
+def test_record_provenance_fails_closed_on_a_missing_or_stale_netlist_hash(tmp_path, monkeypatch):
+    """`record` of a fresh run refuses a report whose `netlist_closure` carries no sha256 for the charge
+    pump, one whose sha256 is not the current file's, and a current file it cannot hash: a missing hash
+    is never written as `n/a` beside a result (the guard is sim/record_util.py's, shared with sim/pfd).
+    A replay claims no current file and passes."""
+    files = {ru.ROOT / pn.CP_NETLIST: "b" * 64}
+    monkeypatch.setattr(ru, "sha", lambda p: files.get(Path(p)))
+
+    def provenance(mutate, replay=False):
+        rep = _report_of(_corner(cp_sha256="b" * 64))
+        mutate(rep)
+        (tmp_path / "report.json").write_text(json.dumps(rep))
+        ns = argparse.Namespace(dir=str(tmp_path), report="report.json", replay=replay, commit=None if replay else "0" * 7,
+                                id="x", label="l", scope_note="s", host="h", date="d", dir_rel=None, tables="summary")
+        return pn._record_provenance(ns)
+
+    def unhashed_cp(r):
+        r["environment"]["netlist_closure"] = [{"path": pn.CP_NETLIST}]
+
+    def stale_cp(r):
+        r["environment"]["netlist_closure"] = [{"path": pn.CP_NETLIST, "sha256": "c" * 64}]
+
+    run, prov = provenance(lambda r: None)
+    assert (run["cp_sha256"], prov["cp_sha256_now"]) == ("b" * 64, "b" * 64)
+    for mutate in (unhashed_cp, stale_cp):
+        with pytest.raises(SystemExit):
+            provenance(mutate)
+    files[ru.ROOT / pn.CP_NETLIST] = None                 # the current design/netlist/cp.spice is not there to hash
+    with pytest.raises(SystemExit):
+        provenance(lambda r: None)
+    run, prov = provenance(unhashed_cp, replay=True)
+    assert run["cp_sha256"] is None and prov["cp_sha256_now"] is None and prov["commit"] == "unrecorded"
+
+
 # ---------------------------------------------------------------- the committed debug record
 @pytest.mark.skipif(not DEBUG_REPORTS, reason="no committed debug record under records/*-debug/")
 def test_committed_debug_report_parses_passes_and_matches_the_probe_order_of_magnitude():
-    rep = pn.load_report(DEBUG_REPORTS[-1])
+    rep = ru.load_report(DEBUG_REPORTS[-1])
     request = json.loads((DEBUG_REPORTS[-1].parent / "request.json").read_text())
     run = pn.parse_report(rep, request)
     assert len(run["corners"]) == 1 and run["job_ids"] and run["backend"] == "batch"
@@ -372,7 +439,7 @@ def test_run_jitter_lists_the_supplied_term_with_source_and_scope(tmp_path):
     if not (_has("jq") and _has("bash")):
         pytest.skip("run-jitter.sh needs jq and bash")
     rep = DEBUG_REPORTS[-1]
-    corner = pn.parse_report(pn.load_report(rep))["corners"][0]
+    corner = pn.parse_report(ru.load_report(rep))["corners"][0]
     inputs = tmp_path / "fixture-inputs.json"
     inputs.write_text(json.dumps(_inputs(corner["corner_id"])))
     ni = tmp_path / "noise-inputs.json"
