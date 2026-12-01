@@ -107,7 +107,9 @@ VCO's lock point (gate G4 open), so nothing here is a C-grid grade. Beside each 
 `records/<id>-<name>-pump-noise-inputs.json` is the inputs file `pump_noise.py convert` reads, keyed by the
 corner_ids of the `sim/pump-noise` report of the same stage (the two decks spell their corner_ids differently:
 the pump-noise deck has a VHI source for its ideal UP/DN levels); a pump-noise corner without a passing
-corner here is reported missing, never 0. Applying the conversion is #253's.
+corner here is reported missing, never 0. Both files are converted: `scripts/run-pump-noise.sh convert`
+(`sim/pump-noise/README.md`, "Real-corner conversion") applied them to all 66 corners in
+`sim/pump-noise/records/20261201-055759-32664d5-conversion.md` (#524).
 
 **Finding (nominal, V_ctrl 2.0 V, the debug run)**: tau_0 = 945.21 ps and I_eff = 183.27 uA, against DR-007's
 illustration 945 ps and 183 uA (bracket 940 / 950 ps: -0.95 / +0.88 fC). At tau_0 the pump is both-on for

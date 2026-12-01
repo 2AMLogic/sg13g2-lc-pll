@@ -16,8 +16,11 @@ scripts/run-pump-noise.sh debug            # one corner (mos_tt, 27 C, 3.300 V, 
 scripts/run-pump-noise.sh grid1 | grid2    # the C-grid stages (30 + 36 corners) on the Spot batch fleet
 scripts/run-pump-noise.sh report <run dir> # rebuild a run's .md from its saved request + report (no PDK)
 scripts/run-pump-noise.sh attach <run dir> <job id>   # finish a run whose client died while the fleet had no capacity
+scripts/run-pump-noise.sh convert <inputs.json>=<run dir> [...] [--jitter-corner <id>]
+                                                  # the DR-007 section 3 conversion of #519's inputs, every corner, then one
+                                                  # jitter record (#524); see "Real-corner conversion" below
 scripts/test-pump-noise-negative.sh        # wrong decks and wrong calibrations must trip the named check
-python3 -m pytest -q sim/pump-noise        # grader, conversion, both run-jitter.sh outcomes (needs numpy, jq)
+python3 -m pytest -q sim/pump-noise        # grader, conversion, both run-jitter.sh outcomes, the conversion driver (needs numpy, jq)
 ```
 
 ## Deck
@@ -84,7 +87,8 @@ A corner is a result only if every named check passes; the record names what tri
 report `report.json.gz`, stderr; the debug run also its per-corner deck and ngspice log under
 `out/`) and `records/<id>-<name>.md` is the record: the method in DR-007 section 5's ten fields, then
 one block per corner with the ten fields filled in. **`records/` is dated and append-only.** The
-record states `pfd_cp_x_N2`: **missing** for every corner, never 0, until an inputs file exists.
+bench record states `pfd_cp_x_N2`: **missing** for every corner, never 0: it converts nothing; the
+conversion has its own record ("Real-corner conversion" below).
 
 ## Conversion (`pump_noise.py convert`)
 
@@ -100,14 +104,59 @@ DR-007 section 3, per corner, with every input explicit and sourced:
 The inputs file carries `t_ref_s` and, per `corner_id`, `vctrl_v`, `i_eff` (`value_a` = dQ/dtau at
 tau_0 with its `source`, or DR-007's stated approximation `design_icp_a` with
 `error_bound_factor` = (I_cp/I_eff)^2) and the four `durations` at charge balance with their
-`source` (each counts once, together one T_ref). **Per-corner I_eff and the durations do not exist
-yet** (issue #519 produces them from `sim/pfd`); a corner with no entry is reported **missing**,
-the converter exits non-zero and writes nothing. The output's only term is `pfd_cp_x_N2`, whose
-`source` names the bench record, DR-007 section 3 and the charge-pump-only scope; the real-corner
-conversion is owned by #519's PR or a follow-up. `test_pump_noise.py` exercises the path on a
-hand-computed **fixture** (labelled fixture, never a result) and checks both `run-jitter.sh`
-outcomes: with the term supplied its record lists it with source and scope; with none supplied
-`missing_terms` contains it.
+`source` (each counts once, together one T_ref). #519's files are
+`sim/pfd/records/<date>-<sha>-stage{1,2}-pump-noise-inputs.json`, written by `pfd_balance.py inputs`
+and keyed by the corner_ids of the same stage's pump-noise report. A corner with no entry is reported
+**missing** (exit 3) and a corner the grader refuses is refused (exit 2); either way the converter
+writes nothing. The output's only term is `pfd_cp_x_N2`, whose `source` names the bench record,
+DR-007 section 3, the charge-pump-only scope, the I_eff and the durations with their #519 record, the
+V_ctrl ("a stated parameter, not the VCO's lock point, gate G4 open") and "simulated, not measured".
+`test_pump_noise.py` exercises the path on a hand-computed **fixture** (labelled fixture, never a
+result) and checks both `run-jitter.sh` outcomes: with the term supplied its record lists it with
+source and scope; with none supplied `missing_terms` contains it.
+
+## Real-corner conversion (`run-pump-noise.sh convert`, issue #524)
+
+The first real conversion: #519's inputs through the two bench records, every corner, then one
+jitter record on the nominal corner.
+
+    scripts/run-pump-noise.sh convert \
+        sim/pfd/records/20261201-030715-dd1c6d6-stage1-pump-noise-inputs.json=sim/pump-noise/records/20261201-010459-4e2ae3d-stage1 \
+        sim/pfd/records/20261201-034004-13c0aaa-stage2-pump-noise-inputs.json=sim/pump-noise/records/20261201-010703-4e2ae3d-stage2 \
+        --jitter-corner 'mos_tt/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00'    # PYTHON=<a python with numpy>
+
+`convert_corners.py` first checks the **corner-id sets**: per pair, the inputs file's `corner_id`s,
+the bench record's `###` headings and the report's corner ids must be one set, or it names every
+difference on stderr and writes nothing (the gate: a bench corner silently left missing, or an inputs
+entry with no spectrum behind it, is what it exists to catch). It then runs `pump_noise.py convert`
+for every corner, as the CLI, into `records/<id>-conversion/<stage>/<corner>-noise-inputs.json` and
+`-details.json` (the corner id with `/`, `@` and `=` made file-safe); a corner `convert` refuses is
+named in the record and gets no file. With `--jitter-corner` it runs `scripts/run-jitter.sh` on that
+corner's table (the jitter record is that script's own, under `sim/jitter/records/`), and writes
+`records/<id>-conversion.md`: the header (inputs files, bench records, reports and batch jobs by
+sha256; the id-set check), the method in DR-007 section 5's fields, one row per corner (I_eff,
+(I_cp/I_eff)^2, tau_0, the four durations, L_in at 10 kHz / 1 MHz / 10 MHz) and the comparison with
+DR-007's illustration for the jitter corner, one input per line on the illustration's own brick-wall
+basis: DR-007's 2.0e-4 rad^2 reproduced from its stated inputs, then the spectra, the on-time, I_eff,
+the two-term gating form and the loop weighting -- nothing tuned to match. Exit 0 only if every
+corner was converted and, when asked, the jitter record was written. **Append-only**, as `records/` is.
+
+**Finding** ([`records/20261201-055759-32664d5-conversion.md`](records/20261201-055759-32664d5-conversion.md),
+its jitter record [`sim/jitter/records/20261201-055802-32664d5.md`](../jitter/records/20261201-055802-32664d5.md)):
+66 of 66 corners converted, the id sets identical in both stages. At the nominal corner (mos_tt,
+27 C, 3.300 V, V_ctrl 2.0 V) `pfd_cp_x_N2` is **1.977e-3 rad^2 at the design point by method L =
+x9.89 the 2.0e-4 rad^2 joint PFD/CP share** of DR-007 section 2, and the partial method-L floor rises
+from 0.442 ps to **1.483 ps rms** (row 8 is <= 1.0 ps; not graded) before the reference and the
+divider are counted. DR-007's illustration is **not reproduced**, and the difference is in its
+assumed inputs, not in the spectra (the bench's S_both equals the probe's integral to five digits):
+the on-time is the dominant input (x6.58: #519 reads both-on 717 ps **and UP-only 952 ps** at charge
+balance against the illustration's assumed 389 ps of equal-pulse overlap, and the UP-only interval,
+a state the illustration did not include, carries 71 % of the brick-wall variance); the measured
+I_eff against the design I_cp is DR-007's own (I_cp/I_eff)^2 = 1.191 (x1.19); the loop weighting
+against the brick wall is x1.26. Under DR-007 Limits' two-term flicker form the number would be
+x0.243 of that, about x2.34 the share: smaller, still above it. V_ctrl is a stated parameter, not
+the VCO's lock point (gate G4 open), and the model's loop gain is the design I_cp, not I_eff: none
+of this is a grade.
 
 ## Limits, repeated in every record
 
