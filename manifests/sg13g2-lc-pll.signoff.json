@@ -854,6 +854,11 @@
         "artifact_binding": {
           "members": [
             {
+              "path": "scripts/divider_speed_counts.py",
+              "content_hash": "sha256:3ee940d47a184c1ca2dbe62e923dfadef8302cf8574154ed4a7594b40838debf",
+              "status": "stale"
+            },
+            {
               "path": "scripts/lib-pdk.sh",
               "content_hash": "sha256:8a5c8383829bf2130798b8bf3bbe40ba92c027de989a406b23e36ad246341914",
               "status": "stale"
