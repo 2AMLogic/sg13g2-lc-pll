@@ -536,6 +536,32 @@ def cmd_record(a):
     return ru.cmd_record(a, "pump-noise", _record_provenance, grade, record_markdown)
 
 
+def convert_corner(corner, inp, fails, pin_mismatches, bench_source, out, details_out=None):
+    """Write a graded corner's conversion and return (exit code, details) for the caller's record."""
+    cid = corner["corner_id"]
+    if fails or pin_mismatches:
+        codes = [code for code, _ in fails] + [f"PIN_MISMATCH {name}" for name, _, _ in pin_mismatches]
+        print(
+            f"pump-noise convert: corner {cid} fails the grader ({', '.join(codes)}): "
+            "its spectra are not a result; nothing written",
+            file=sys.stderr,
+        )
+        return 2, None
+    try:
+        doc, details = noise_inputs(corner, inp, bench_source)
+        Path(out).write_text(json.dumps(doc, indent=1) + "\n")
+        if details_out:
+            Path(details_out).write_text(json.dumps(details, indent=1) + "\n")
+    except InputError as exc:
+        print(f"pump-noise: {exc}", file=sys.stderr)
+        return 2, None
+    except (ArithmeticError, ValueError, OSError) as exc:
+        print(f"pump-noise convert: corner {cid}: conversion failed: {exc}", file=sys.stderr)
+        return 1, None
+    print(f"{cid}: {TERM} {details['source'][:80]} -> {out}")
+    return 0, details
+
+
 def cmd_convert(a):
     run = parse_report(ru.load_report(a.report))
     corner = find_corner(run, a.corner)
@@ -543,17 +569,9 @@ def cmd_convert(a):
     if a.corner not in inputs:
         print("pump-noise convert: corner %s: %s is MISSING, not 0: no I_eff / duration record for it in %s (issue #519); nothing written" % (a.corner, TERM, a.inputs), file=sys.stderr)
         return 3
-    fails = grade_corner(corner)
-    if fails or run["pin_mismatches"]:
-        print("pump-noise convert: corner %s fails the grader (%s): its spectra are not a result; nothing written" % (
-            a.corner, ", ".join([code for code, _ in fails] + ["PIN_MISMATCH %s" % b[0] for b in run["pin_mismatches"]])), file=sys.stderr)
-        return 2
-    doc, details = noise_inputs(corner, inputs[a.corner], a.bench_source)
-    Path(a.out).write_text(json.dumps(doc, indent=1) + "\n")
-    print("%s: %s %s -> %s" % (a.corner, TERM, details["source"][:80], a.out))
-    if a.details:
-        Path(a.details).write_text(json.dumps(details, indent=1) + "\n")
-    return 0
+    rc, _ = convert_corner(corner, inputs[a.corner], grade_corner(corner), run["pin_mismatches"],
+                           a.bench_source, a.out, a.details)
+    return rc
 
 
 LABELS = {"debug": ("debug corner (nominal, V_ctrl = 2.0 V)", "One corner through `klt sim`: the committed debug run that precedes any C-grid submission."),

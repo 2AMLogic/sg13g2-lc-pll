@@ -131,10 +131,11 @@ jitter record on the nominal corner.
 `convert_corners.py` first checks the **corner-id sets**: per pair, the inputs file's `corner_id`s,
 the bench record's `###` headings and the report's corner ids must be one set, or it names every
 difference on stderr and writes nothing (the gate: a bench corner silently left missing, or an inputs
-entry with no spectrum behind it, is what it exists to catch). It then runs `pump_noise.py convert`
-for every corner, as the CLI, into `records/<id>-conversion/<stage>/<corner>-noise-inputs.json` and
-`-details.json` (the corner id with `/`, `@` and `=` made file-safe); a corner `convert` refuses is
-named in the record and gets no file. With `--jitter-corner` it runs `scripts/run-jitter.sh` on that
+entry with no spectrum behind it, is what it exists to catch). Each stage's inputs and report are
+parsed once. The batch passes each graded corner to the same conversion function as
+`pump_noise.py convert`. It writes `records/<id>-conversion/<stage>/<corner>-noise-inputs.json`
+and `-details.json` for each successful corner (the corner id with `/`, `@` and `=` made file-safe)
+and names each refusal in the record. With `--jitter-corner` it runs `scripts/run-jitter.sh` on that
 corner's table (the jitter record is that script's own, under `sim/jitter/records/`), and writes
 `records/<id>-conversion.md`: the header (inputs files, bench records, reports and batch jobs by
 sha256; the id-set check), the method in DR-007 section 5's fields, one row per corner (I_eff,

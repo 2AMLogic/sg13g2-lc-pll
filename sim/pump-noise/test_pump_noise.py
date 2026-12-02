@@ -28,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 DEBUG_REPORTS = sorted(HERE.glob("records/*-debug/report.json.gz"))
 FAILED_REPORTS = sorted(HERE.glob("records/*-d6a274c-stage1/report.json.gz"))   # the first stage-1 submission: 0 of 30 pass
+STAGE1_RUN = HERE / "records/20261201-010459-4e2ae3d-stage1"
+STAGE1_INPUTS = ROOT / "sim/pfd/records/20261201-030715-dd1c6d6-stage1-pump-noise-inputs.json"
 PROBE_BOTH_10K, PROBE_BOTH_1M = 1.273e-10, 1.793e-11   # sim/noise-probe, nominal, V_ctrl 2.0 V, both asserted
 
 FIXTURE = {"label": "FIXTURE, hand-computed for the test, not a record and not a result",
@@ -352,15 +354,50 @@ def test_report_with_a_lost_shard_slot_parses(tmp_path, capsys):
     assert "%s: FAIL CORNER_ERROR" % c["corner_id"] in capsys.readouterr().out
 
 
-def test_a_corner_without_inputs_is_missing_never_zero(tmp_path):
+@pytest.mark.parametrize(
+    "refusal, status, message",
+    [
+        ("missing", 3, "MISSING"),
+        ("grader", 2, "CORNER_ERROR"),
+        ("pin", 2, "PIN_MISMATCH"),
+        ("vctrl", 2, "not the same operating point"),
+    ],
+)
+def test_standalone_convert_refuses_without_writing(tmp_path, capsys, refusal, status, message):
     c = _corner()
+    cid = c["corner_id"]
+    report = _lost_shard_report(c) if refusal == "grader" else _report_of(c)
+    if refusal == "pin":
+        report["environment"]["models_lib_sha256"] = "0" * 64
     f = tmp_path / "inputs.json"
-    f.write_text(json.dumps(_inputs("some-other-corner")))
+    f.write_text(
+        json.dumps(
+            _inputs("some-other-corner" if refusal == "missing" else cid, vctrl_v=1.65 if refusal == "vctrl" else 2.0)
+        )
+    )
     rep = tmp_path / "report.json.gz"
-    rep.write_bytes(gzip.compress(json.dumps(_report_of(c)).encode()))
-    out = tmp_path / "ni.json"
-    rc = pn.main(["convert", "--report", str(rep), "--inputs", str(f), "--corner", c["corner_id"], "--bench-source", "b", "--out", str(out)])
-    assert rc == 3 and not out.exists()
+    rep.write_bytes(gzip.compress(json.dumps(report).encode()))
+    out, details = tmp_path / "ni.json", tmp_path / "details.json"
+    rc = pn.main(
+        [
+            "convert",
+            "--report",
+            str(rep),
+            "--inputs",
+            str(f),
+            "--corner",
+            cid,
+            "--bench-source",
+            "b",
+            "--out",
+            str(out),
+            "--details",
+            str(details),
+        ]
+    )
+    err = capsys.readouterr().err
+    assert rc == status and cid in err and message in err
+    assert not out.exists() and not details.exists()
 
 
 # ---------------------------------------------------------------- record
@@ -526,16 +563,58 @@ def test_convert_corners_refuses_an_id_set_mismatch_and_writes_nothing(tmp_path,
     rep = DEBUG_REPORTS[-1]
     inputs = tmp_path / "inputs.json"
     inputs.write_text(json.dumps(_inputs("some-other-corner")))
-    rc, out = _driver(tmp_path, inputs, rep.parent)
+    rc, out = _driver(tmp_path, STAGE1_INPUTS, STAGE1_RUN, "--run", f"{inputs}={rep.parent}")
     assert rc == 1 and not out.exists() and not Path(str(out) + ".md").exists()
     err = capsys.readouterr().err
     assert "corner-id set mismatch: in the inputs file but not the report: some-other-corner" in err
     assert "in the report but not the inputs file: %s" % pn.parse_report(pn.load_report(rep))["corners"][0]["corner_id"] in err
 
 
+def test_convert_corners_refuses_a_stage_directory_collision_before_writing(tmp_path, capsys):
+    rc, out = _driver(tmp_path, STAGE1_INPUTS, STAGE1_RUN, "--run", f"{STAGE1_INPUTS}={STAGE1_RUN}")
+    assert rc == 1 and "stage1" in capsys.readouterr().err
+    assert not out.exists() and not out.with_suffix(".md").exists()
+
+
+@pytest.mark.parametrize(
+    "refusal, message, corner_rc",
+    [
+        ("vctrl", "not the same operating point", 2),
+        ("overflow", "conversion failed", 1),
+    ],
+)
+def test_convert_corners_continues_in_process_after_refusal(tmp_path, monkeypatch, capsys, refusal, message, corner_rc):
+    def unexpected_subprocess(*args, **kwargs):
+        pytest.fail("batch conversion without jitter should run in process")
+
+    monkeypatch.setattr(subprocess, "run", unexpected_subprocess)
+    doc = json.loads(STAGE1_INPUTS.read_text())
+    first = doc["corners"][0]
+    if refusal == "vctrl":
+        first["vctrl_v"] = 1.66
+    else:
+        first["i_eff"]["value_a"] = 1e-200  # The squared conversion factor exceeds float range.
+    inputs = tmp_path / "mixed-inputs.json"
+    inputs.write_text(json.dumps(doc))
+    rc, out = _driver(tmp_path, inputs, STAGE1_RUN)
+    err = capsys.readouterr().err
+    cid = first["corner_id"]
+    assert rc == 1 and cid in err and message in err
+    stage = out / "stage1"
+    assert {p.name for p in stage.iterdir()} == {
+        cc.safe_name(c["corner_id"]) + suffix
+        for c in doc["corners"][1:]
+        for suffix in ("-noise-inputs.json", "-details.json")
+    }
+    record = out.with_suffix(".md").read_text()
+    assert "29 of 30 corners converted" in record
+    row = next(line for line in record.splitlines() if line.startswith(f"| `{cid}`"))
+    assert f"exit {corner_rc}" in row
+
+
 @pytest.mark.skipif(not DEBUG_REPORTS, reason="no committed debug record under records/*-debug/")
 def test_convert_corners_converts_the_debug_corner_runs_jitter_and_compares(tmp_path, monkeypatch, capsys):
-    """The whole route on the committed debug record: the gate, `convert` as the CLI, `run-jitter.sh` on the
+    """The whole route on the committed debug record: the gate, corner conversion, `run-jitter.sh` on the
     converted table, and one record that cites the jitter record and reproduces DR-007's 2.0e-4 from its
     own inputs before moving one input per line."""
     pytest.importorskip("numpy")
