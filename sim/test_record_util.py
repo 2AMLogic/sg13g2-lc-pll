@@ -177,13 +177,21 @@ def test_base_corner_reads_the_fields_both_benches_share():
 def test_corner_error_is_the_only_check_of_a_corner_klt_did_not_run():
     """A corner klt itself could not run reports CORNER_ERROR alone: the status and the diagnostics' codes
     and first lines (cut at 160 characters); a corner that ran gets an empty list, so a grader starts
-    with it. The two benches carried this formatter as a private copy each."""
+    with it. The two benches carried this formatter as a private copy each. A code beside an empty or
+    absent message contributes the code alone rather than an IndexError that would abort the whole
+    run's grade / record (issue #557): a fleet report carries whatever its runner wrote, and klt's own
+    sim_exit_reason reads a diagnostic's message as optional."""
     c = {"status": "error", "diagnostics": [{"severity": "error", "code": "lost_shard", "message": "batch shard lost\nmore"}]}
     assert ru.corner_error(c) == [("CORNER_ERROR", "klt reports status error: lost_shard batch shard lost")]
     assert ru.corner_error({"status": "fail", "diagnostics": [{"code": None, "message": "x"}]}) == [("CORNER_ERROR", "klt reports status fail: no diagnostics")]
     long = ru.corner_error({"status": "fail", "diagnostics": [{"code": "c", "message": "x" * 300}]})
     assert long == [("CORNER_ERROR", "klt reports status fail: c " + "x" * 160)]
     assert ru.corner_error({"status": "pass", "diagnostics": c["diagnostics"]}) == []
+    for no_message in ("", None):
+        assert ru.corner_error({"status": "fail", "diagnostics": [{"code": "c", "message": no_message}]}) == [
+            ("CORNER_ERROR", "klt reports status fail: c ")]
+    absent = ru.base_corner({"status": "error", "diagnostics": [{"severity": "error", "code": "c"}]}, "VCTRL")
+    assert ru.corner_error(absent) == [("CORNER_ERROR", "klt reports status error: c ")]
 
 
 # ---------------------------------------------------------------- the shared run record (issue #555)
