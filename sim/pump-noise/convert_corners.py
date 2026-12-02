@@ -8,16 +8,15 @@ with `python3 -I` through `scripts/run-pump-noise.sh convert`, which stamps the 
 The corner-id set check is a gate before anything is written: the inputs file's corner_ids, the
 bench record's `###` headings and the report's corner ids must be one set. A mismatch is reported
 by name and nothing is written -- a bench corner silently left missing, or an inputs entry with no
-spectrum behind it, is what the gate exists to catch. Each corner then goes through
-`pump_noise.py convert` as is: exit 0 writes `<stage>/<corner>-noise-inputs.json` and
-`<corner>-details.json`; exit 2 (grader, pins) or 3 (no inputs) is named in the record and nothing
-is written for it. With `--jitter-corner` the driver runs `scripts/run-jitter.sh` on that corner's
+spectrum behind it, is what the gate exists to catch. The driver passes each graded corner to the
+same converter as `pump_noise.py convert`. It writes `<stage>/<corner>-noise-inputs.json` and
+`<corner>-details.json` on success and names each refused corner in the record.
+With `--jitter-corner` the driver runs `scripts/run-jitter.sh` on that corner's
 noise-inputs (the `NOISE_INPUTS` route; the jitter record is that script's own, untouched) and the
 conversion record cites it and compares its number with DR-007's illustration, one input per line,
 on the illustration's own brick-wall basis. Nothing here is tuned to match.
 """
 import argparse
-import json
 import math
 import os
 import re
@@ -40,7 +39,6 @@ ILL_T_ON_S = 389e-12                     # the t_on at which the pump alone fill
 ILL_PROBE_INT_A2 = 1.0424e-15            # the probe's integral of S_i df from 10 kHz to the brick wall (sim/noise-probe/records/20261113-174218-8211fdd.md)
 JITTER_WITHOUT_INBAND_PS = 0.442         # sim/jitter/records/20261113-171141-30dba38.md: the two computed terms alone, no in-band input (the floor before this conversion)
 ASSERTED = ("both", "up", "dn")          # the states whose spectrum is K/f + W shaped; the dumped state's is not
-CONVERTER = HERE / "pump_noise.py"
 JITTER = ROOT / "scripts/run-jitter.sh"
 VERDICT = {0: "exit 0", 2: "FAIL: grader or pins, nothing written (exit 2)", 3: "MISSING: no inputs, nothing written (exit 3)"}
 
@@ -295,18 +293,6 @@ def record_markdown(a, runs, rows, cmp, jit):
 
 
 # ---------------------------------------------------------------------------------------------- driver
-def _convert(corner_id, run, out_dir):
-    """`pump_noise.py convert` for one corner, as the CLI: its exit code is the verdict (0 written, 2 grader or pins, 3 no inputs)."""
-    name = safe_name(corner_id)
-    ni, details = out_dir / ("%s-noise-inputs.json" % name), out_dir / ("%s-details.json" % name)
-    p = subprocess.run([sys.executable, "-I", str(CONVERTER), "convert", "--report", str(run["report"]), "--inputs", str(run["inputs"]),
-                        "--corner", corner_id, "--bench-source", run["record_rel"], "--out", str(ni), "--details", str(details)],
-                       capture_output=True, text=True)
-    sys.stdout.write(p.stdout)
-    sys.stderr.write(p.stderr)
-    return p.returncode, ni, details
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--run", action="append", required=True, metavar="INPUTS=RUN_DIR",
@@ -342,17 +328,21 @@ def main(argv=None):
             problems.append("two report corners map to one file name")
         verdicts = pn.grade(run)
         label = run_dir.name.rsplit("-", 1)[-1]
+        if any(r["label"] == label for r in runs):
+            print(f"convert-corners: two runs map to stage directory {label}; nothing written", file=sys.stderr)
+            return 1
         print("convert-corners: %s: inputs file %d, bench record headings %d, report corners %d; grader %d pass, %d fail; pin mismatches %d%s" % (
             label, len(inputs_ids), len(heading_ids), len(report_ids), len(verdicts) - sum(1 for v in verdicts.values() if v), sum(1 for v in verdicts.values() if v),
             len(run["pin_mismatches"]), "" if not problems else "; REFUSED, nothing written"))
         for pr in problems:
             print("convert-corners: corner-id set mismatch: %s" % pr, file=sys.stderr)
         refused = refused or bool(problems)
-        runs.append({"label": label, "inputs": inputs, "inputs_rel": _rel(inputs), "inputs_sha256": _sha(inputs), "inputs_ids": inputs_ids,
-                     "heading_ids": heading_ids, "report_ids": report_ids, "problems": problems, "record": record, "record_rel": _rel(record),
-                     "record_sha256": _sha(record), "report": report, "report_rel": _rel(report), "report_sha256": _sha(report),
+        runs.append({"label": label, "inputs_rel": _rel(inputs), "inputs_sha256": _sha(inputs), "inputs_ids": inputs_ids,
+                     "heading_ids": heading_ids, "report_ids": report_ids, "problems": problems, "record_rel": _rel(record),
+                     "record_sha256": _sha(record), "report_rel": _rel(report), "report_sha256": _sha(report),
                      "job_ids": run["job_ids"], "pin_mismatches": run["pin_mismatches"], "n_pass": len(verdicts) - sum(1 for v in verdicts.values() if v),
-                     "approx": sum(1 for c in inp.values() if c["i_eff"]["mode"] == "design_icp_approx"), "inp": inp, "run": run})
+                     "approx": sum(1 for c in inp.values() if c["i_eff"]["mode"] == "design_icp_approx"),
+                     "inp": inp, "corners": run["corners"], "verdicts": verdicts})
     if refused:
         return 1
 
@@ -363,11 +353,17 @@ def main(argv=None):
     for r in runs:
         stage_dir = out_dir / r["label"]
         stage_dir.mkdir()
-        for c in r["run"]["corners"]:
-            rc, ni, details = _convert(c["corner_id"], r, stage_dir)
-            rows.append({"corner_id": c["corner_id"], "rc": rc, "vctrl_v": c["vctrl_v"], "noise_inputs": ni, "details": json.loads(details.read_text()) if rc == 0 else None})
-            if c["corner_id"] == a.jitter_corner:
-                jit_ctx = (rows[-1], c, r["inp"][c["corner_id"]])
+        for c in r["corners"]:
+            cid = c["corner_id"]
+            inp = r["inp"][cid]
+            name = safe_name(cid)
+            ni = stage_dir / f"{name}-noise-inputs.json"
+            rc, details = pn.convert_corner(
+                c, inp, r["verdicts"][cid], r["pin_mismatches"], r["record_rel"], ni, stage_dir / f"{name}-details.json"
+            )
+            rows.append({"corner_id": cid, "rc": rc, "vctrl_v": c["vctrl_v"], "noise_inputs": ni, "details": details})
+            if cid == a.jitter_corner:
+                jit_ctx = (rows[-1], c, inp)
     if a.jitter_corner and not jit_ctx:
         print("convert-corners: --jitter-corner %s is in none of the reports converted here" % a.jitter_corner, file=sys.stderr)
     elif jit_ctx and jit_ctx[0]["rc"] != 0:
