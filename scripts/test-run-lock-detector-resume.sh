@@ -43,6 +43,9 @@ cp "${SRC}/sim/corner_set.py" "${R}/sim/"; cp "${SRC}/sim/lock-detector/method.m
 cat > "${R}/scripts/lib-pdk.sh" <<'EOF'
 PDK_ROOT="${ROOT}/pdk"
 MODELS="${PDK_ROOT}/ihp-sg13g2/libs.tech/ngspice/models"
+# Grid submissions write the body directly into the request directory. Resume uses
+# the saved request. Make any attempt to write nominal scratch files fail visibly.
+mkdir "${WORK}/body.spice" "${WORK}/meas.txt"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "${R}/scripts/fetch-pll.sh"; chmod +x "${R}/scripts/fetch-pll.sh"
 : > "${R}/.fetched/sg13g2-pll/design/netlist/pfd.spice"; : > "${R}/.fetched/sg13g2-pll/design/netlist/lock_detector.spice"
@@ -89,7 +92,11 @@ grid_args() {
     && [ "$(after "${KARGS}" --backend)" = batch ] && [ "$(after "${KARGS}" --format)" = json ] \
     && [ "$(after "${KARGS}" --report-out)" = "${d}/report.json" ] && [ "$(after "${KARGS}" -o)" = "${d}/out" ] \
     && [ "$(after "${KARGS}" --wait-for-capacity)" = "${want_wait}" ] && ! grep -qx -- --dry-run "${KARGS}" || return 1
-  if [ "$3" = yes ]; then grep -qx -- --resume "${KARGS}"; else ! grep -qx -- --resume "${KARGS}"; fi
+  if [ "$3" = yes ]; then
+    grep -qx -- --resume "${KARGS}"
+  else
+    ! grep -qx -- --resume "${KARGS}" && [ -s "${d}/body.spice" ] && jq -e '.netlist == "body.spice"' "${d}/request.json" >/dev/null
+  fi
 }
 SUBMIT_STDERR="klt sim: 1 of 9 batch job(s) were submitted but never launched; rerun with --resume and the same outdir"
 
