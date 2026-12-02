@@ -32,7 +32,7 @@
   "ngspice": {
     "version": "47",
     "minimum_for_this_bench": "a build that loads OSDI v0.4 (ngspice-42 does not)",
-    "differs_from_vco_repo": "The records on file were produced by two versions: sim/vco-smoke/records/20261018-024845-17e49a8.md ran on ngspice-47 (a source build in a throwaway clone), sim/cp-dc and sim/pfd records ran on ngspice-46. ngspice-46 is the version present on the standing host, so no run on the standing host matches the pin; sg13g2-vco's own sim/ records used ngspice-46. scripts/lib-ngpin.sh compares the binary with 'version' on every run, warns on a mismatch without aborting, and writes a 'Pin check' line into each new record. Select the binary with NGSPICE=/path/to/ngspice.",
+    "differs_from_vco_repo": "The standing host (~/.local/opt/ngspice-47p1/bin/ngspice, sha256 e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314) and the Spot batch fleet now both run ngspice-47, matching this pin. Earlier records on file (sim/vco-smoke/records/20261103-124045-17e49a8.md, sim/cp-dc, sim/pfd, and sg13g2-vco's own sim/ records) ran on ngspice-46. Under the 2026-12-02 operator ruling (issue #567, option a), this repo keeps the ngspice-47 pin and accepts the labelled 1 ns supply ramp within its tested scope for interim VCO grading while the step-start DC OP regression (tracked in sim/vco-smoke/records/20261202-ngspice47-op-investigation.md) stays upstream. scripts/lib-ngpin.sh compares the binary with 'version' on every run, warns on a mismatch without aborting, and writes a 'Pin check' line into each new record. Select the binary with NGSPICE=/path/to/ngspice.",
     "init": "set ngbehavior=hsa (the PDK's compatibility mode; written by the script into a scratch .spiceinit)"
   },
   "psp103": {
