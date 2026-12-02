@@ -4,6 +4,7 @@
 Synthetic klt report dicts only. Every write is redirected into tmp_path by pointing the module's
 HERE at a scratch tree, so nothing under the real records/ directory is touched (append-only).
 """
+import csv
 import importlib.util
 import json
 import os
@@ -140,12 +141,15 @@ def test_classify_units_empty():
 
 def _report(path, case_corners):
     corners = []
-    for cid, proc, t, vdd, vctrl, status in case_corners:
+    for row in case_corners:
+        cid, proc, t, vdd, vctrl, status = row[:6]
+        vpp = row[6] if len(row) > 6 else 0.5
+        tst = row[7] if len(row) > 7 else 1e-10
         corners.append({
             "corner_id": cid, "process": proc, "temperature_c": t,
             "params": {"vddv": vdd, "vctrl": vctrl}, "status": status,
-            "measurements": [{"name": "fosc_t40", "value": 6e-9}, {"name": "vpp", "value": 0.5},
-                             {"name": "tst", "value": 1e-10}] if status == "pass" else [],
+            "measurements": [{"name": "fosc_t40", "value": 6e-9}, {"name": "vpp", "value": vpp},
+                             {"name": "tst", "value": tst}] if status == "pass" else [],
             "diagnostics": [] if status == "pass" else [{"severity": "error", "code": "abort"}]})
     path.write_text(json.dumps({"corners": corners,
                                 "environment": {"engine_version": "46", "remote": {"job_id": "job-1"}}}))
@@ -285,3 +289,102 @@ def test_main_ramp_writes_the_ramp_label_into_the_csv(scratch, capsys):
     # the synthetic grid is complete (the request's one 125 C unit came back, Vpp 0.5 V, 0.2 V reached): closure is printed under the ramp label
     assert "G2 is recorded as closed for 125 C by this stage, under the %s label only" % mr.APPROX_RAMP in md
     assert mr.APPROX == mr.APPROX_BASE   # the module label is restored after a --ramp run
+
+
+# ---- standard mode unreached startup and shared summary wording ----
+
+def test_main_standard_mixed_unreached_startup(scratch, capsys):
+    here, tmp_path, _ = scratch
+    spice = tmp_path / "design" / "netlist"
+    spice.mkdir(parents=True)
+    (spice / "prescaler.spice").write_text("* stub\n")
+    rep = _report(tmp_path / "mixed.json", [
+        ("TYP/125C/a", "TYP", 125, 3.3, 1.65, "pass", 0.39, 1e-10),
+        ("SLOW/27C/a", "SLOW", 27, 2.97, 3.3, "pass", 0.50, 1.8e-10),
+        ("SLOW/125C/b", "SLOW", 125, 2.97, 3.3, "pass", 0.39, None),
+    ])
+    mr.main(["rid-std-mixed", "loaded=" + rep])
+    md = (here / "records" / "rid-std-mixed.md").read_text()
+    assert "## loaded: 3 units returned, 3 converged and oscillating, 0 errored" in md
+    assert "- Vpp differential: 0.390 to 0.500 V; below 0.40 V (row 7): 2 of 3." in md
+    assert ("- startup proxy (0.2 V reached): 100 to 180 ps; "
+            "**not reached in 1 unit(s)** (SLOW 125 C 2.97 V / Vctrl 3.3 V), startup ungraded there.") in md
+    with open(here / "records" / "rid-std-mixed-corners.csv", newline="") as f:
+        csv_rows = list(csv.DictReader(f))
+    assert "label" not in csv_rows[0]
+    by_id = {r["corner_id"]: r for r in csv_rows}
+    assert by_id["TYP/125C/a"]["tst_ps"] == "100"
+    assert by_id["SLOW/27C/a"]["tst_ps"] == "180"
+    assert by_id["SLOW/125C/b"]["tst_ps"] == ""
+    assert by_id["SLOW/125C/b"]["f_ghz"] == "5" and by_id["SLOW/125C/b"]["vpp"] == "0.39"
+    assert capsys.readouterr().out.strip() == md.strip()
+
+
+def test_main_standard_all_unreached_startup(scratch, capsys):
+    here, tmp_path, _ = scratch
+    spice = tmp_path / "design" / "netlist"
+    spice.mkdir(parents=True)
+    (spice / "prescaler.spice").write_text("* stub\n")
+    rep = _report(tmp_path / "all_unr.json", [
+        ("SLOW/125C/a", "SLOW", 125, 2.97, 3.3, "pass", 0.39, None),
+        ("TYP/125C/b", "TYP", 125, 2.97, 3.3, "pass", 0.39, None),
+    ])
+    mr.main(["rid-std-unr", "loaded=" + rep])
+    md = (here / "records" / "rid-std-unr.md").read_text()
+    assert "## loaded: 2 units returned, 2 converged and oscillating, 0 errored" in md
+    assert "- Vpp differential: 0.390 to 0.390 V; below 0.40 V (row 7): 2 of 2." in md
+    assert ("- startup proxy (0.2 V reached): none reached it; "
+            "**not reached in 2 unit(s)** (SLOW 125 C 2.97 V / Vctrl 3.3 V; TYP 125 C 2.97 V / Vctrl 3.3 V), startup ungraded there.") in md
+    with open(here / "records" / "rid-std-unr-corners.csv", newline="") as f:
+        csv_rows = list(csv.DictReader(f))
+    assert len(csv_rows) == 2
+    assert all(r["tst_ps"] == "" and r["f_ghz"] == "5" and r["vpp"] == "0.39" for r in csv_rows)
+    assert capsys.readouterr().out.strip() == md.strip()
+    single = _report(tmp_path / "one_unr.json", [("SLOW/125C/a", "SLOW", 125, 2.97, 3.3, "pass", 0.39, None)])
+    mr.main(["rid-std-one-unr", "loaded=" + single])
+    md_one = (here / "records" / "rid-std-one-unr.md").read_text()
+    assert ("- startup proxy (0.2 V reached): none reached it; "
+            "**not reached in 1 unit(s)** (SLOW 125 C 2.97 V / Vctrl 3.3 V), startup ungraded there.") in md_one
+    with open(here / "records" / "rid-std-one-unr-corners.csv", newline="") as f:
+        one_rows = list(csv.DictReader(f))
+    assert len(one_rows) == 1 and one_rows[0]["tst_ps"] == ""
+
+
+def test_startup_summary_retains_existing_wording():
+    std_all = [
+        {"corner_id": "a", "process": "TYP", "T": 27, "vddv": 3.3, "vctrl": 1.65, "status": "pass", "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 140.0, "diag": ""},
+        {"corner_id": "b", "process": "SLOW", "T": 27, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 154.0, "diag": ""},
+    ]
+    std_lines = mr.render_standard_section("loaded", std_all)
+    assert "- startup proxy (0.2 V reached): 140 to 154 ps." in std_lines
+
+    dsubw_27 = [
+        {"corner_id": "a", "process": "TYP", "T": 27, "vddv": 3.3, "vctrl": 1.65, "status": "pass", "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 150.0, "diag": ""},
+        {"corner_id": "b", "process": "SLOW", "T": 27, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 154.0, "diag": ""},
+    ]
+    assert "- startup proxy (0.2 V reached) 150 to 154 ps." in mr.render_dsubw_section("loaded", 27, dsubw_27)
+
+    dsubw_125_mixed = [
+        {"corner_id": "a", "process": "TYP", "T": 125, "vddv": 3.3, "vctrl": 1.65, "status": "pass", "f_ghz": 4.1, "vpp": 0.5, "tst_ps": 166.0, "diag": ""},
+        {"corner_id": "b", "process": "FAST", "T": 125, "vddv": 2.97, "vctrl": 1.65, "status": "pass", "f_ghz": 4.0, "vpp": 0.5, "tst_ps": 672.0, "diag": ""},
+        {"corner_id": "c", "process": "SLOW", "T": 125, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 3.7, "vpp": 0.39, "tst_ps": None, "diag": ""},
+        {"corner_id": "d", "process": "TYP", "T": 125, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 3.7, "vpp": 0.39, "tst_ps": None, "diag": ""},
+    ]
+    assert ("- startup proxy (0.2 V reached) 166 to 672 ps [%s]; "
+            "**not reached in 2 unit(s)** (SLOW 2.97 V / Vctrl 3.3 V; TYP 2.97 V / Vctrl 3.3 V), startup ungraded there."
+            % mr.APPROX_BASE) in mr.render_dsubw_section("loaded", 125, dsubw_125_mixed)
+
+    ramp_125_mixed = [
+        {"corner_id": "a", "process": "TYP", "T": 125, "vddv": 3.3, "vctrl": 1.65, "status": "pass", "f_ghz": 4.1, "vpp": 0.5, "tst_ps": 1175.0, "diag": ""},
+        {"corner_id": "b", "process": "FAST", "T": 125, "vddv": 2.97, "vctrl": 1.65, "status": "pass", "f_ghz": 4.0, "vpp": 0.5, "tst_ps": 2717.0, "diag": ""},
+        {"corner_id": "c", "process": "SLOW", "T": 125, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 3.7, "vpp": 0.39, "tst_ps": None, "diag": ""},
+    ]
+    old = mr.APPROX
+    try:
+        mr.APPROX = mr.APPROX_RAMP
+        ramp_lines = mr.render_dsubw_section("loaded", 125, ramp_125_mixed, ramp=True)
+    finally:
+        mr.APPROX = old
+    assert ("- startup proxy (0.2 V reached) 1175 to 2717 ps [includes the %s ramp] [%s]; "
+            "**not reached in 1 unit(s)** (SLOW 2.97 V / Vctrl 3.3 V), startup ungraded there."
+            % (mr.RAMP, mr.APPROX_RAMP)) in ramp_lines
