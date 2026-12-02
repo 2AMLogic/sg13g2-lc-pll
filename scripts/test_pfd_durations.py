@@ -10,6 +10,7 @@ import argparse
 import copy
 import json
 import math
+import random
 import re
 import sys
 from pathlib import Path
@@ -152,6 +153,71 @@ def test_crossing_edge_finder_convention():
     assert edges == ["rise", "fall"]
     assert times[0] == pytest.approx(1.5e-9) and times[1] == pytest.approx(3.5e-9)
     assert pb.crossings_from_samples([0.0, 1e-9], [1.65, 3.3], 1.65)[1] == []          # starts on the level: no crossing
+
+
+# ---------------------------------------------------------------------------------------------- the nominal reader's window integral (issue #573)
+def full_scan_charge(t, i, wa, wb):
+    """(charge, pairs kept) of `nominal`'s per-window integral before #573, kept as the oracle: every pair of
+    the trace is examined and the ones with both samples in [wa, wb) are summed in time order."""
+    q, kept = 0.0, 0
+    for j in range(1, len(t)):
+        if t[j - 1] >= wa and t[j] < wb:
+            q += 0.5 * (i[j - 1] + i[j]) * (t[j] - t[j - 1])
+            kept += 1
+    return q, kept
+
+
+class Counted(list):
+    """A list that counts the items read from it."""
+    def __init__(self, items):
+        super().__init__(items)
+        self.reads = 0
+
+    def __getitem__(self, idx):
+        self.reads += 1
+        return list.__getitem__(self, idx)
+
+
+def test_window_charge_keeps_the_full_scan_s_window_rule():
+    """`window_charge` integrates the pairs the full scan did under the window rule [wa, wb): a sample
+    exactly at wa starts an eligible pair, one exactly at wb ends none, a pair straddling either edge is
+    out, a window with fewer than two samples integrates to 0, and a repeated time point is a zero-width
+    pair like any other."""
+    t = [0.0, 1.0, 2.0, 3.0, 4.0]
+    i = [0.0, 1.0, 2.0, 3.0, 4.0]                                   # pair j is worth j - 0.5
+    for wa, wb, want, kept in ((1.0, 3.0, 1.5, 1),                  # (1, 2) alone: (2, 3) ends on wb
+                               (0.0, 5.0, 8.0, 4),                  # every pair
+                               (0.5, 2.5, 1.5, 1),                  # (0, 1) straddles wa
+                               (1.5, 3.5, 2.5, 1),                  # both edges straddled
+                               (2.0, 3.0, 0.0, 0),                  # one sample inside: no pair
+                               (2.0, 2.0, 0.0, 0), (4.0, 9.0, 0.0, 0), (-5.0, 0.0, 0.0, 0)):   # empty, past the end, before the start
+        assert full_scan_charge(t, i, wa, wb) == (want, kept), (wa, wb)
+        assert pb.window_charge(t, i, wa, wb) == want, (wa, wb)
+    t = [0.0, 1.0, 1.0, 2.0, 3.0, 3.0, 3.0, 4.0]                    # repeated time points, as ngspice writes them
+    i = [0.0, 1.0, 4.0, 2.0, 3.0, 5.0, 6.0, 4.0]
+    for wa in (-1.0, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5):
+        for wb in (wa, wa + 0.25, wa + 0.5, wa + 1.0, wa + 1.5, wa + 2.0, wa + 3.0, 8.0):
+            assert pb.window_charge(t, i, wa, wb) == full_scan_charge(t, i, wa, wb)[0], (wa, wb)
+
+
+def test_window_charge_is_the_full_scan_over_the_whole_schedule():
+    """The 337 charge windows over a synthetic trace of the nominal sweep's span (jittered steps, every
+    window's start on a sample, some twice, pairs straddling its start and its end): the bounded loop
+    returns the full scan's charge bit for bit, and reads the current twice per kept pair and nowhere
+    else, where the full scan walked the whole trace once per window (#573)."""
+    step_ps, rng = 1000.0, random.Random(573)
+    pts = [j * step_ps + rng.uniform(-0.4 * step_ps, 0.4 * step_ps) for j in range(int(gen.tstop_ps(SCHED) / step_ps) + 1)]
+    for k in range(gen.WARMUP, len(SCHED)):
+        pts += [W0[k], W0[k], W0[k] - 7.0, W1[k] - 13.0]           # on the start, again, straddling the start, straddling the end
+    t = sorted(p * 1e-12 for p in pts)
+    i = [2e-4 + 1e-4 * math.sin(1e7 * tt) + 5e-5 * math.cos(3e7 * tt) for tt in t]
+    for k, phi, _, _ in SCHED[gen.WARMUP:]:
+        wa, wb = W0[k] * 1e-12, W1[k] * 1e-12
+        want, kept = full_scan_charge(t, i, wa, wb)
+        cur = Counted(i)
+        got = pb.window_charge(t, cur, wa, wb)
+        assert got == want != 0.0 and kept > 0, phi
+        assert cur.reads == 2 * kept, phi
 
 
 # ---------------------------------------------------------------------------------------------- charge balance
@@ -381,11 +447,19 @@ def test_record_provenance_fails_closed_on_a_missing_or_stale_netlist_hash(tmp_p
         provenance(lambda r: None)
 
 
-def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
-    """`nominal` (the local script's readings) reads ngspice's default wrdata layout, one (t, y) pair per
-    saved vector without `set wr_singlescale`: (t, i(VO), t, v(up), t, v(dn)) — and still the single-time
-    layout `set wr_singlescale` writes, (t, i(VO), v(up), v(dn)). Read as four columns, the default file's
-    time axis became v(up): never above VDD/2, so every nominal sweep failed CROSSINGS_MISSING."""
+WRDATA_LAYOUTS = {"pairs": lambda j, t, cur, up, dn: (t[j], cur[j], t[j], up[j], t[j], dn[j]),    # ngspice's default: one (t, y) pair per vector
+                  "singlescale": lambda j, t, cur, up, dn: (t[j], cur[j], up[j], dn[j])}        # `set wr_singlescale`: one time column
+
+
+def write_wrdata(path, layout, t, cur, up, dn):
+    """A wrdata file of one of the two layouts, at full precision so the reader sees the samples it was built from."""
+    row = WRDATA_LAYOUTS[layout]
+    path.write_text("".join(" ".join("%.17g" % v for v in row(j, t, cur, up, dn)) + "\n" for j in range(len(t))))
+
+
+def bracket_waveform(step_ps=20.0):
+    """(k_lo, k_hi, t, up, dn): the UP and DN waveforms of the two bracketing cycles 940 / 950 ps, sampled every
+    step_ps from 2 ns before the first window to 2 ns after the second."""
     k_lo = WARMUP_K + [r[1] for r in SCHED[gen.WARMUP:]].index(940.0)
     k_hi = k_lo + 1
     assert SCHED[k_hi][1] == 950.0
@@ -395,21 +469,81 @@ def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
         edges["up"].append(pfd_pulses(t_ref, t_fb)[:2])
         edges["dn"].append(pfd_pulses(t_ref, t_fb)[2:])
     start, end = W0[k_lo] - 2000, W1[k_hi] + 2000
-    t, up = sample_waveform(edges["up"], step_ps=20.0, t_start_ps=start, t_end_ps=end)
-    _, dn = sample_waveform(edges["dn"], step_ps=20.0, t_start_ps=start, t_end_ps=end)
+    t, up = sample_waveform(edges["up"], step_ps=step_ps, t_start_ps=start, t_end_ps=end)
+    _, dn = sample_waveform(edges["dn"], step_ps=step_ps, t_start_ps=start, t_end_ps=end)
+    return k_lo, k_hi, t, up, dn
+
+
+def nominal_args(data, curve, out):
+    return argparse.Namespace(data=str(data), curve=str(curve), level_v=None, vctrl_v=2.0, vdd_v=3.3, out=str(out))
+
+
+def curve_text(phis):
+    """The script's curve.txt (phi_ps Q_fC Iavg_uA) for the swept phases in `phis`."""
+    return "".join("%d %.10g %.6g\n" % (phi, q * 1e15, q / T_REF * 1e6) for _, phi, _, _ in SCHED[gen.WARMUP:] if phi in phis for q in (model_q(phi),))
+
+
+def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
+    """`nominal` (the local script's readings) reads ngspice's default wrdata layout, one (t, y) pair per
+    saved vector without `set wr_singlescale`: (t, i(VO), t, v(up), t, v(dn)) — and still the single-time
+    layout `set wr_singlescale` writes, (t, i(VO), v(up), v(dn)). Read as four columns, the default file's
+    time axis became v(up): never above VDD/2, so every nominal sweep failed CROSSINGS_MISSING."""
+    _, _, t, up, dn = bracket_waveform()
     curve = tmp_path / "curve.txt"
-    curve.write_text("".join("%d %.10g %.6g\n" % (phi, q * 1e15, q / T_REF * 1e6) for _, phi, _, _ in SCHED[gen.WARMUP:] for q in (model_q(phi),)))
+    curve.write_text(curve_text([r[1] for r in SCHED[gen.WARMUP:]]))
     want = pb.charge_balance(synthetic_rows())["dur"]
-    for name, row in (("pairs", lambda j: (t[j], 2e-4, t[j], up[j], t[j], dn[j])), ("singlescale", lambda j: (t[j], 2e-4, up[j], dn[j]))):
-        data = tmp_path / ("pfd-%s.data" % name)
-        data.write_text("".join(" ".join("%.9e" % v for v in row(j)) + "\n" for j in range(len(t))))
-        out = tmp_path / ("balance-%s.json" % name)
-        ns = argparse.Namespace(data=str(data), curve=str(curve), level_v=None, vctrl_v=2.0, vdd_v=3.3, out=str(out))
-        assert pb.cmd_nominal(ns) == 0, name
+    for layout in WRDATA_LAYOUTS:
+        data, out = tmp_path / ("pfd-%s.data" % layout), tmp_path / ("balance-%s.json" % layout)
+        write_wrdata(data, layout, t, [2e-4] * len(t), up, dn)
+        assert pb.cmd_nominal(nominal_args(data, curve, out)) == 0, layout
         doc = json.loads(out.read_text())
-        assert doc["grader"] == [] and doc["balance"]["tau0_ps"] == pytest.approx(945.0, abs=0.01), name
+        assert doc["grader"] == [] and doc["balance"]["tau0_ps"] == pytest.approx(945.0, abs=0.01), layout
         for key in pn.DURATIONS:
-            assert doc["balance"]["dur"][key] == pytest.approx(want[key], abs=2e-12), (name, key)   # the UP and DN columns, not the time axis
+            assert doc["balance"]["dur"][key] == pytest.approx(want[key], abs=2e-12), (layout, key)   # the UP and DN columns, not the time axis
+
+
+def test_nominal_trapezoid_is_the_full_scan_and_backs_a_phase_the_curve_lacks(tmp_path):
+    """The trapezoid `nominal` keeps beside each bracket charge is the full scan's on the same trace (#573),
+    from both wrdata layouts and from a 20 ps grid that lands on every window edge and a 30 ps one that
+    straddles the first two; the curve's charge is used for a phase the curve has and the trapezoid for
+    one it has not."""
+    all_phis = [r[1] for r in SCHED[gen.WARMUP:]]
+    curves = {"full": curve_text(all_phis), "no-brackets": curve_text([p for p in all_phis if p not in (940.0, 950.0)])}
+    for step_ps, on_sample in ((20.0, (True, True, True)), (30.0, (False, False, True))):
+        k_lo, k_hi, t, up, dn = bracket_waveform(step_ps)
+        assert tuple(x * 1e-12 in t for x in (W0[k_lo], W1[k_lo], W1[k_hi])) == on_sample, step_ps     # W1[k_lo] is W0[k_hi]
+        # the pump current: model Q(phi_k) spread over cycle k's window, so each window's trapezoid reads Q(phi_k)
+        # to the grid's edge error (0.3 % at most)
+        cur = [next((model_q(SCHED[k][1]) / ((W1[k] - W0[k]) * 1e-12) for k in (k_lo, k_hi) if W0[k] * 1e-12 <= tt < W1[k] * 1e-12), 0.0) for tt in t]
+        oracle = {tag: full_scan_charge(t, cur, W0[k] * 1e-12, W1[k] * 1e-12)[0] for tag, k in (("lo", k_lo), ("hi", k_hi))}
+        for layout in WRDATA_LAYOUTS:
+            data = tmp_path / ("pfd-%d-%s.data" % (step_ps, layout))
+            write_wrdata(data, layout, t, cur, up, dn)
+            for name, text in curves.items():
+                tag = (step_ps, layout, name)
+                curve, out = tmp_path / ("curve-%d-%s-%s.txt" % tag), tmp_path / ("balance-%d-%s-%s.json" % tag)
+                curve.write_text(text)
+                assert pb.cmd_nominal(nominal_args(data, curve, out)) == 0, tag
+                doc = json.loads(out.read_text())
+                assert doc["grader"] == [] and doc["balance"]["tau0_ps"] == pytest.approx(945.0, abs=0.05), tag
+                for side, phi in (("lo", 940.0), ("hi", 950.0)):
+                    assert doc["bracket"][side]["phi_ps"] == phi and doc["bracket"][side]["q_trapezoid_c"] == oracle[side], tag + (side,)
+                qs = [doc["bracket"][side]["q_c"] for side in ("lo", "hi")]
+                if name == "full":
+                    assert qs == [pytest.approx(model_q(phi), rel=1e-9) for phi in (940.0, 950.0)] and qs != list(oracle.values()), tag
+                else:
+                    assert qs == list(oracle.values()), tag
+
+
+def test_nominal_refuses_a_time_column_that_goes_backwards(tmp_path):
+    """The charge windows are located on the time column by bisection, which needs it in time order: a
+    wrdata file whose time goes backwards is refused by name (#573), never integrated as if it were sorted."""
+    data, curve, out = tmp_path / "pfd.data", tmp_path / "curve.txt", tmp_path / "balance.json"
+    data.write_text("0.0 0.0 0.0 0.0 0.0 0.0\n1e-9 1e-4 1e-9 1.0 1e-9 0.0\n0.5e-9 1e-4 0.5e-9 1.0 0.5e-9 0.0\n")
+    curve.write_text("")
+    with pytest.raises(SystemExit) as e:
+        pb.cmd_nominal(nominal_args(data, curve, out))
+    assert "time" in str(e.value) and not out.exists()
 
 
 # ---------------------------------------------------------------------------------------------- the generator and the deck
