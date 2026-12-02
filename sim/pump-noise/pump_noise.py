@@ -427,9 +427,13 @@ def noise_inputs(corner, inp, bench_source):
     """The `NOISE_INPUTS` document for one corner: only `pfd_cp_x_N2`, with the source the model
     echoes back. bench_source names the bench record. Raises InputError when the inputs do not
     fit the corner (V_ctrl mismatch); the caller handles a corner with no inputs at all."""
-    if abs(inp["vctrl_v"] - corner["vctrl_v"]) > 1e-9:
+    cv = corner["vctrl_v"]
+    if isinstance(cv, bool) or not isinstance(cv, (int, float)) or not math.isfinite(cv):
+        raise InputError("corner %s: the report has no V_ctrl reading (%r), so its inputs at %s V cannot be matched to its operating point"
+                         % (corner["corner_id"], cv, inp["vctrl_v"]))
+    if abs(inp["vctrl_v"] - cv) > 1e-9:
         raise InputError("corner %s ran at V_ctrl = %s V, its inputs at %s V: not the same operating point"
-                         % (corner["corner_id"], corner["vctrl_v"], inp["vctrl_v"]))
+                         % (corner["corner_id"], cv, inp["vctrl_v"]))
     ie, du = inp["i_eff"], inp["durations"]
     s_phi, l_in, dbc = convert(corner["spec"], ie["value_a"], {s: du[k] for s, k in zip(STATE_NAMES, DURATIONS)}, inp["t_ref_s"])
     approx = ("design I_cp stands in for I_eff as a stated approximation; input-referred error bounded by (I_cp/I_eff)^2 = %.4g"

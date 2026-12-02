@@ -612,6 +612,32 @@ def test_convert_corners_continues_in_process_after_refusal(tmp_path, monkeypatc
     assert f"exit {corner_rc}" in row
 
 
+def test_convert_corners_continues_after_a_report_corner_without_a_vctrl_reading(tmp_path, capsys):
+    """One corner of an otherwise passing stage-1 report has no V_ctrl reading: it is refused by name
+    (exit 2, no files), and the other 29 corners are still converted."""
+    run = tmp_path / "src" / STAGE1_RUN.name
+    run.mkdir(parents=True)
+    shutil.copy(STAGE1_RUN.with_suffix(".md"), run.with_suffix(".md"))
+    rep = json.loads(gzip.decompress((STAGE1_RUN / "report.json.gz").read_bytes()))
+    first = rep["corners"][0]
+    del first["supply_v"]["VCTRL"]
+    (run / "report.json.gz").write_bytes(gzip.compress(json.dumps(rep).encode()))
+    rc, out = _driver(tmp_path, STAGE1_INPUTS, run)
+    err = capsys.readouterr().err
+    cid = first["corner_id"]
+    assert rc == 1 and cid in err and "no V_ctrl reading" in err and "Traceback" not in err
+    doc = json.loads(STAGE1_INPUTS.read_text())
+    assert {p.name for p in (out / "stage1").iterdir()} == {
+        cc.safe_name(c["corner_id"]) + suffix
+        for c in doc["corners"][1:]
+        for suffix in ("-noise-inputs.json", "-details.json")
+    }
+    record = out.with_suffix(".md").read_text()
+    assert "29 of 30 corners converted" in record
+    row = next(line for line in record.splitlines() if line.startswith(f"| `{cid}`"))
+    assert "exit 2" in row
+
+
 @pytest.mark.skipif(not DEBUG_REPORTS, reason="no committed debug record under records/*-debug/")
 def test_convert_corners_converts_the_debug_corner_runs_jitter_and_compares(tmp_path, monkeypatch, capsys):
     """The whole route on the committed debug record: the gate, corner conversion, `run-jitter.sh` on the
