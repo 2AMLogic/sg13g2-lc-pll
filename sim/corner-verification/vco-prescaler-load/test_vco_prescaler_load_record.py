@@ -36,15 +36,27 @@ def test_import_leaves_sys_path_and_output_untouched(capsys):
 # ---- parse_args ----
 
 def test_dsubw_is_an_exact_flag():
-    dsubw, _, _, _, pos = mr.parse_args(["--dsubw", "id", "loaded=r.json"])
-    assert dsubw is True and pos == ["id", "loaded=r.json"]
-    dsubw, _, _, _, pos = mr.parse_args(["--dsub", "id"])
-    assert dsubw is False
+    dsubw, ramp, _, _, _, pos = mr.parse_args(["--dsubw", "id", "loaded=r.json"])
+    assert dsubw is True and ramp is False and pos == ["id", "loaded=r.json"]
+    dsubw, ramp, _, _, _, pos = mr.parse_args(["--dsub", "id"])
+    assert dsubw is False and ramp is False
     assert pos == ["--dsub", "id"]  # not an abbreviation: left as a positional
 
 
+def test_ramp_is_an_exact_flag_that_implies_dsubw():
+    dsubw, ramp, controls, requests, note, pos = mr.parse_args(["--ramp", "--control", "c.csv", "id", "loaded=r.json"])
+    assert dsubw is True and ramp is True
+    assert controls == ["c.csv"] and requests == [] and note is None
+    assert pos == ["id", "loaded=r.json"]
+    dsubw, ramp, _, _, _, pos = mr.parse_args(["--ram", "id", "--dsubw"])
+    assert ramp is False and dsubw is True
+    assert pos == ["--ram", "id"]  # --dsubw is consumed, --ram is not an abbreviation
+    dsubw, ramp, _, _, _, pos = mr.parse_args(["--dsubw", "--ramp", "id"])
+    assert dsubw is True and ramp is True and pos == ["id"]
+
+
 def test_value_flags_take_next_argument_verbatim():
-    _, controls, requests, note, pos = mr.parse_args(
+    _, _, controls, requests, note, pos = mr.parse_args(
         ["--control", "-c.csv", "--request", "-x=-r.json", "--note", "-n.md", "id", "loaded=r.json"])
     assert controls == ["-c.csv"]
     assert requests == ["-x=-r.json"]
@@ -53,7 +65,7 @@ def test_value_flags_take_next_argument_verbatim():
 
 
 def test_last_note_wins_and_repeats_accumulate():
-    _, controls, requests, note, _ = mr.parse_args(
+    _, _, controls, requests, note, _ = mr.parse_args(
         ["--note", "a.md", "--control", "c1", "--note", "b.md", "--control", "c2", "id"])
     assert note == "b.md"
     assert controls == ["c1", "c2"]
@@ -61,7 +73,15 @@ def test_last_note_wins_and_repeats_accumulate():
 
 
 def test_no_note_is_none():
-    assert mr.parse_args(["id"])[3] is None
+    assert mr.parse_args(["id"])[4] is None
+
+
+def test_ramp_duration_matches_the_deck_generator():
+    """make_record.py's --ramp label quotes a ramp duration; it is the deck's, in make_requests.py (1n -> 1 ns)."""
+    spec = importlib.util.spec_from_file_location("vco_make_requests", os.path.join(HERE, "make_requests.py"))
+    mk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mk)
+    assert mr.RAMP == "%g ns" % float(mk.RAMP.rstrip("n"))
 
 
 # ---- requested_by_label ----
@@ -191,3 +211,77 @@ def test_render_control_27c_calls_the_direction_extracted_not_measured(tmp_path)
     text = "\n".join(mr.render_control_27c(data, [str(ctrl)]))
     assert "the direction above is extracted from the simulation, not attributed" in text
     assert text.lower().count("measured") == 0
+
+
+# ---- --ramp (issue #173 supply ramp: a labelled, bounded deck-level initialisation) ----
+
+def test_ramp_header_labels_both_approximations_and_the_closed_309():
+    text = "\n".join(mr.render_header(True, True))
+    assert mr.APPROX_BASE in text and "Deck-level initialisation (%s supply ramp)" % mr.RAMP in text
+    assert "PWL" in text and "Operator ruling 2026-12-01" in text and "applied at t = 0 with the supply at 0" in text
+    assert "rising zero crossings 40 to 70" in text
+    assert "Vpp over 10-20 ns (9-19 ns after the ramp ends)" in text
+    assert "closed 2026-11-10" in text and "solver/model-card artefact" in text
+    step = "\n".join(mr.render_header(True))
+    assert "supply ramp" not in step and "closed 2026-11-10" in step
+
+
+def test_ramp_control_says_the_ramp_is_an_initialisation_not_a_measured_shift(tmp_path):
+    data = {"loaded": [{"corner_id": "a", "process": "TYP", "T": 27, "f_ghz": 5.0, "vpp": 0.5, "tst_ps": 1100.0}]}
+    ctrl = tmp_path / "control-corners.csv"
+    ctrl.write_text("case,corner_id,process,T,vddv,vctrl,status,f_ghz,vpp,tst_ps,diag\n"
+                    "loaded,a,TYP,27,3.3,0.9,pass,5.0,0.5,100.0,\n")
+    text = "\n".join(mr.render_control_27c(data, [str(ctrl)], ramp=True))
+    assert "ramp decks vs the step-start result" in text and "Ramp minus step-start" in text
+    assert "startup proxy +1000.00 to +1000.00 ps" in text
+    assert "The ramp is an initialisation only" in text
+    assert "above the step-start value's 4-significant-figure rounding at 0 of 1 pairs" in text
+    assert "Each shift is a paired difference in simulation results" in text
+    assert text.lower().count("measured") == 0
+    # a control unit that never reached 0.2 V on one side: the proxy is reported not comparable, never as a number
+    data["loaded"][0]["tst_ps"] = None
+    text = "\n".join(mr.render_control_27c(data, [str(ctrl)], ramp=True))
+    assert "not comparable (a side never reached 0.2 V)" in text
+    # without the flag the step-start text is unchanged
+    data["loaded"][0]["tst_ps"] = 100.0
+    assert "same substitution vs the unmodified 27 C result" in "\n".join(mr.render_control_27c(data, [str(ctrl)]))
+
+
+def test_ramp_leakage_bound_skips_the_t0_supply_current():
+    text = "\n".join(mr.render_leakage_bound({"loaded": [1e-3]}, ramp=True))
+    assert "16.2 nA total" in text and "not the operating current" in text
+    assert "Supply current printed" not in text
+    assert "Supply current printed" in "\n".join(mr.render_leakage_bound({"loaded": [1e-3]}))
+
+
+def test_dsubw_section_ramp_label_and_no_reached_unit():
+    units = [{"corner_id": "a", "process": "TYP", "T": 125, "vddv": 2.97, "vctrl": 3.3, "status": "pass", "f_ghz": 3.7, "vpp": 0.39, "tst_ps": None, "diag": ""}]
+    old = mr.APPROX
+    try:
+        mr.APPROX = mr.APPROX_RAMP
+        text = "\n".join(mr.render_dsubw_section("loaded", 125, units, ramp=True))
+    finally:
+        mr.APPROX = old
+    assert mr.APPROX_RAMP in text and "includes the %s ramp" % mr.RAMP in text
+    assert "startup proxy (0.2 V reached) none reached it" in text
+    assert "not reached in 1 unit(s)" in text
+    assert "below 0.40 V (row 7): 1 of 1" in text
+
+
+def test_main_ramp_writes_the_ramp_label_into_the_csv(scratch, capsys):
+    here, tmp_path, rep = scratch
+    spice = tmp_path / "design" / "netlist"
+    spice.mkdir(parents=True)
+    (spice / "prescaler.spice").write_text("* stub\n")
+    hot = _report(tmp_path / "hot.json", [("TYP/125C/a", "TYP", 125, 3.3, 1.65, "pass")])
+    req = _request(tmp_path / "r.json", [3.3], [1.65], temps=(125,), procs=("TYP",))
+    mr.main(["--ramp", "--request", "loaded=" + req, "rid-ramp", "loaded=" + rep, "loaded=" + hot])
+    csv_text = (here / "records" / "rid-ramp-corners.csv").read_text()
+    assert mr.APPROX_RAMP in csv_text and "control: same dsubw substitution + supply ramp at 27 C" in csv_text
+    md = (here / "records" / "rid-ramp.md").read_text()
+    assert "includes the %s supply ramp" % mr.RAMP in md and "the #173 supply ramp" in md
+    assert "Job IDs come from `environment.remote.job_id`" in md and "`job-1`" in md
+    assert "--batch-set" not in md
+    # the synthetic grid is complete (the request's one 125 C unit came back, Vpp 0.5 V, 0.2 V reached): closure is printed under the ramp label
+    assert "G2 is recorded as closed for 125 C by this stage, under the %s label only" % mr.APPROX_RAMP in md
+    assert mr.APPROX == mr.APPROX_BASE   # the module label is restored after a --ramp run
