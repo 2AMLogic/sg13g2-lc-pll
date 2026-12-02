@@ -2,6 +2,15 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide triage agent.
 
+### 2026-12-02
+
+- **PR #561**: refactor: share PSP103 osdi_preload constant in sim/corner_set.py
+- **Issue #559** (closed): Share one psp103 osdi_preload constant across six request generators instead of guarding the copies
+- **PR #558**: fix: guard corner_error against a diagnostic with no message
+- **Issue #557** (closed): record_util.corner_error raises IndexError on a diagnostic with a code but an empty message
+- **PR #556**: refactor: share the DR-007 section 3 request grid and record template between sim/pfd and sim/pump-noise
+- **Issue #555** (closed): Share MOS-variant C-grid request and record-markdown helpers between sim/pfd and sim/pump-noise
+
 ### 2026-12-01
 
 - **PR #551**: fix(scripts): run-lock-detector resume refuses a complete grid
