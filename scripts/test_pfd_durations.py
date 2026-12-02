@@ -489,6 +489,7 @@ def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
     layout `set wr_singlescale` writes, (t, i(VO), v(up), v(dn)). Read as four columns, the default file's
     time axis became v(up): never above VDD/2, so every nominal sweep failed CROSSINGS_MISSING."""
     _, _, t, up, dn = bracket_waveform()
+    t[1] = t[0]  # Equal timestamps before either pulse are valid in both wrdata layouts.
     curve = tmp_path / "curve.txt"
     curve.write_text(curve_text([r[1] for r in SCHED[gen.WARMUP:]]))
     want = pb.charge_balance(synthetic_rows())["dur"]
@@ -544,6 +545,20 @@ def test_nominal_refuses_a_time_column_that_goes_backwards(tmp_path):
     with pytest.raises(SystemExit) as e:
         pb.cmd_nominal(nominal_args(data, curve, out))
     assert "time" in str(e.value) and not out.exists()
+
+
+@pytest.mark.parametrize("layout", WRDATA_LAYOUTS)
+def test_nominal_refuses_a_nan_timestamp_before_writing_the_report(tmp_path, layout):
+    k_lo, _, t, up, dn = bracket_waveform()
+    first_inside = next(j for j, ts in enumerate(t) if ts > W0[k_lo] * 1e-12)
+    t[first_inside] = math.nan
+    data, curve, out = tmp_path / "pfd.data", tmp_path / "curve.txt", tmp_path / "balance.json"
+    write_wrdata(data, layout, t, [2e-4] * len(t), up, dn)
+    curve.write_text(curve_text([r[1] for r in SCHED[gen.WARMUP:]]))
+
+    with pytest.raises(SystemExit, match="time column"):
+        pb.cmd_nominal(nominal_args(data, curve, out))
+    assert not out.exists()
 
 
 # ---------------------------------------------------------------------------------------------- the generator and the deck

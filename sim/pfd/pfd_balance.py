@@ -499,7 +499,7 @@ def cmd_nominal(a):
     if len(t) < 2:
         raise SystemExit("%s: no waveform columns (expected (t, i(VO), t, v(up), t, v(dn)) or (t, i(VO), v(up), v(dn)))" % a.data)
     for t0, t1 in zip(t, t[1:]):
-        if t1 < t0:
+        if not (t0 <= t1):  # NaN is unordered, while equal timestamps are valid.
             raise SystemExit("%s: the time column is not in time order (%.17g s after %.17g s); the charge windows are located on it by bisection" % (a.data, t1, t0))
     level = a.level_v if a.level_v is not None else a.vdd_v / 2.0
     xu = crossings_from_samples(t, up, level)
