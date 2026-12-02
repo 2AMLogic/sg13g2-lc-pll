@@ -21,8 +21,10 @@ sys.path.insert(0, str(ROOT / "sim"))
 sys.path.insert(0, str(ROOT / "sim" / "pump-noise"))
 sys.path.insert(0, str(ROOT / "sim" / "pfd"))
 import gen_pfd_corner_request as gen  # noqa: E402
+import gen_requests as gr  # noqa: E402  (the pump-noise request generator: the other bench on the same corner grid)
 import pfd_balance as pb  # noqa: E402
 import pump_noise as pn  # noqa: E402
+import corner_set as cs  # noqa: E402  (the corner grid both benches sweep)
 import record_util as ru  # noqa: E402  (the klt report reader and record plumbing both benches share)
 
 T_REF = pb.T_REF_S
@@ -163,7 +165,7 @@ def test_charge_balance_is_dr007_illustration():
     assert bal["i_eff_a"] * 1e6 == pytest.approx(183.0, abs=0.05)
     assert bal["tau0_ps"] == pytest.approx(945.0, abs=0.01)
     f = bal["frac"]
-    for key in pb.DURATIONS:
+    for key in pn.DURATIONS:
         assert bal["dur"][key] == pytest.approx(bal["lo"]["dur"][key] + f * (bal["hi"]["dur"][key] - bal["lo"]["dur"][key]))
     assert sum(bal["dur"].values()) == pytest.approx(T_REF, rel=1e-9)
     assert 0.0 < f < 1.0
@@ -277,10 +279,10 @@ def test_report_to_inputs_file_chain(tmp_path):
     loaded = pn.load_inputs(path)
     assert set(loaded) == {c["corner_id"] for c in pn_rep["corners"]}
     for cid, inp in loaded.items():
-        assert abs(sum(inp["durations"][k] for k in pb.DURATIONS) - inp["t_ref_s"]) < 1e-3 * inp["t_ref_s"]
+        assert abs(sum(inp["durations"][k] for k in pn.DURATIONS) - inp["t_ref_s"]) < 1e-3 * inp["t_ref_s"]
         assert inp["i_eff"]["mode"] == "bench_extracted" and inp["i_eff"]["value_a"] * 1e6 == pytest.approx(183.0, abs=0.05)
         spec = {s: [1e-11] * pn.n_points() for s in pn.STATE_NAMES}
-        by_state = {s: inp["durations"][k] for s, k in zip(pn.STATE_NAMES, pb.DURATIONS)}   # noise_inputs' own mapping
+        by_state = {s: inp["durations"][k] for s, k in zip(pn.STATE_NAMES, pn.DURATIONS)}   # noise_inputs' own mapping
         s_phi, l_in, dbc = pn.convert(spec, inp["i_eff"]["value_a"], by_state, inp["t_ref_s"])
         assert all(math.isfinite(v) and v > 0 for v in s_phi)
     # a pump-noise corner with no passing PFD corner is missing, never 0
@@ -402,11 +404,11 @@ def test_nominal_reads_the_wrdata_pairs_per_vector(tmp_path):
         data = tmp_path / ("pfd-%s.data" % name)
         data.write_text("".join(" ".join("%.9e" % v for v in row(j)) + "\n" for j in range(len(t))))
         out = tmp_path / ("balance-%s.json" % name)
-        ns = argparse.Namespace(data=str(data), curve=str(curve), sched=None, level_v=None, vctrl_v=2.0, vdd_v=3.3, out=str(out))
+        ns = argparse.Namespace(data=str(data), curve=str(curve), level_v=None, vctrl_v=2.0, vdd_v=3.3, out=str(out))
         assert pb.cmd_nominal(ns) == 0, name
         doc = json.loads(out.read_text())
         assert doc["grader"] == [] and doc["balance"]["tau0_ps"] == pytest.approx(945.0, abs=0.01), name
-        for key in pb.DURATIONS:
+        for key in pn.DURATIONS:
             assert doc["balance"]["dur"][key] == pytest.approx(want[key], abs=2e-12), (name, key)   # the UP and DN columns, not the time axis
 
 
@@ -452,17 +454,53 @@ def test_requests_are_what_the_generator_writes():
     docs = gen.documents()
     for path, text in docs.items():
         assert path.read_text() == text, "%s is stale: regenerate" % path
-    for name, stage in gen.STAGES.items():
+    for name, stage in cs.STAGES.items():
         req = json.loads(docs[ROOT / "sim" / "pfd" / name])
-        cs = req["corners"]
-        assert gen.unit_count(cs) == {"request-debug.json": 1, "request-stage1.json": 30, "request-stage2.json": 36}[name]
+        corners = req["corners"]
+        assert cs.unit_count(corners) == {"request-debug.json": 1, "request-stage1.json": 30, "request-stage2.json": 36}[name]
         assert req["analysis"] == {"kind": "tran", "args": "25p 6860000p 0 25p"} and req["backend"] == "batch"
-        assert cs["supply_waveforms"] == ["VREF", "VFB"] and "VHI" not in cs["supply_v"]
+        assert corners["supply_waveforms"] == ["VREF", "VFB"] and "VHI" not in corners["supply_v"]
         assert req["batch"]["capacity_wait_s"] == 600 and req["options"]["timeout_s"] >= 3 * 150
         assert req["batch"]["job_timeout_s"] <= 3600
+        # the .lib section names (mos_<corner>), never the short corner names the first pump-noise submission
+        # named: klt passes a bare process name through opaquely, and every corner fails at the `.lib` card
+        sections = ru.process_sections(req)
+        assert sections == {"request-debug.json": ["mos_tt"], "request-stage1.json": ["mos_tt", "mos_ss", "mos_ff", "mos_sf", "mos_fs"],
+                            "request-stage2.json": ["mos_ss", "mos_tt", "mos_ff"]}[name]
         if stage != "debug":
-            assert [v["name"] for v in cs["variants"]] == ["vctrl_1p65", "vctrl_2p00"]
-            assert [v["sources"]["VO"] for v in cs["variants"]] == [1.65, 2.0]
-            assert cs["temperature_c"] == [-40, 27, 125]
+            assert [v["name"] for v in corners["variants"]] == ["vctrl_1p65", "vctrl_2p00"]
+            assert [v["sources"]["VO"] for v in corners["variants"]] == [1.65, 2.0]
+            assert corners["temperature_c"] == [-40, 27, 125]
         if stage == 2:
-            assert [p["name"] for p in cs["process"]] == ["SLOW", "TYP", "FAST"] and cs["supply_v"]["VDD"] == [2.97, 3.63]
+            assert [p["name"] for p in corners["process"]] == ["SLOW", "TYP", "FAST"] and corners["supply_v"]["VDD"] == [2.97, 3.63]
+
+
+def test_both_benches_sweep_one_mos_vctrl_grid():
+    """`inputs` pairs every PFD corner with its pump-noise corner on (process, temperature, VDD, V_ctrl)
+    because the two benches sweep the identical grid, sim/corner_set.py's: the same process axis,
+    temperatures, VDD rail and V_ctrl variants, the benches naming only their own rails (the PFD deck's
+    REF and FB follow VDD, the pump-noise deck has a VHI source) and the source that holds the pump at
+    V_ctrl (VO, VCTRL). The corner count comes from the axes, never typed."""
+    for stage in (1, 2, "debug"):
+        pfd, pn_ = gen.request(stage)["corners"], gr.request(stage)["corners"]
+        assert pfd == cs.mos_vctrl_corners(stage, rails=("VDD", "VREF", "VFB"), vctrl_source="VO", supply_waveforms=("VREF", "VFB"))
+        assert pn_ == cs.mos_vctrl_corners(stage, rails=("VDD", "VHI"), vctrl_source="VCTRL")
+        assert pfd["process"] == pn_["process"] and pfd["temperature_c"] == pn_["temperature_c"]
+        assert pfd["supply_v"]["VDD"] == pn_["supply_v"]["VDD"]
+        assert [v["name"] for v in pfd["variants"]] == [v["name"] for v in pn_["variants"]]
+        assert [list(v["sources"].values()) for v in pfd["variants"]] == [list(v["sources"].values()) for v in pn_["variants"]]
+        assert {list(v["sources"])[0] for v in pfd["variants"]} == {"VO"} and {list(v["sources"])[0] for v in pn_["variants"]} == {"VCTRL"}
+        assert list(pfd["supply_v"]) == ["VDD", "VREF", "VFB"] and list(pn_["supply_v"]) == ["VDD", "VHI"]
+        assert pfd["supply_waveforms"] == ["VREF", "VFB"] and "supply_waveforms" not in pn_
+    for stage, n in ((1, 30), (2, 36), ("debug", 1)):
+        assert cs.unit_count(cs.mos_vctrl_corners(stage, rails=("VDD",), vctrl_source="VO")) == n
+    assert cs.unit_count({"process": ["mos_tt"], "supply_v": {"VDD": [3.3]}, "temperature_c": [27]}) == 1   # no variants axis: counted once
+    assert cs.VCTRL_LIST_V == (1.65, 2.0) and cs.VARIANT == {1.65: "vctrl_1p65", 2.0: "vctrl_2p00"}
+    assert cs.STAGES == {"request-stage1.json": 1, "request-stage2.json": 2, "request-debug.json": "debug"}
+
+
+def test_nominal_takes_no_sched_flag():
+    """`nominal --sched` was registered as unused (the schedule is the generator's) and no caller passed
+    it; argparse refuses it now."""
+    with pytest.raises(SystemExit):
+        pb.main(["nominal", "--data", "d", "--curve", "c", "--sched", "s", "--vctrl-v", "2.0", "--out", "o"])
