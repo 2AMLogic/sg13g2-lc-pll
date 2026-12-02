@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Deck / request generator and analyzer for the lock-detector 50 MHz re-grade (sim/lock-detector).
 
-Used by scripts/run-lock-detector.sh; run with `python3 -I`. Three subcommands:
+Used by scripts/run-lock-detector.sh. Run with `python3 -I`.
 
-  body    write the circuit body + the measurement list (one source of truth for the local
-          nominal run and the klt sim C-grid request)
+  body    write the circuit body, optionally write nominal measurement cards, and print the stop time in ps
   request write a `klt sim` request for the C-grid (stage 1 or stage 2) around that body
-  analyze turn {measurement name: value} into the record tables and the verdict
+  analyze write nominal measurement tables and a JSON summary
+  summary write a Markdown summary of the corners in a grid report
 
 The bench never modifies the pinned lock_detector: it holds the integrator node VWIN with an ideal
 source (named through the flattened hierarchical node xld.vwin) so that the slow (microsecond) RC
@@ -14,6 +14,7 @@ state does not have to settle, and integrates the current the cell sources into 
 reference cycle per (VWIN, phase-error) point. The equilibrium VWIN of the real closed loop is the
 VWIN at which that net current is zero.
 """
+
 import argparse, json, sys
 from pathlib import Path
 
@@ -82,7 +83,7 @@ def tstop():
     return r2 + 40000
 
 
-def body(path_meas):
+def body(out_path):
     segs = schedule()
     r0, r1, r2 = ramp_times()
     L = []
@@ -122,14 +123,15 @@ def body(path_meas):
     L.append("XPFD ref fb up dn vdd 0 pfd")
     L.append("XLD up dn lock vdd 0 lock_detector")
     L.append(".options reltol=1e-3 abstol=1e-10 vntol=1e-5 chgtol=1e-14")
-    open(path_meas, "w").write("\n".join(L) + "\n")
+    with open(out_path, "w") as deck:
+        deck.write("\n".join(L) + "\n")
 
 
 def cmd_body(a):
     body(a.out)
-    ms = meas_list()
-    open(a.meas, "w").write("\n".join(m[1] for m in ms) + "\n")
-    json.dump([{"name": n, "spice": c, "unit": u} for n, c, u in ms], open(a.meas_json, "w"))
+    if a.meas is not None:
+        with open(a.meas, "w") as measurements:
+            measurements.write("\n".join(card for _, card, _ in meas_list()) + "\n")
     print(tstop())
 
 
@@ -165,7 +167,8 @@ def cmd_request(a):
         req["corners"]["params"] = {"vsup": list(corner_set.V_STAGE2)}
     else:
         req["corners"]["params"] = {"vsup": [corner_set.V_STAGE1]}
-    json.dump(req, open(a.out, "w"), indent=1)
+    with open(a.out, "w") as request:
+        json.dump(req, request, indent=1)
 
 
 def interp_root(xs, ys, y0):
@@ -240,7 +243,8 @@ def fmt(x, f="%.3f", none="n/a"):
 
 
 def cmd_analyze(a):
-    m = json.load(open(a.values))
+    with open(a.values) as values:
+        m = json.load(values)
     r = analyze_one(m)
     out = []
     P = out.append
@@ -265,13 +269,16 @@ def cmd_analyze(a):
     for key, nm in (("phi_up", "VWIN-rising trip (LOCK falls); the phase error below which the loop's VWIN settles above it"),
                     ("phi_dn", "VWIN-falling trip (LOCK rises); the phase error above which VWIN settles below it")):
         P(f"- |phi| where net current at the {nm} is zero: +side {fmt(r[key][1], '%.0f')} ps, -side {fmt(r[key][-1], '%.0f')} ps")
-    json.dump({"vt_up": r["vt_up"], "vt_dn": r["vt_dn"], "phi_up": r["phi_up"], "phi_dn": r["phi_dn"],
-               "twin_r": r["twin_r"], "twin_f": r["twin_f"]}, open(a.summary, "w"))
-    open(a.out, "w").write("\n".join(out) + "\n")
+    with open(a.summary, "w") as summary:
+        fields = ("vt_up", "vt_dn", "phi_up", "phi_dn", "twin_r", "twin_f")
+        json.dump({key: r[key] for key in fields}, summary)
+    with open(a.out, "w") as tables:
+        tables.write("\n".join(out) + "\n")
 
 
 def cmd_summary(a):
-    rep = json.load(open(a.report))
+    with open(a.report) as report:
+        rep = json.load(report)
     rows = []
     for c in rep["corners"]:
         m = {x["name"]: x["value"] for x in c["measurements"] if x.get("value") is not None}
@@ -297,13 +304,17 @@ def cmd_summary(a):
                 lines.append(f"- phi at the {nm}, {sn}: {lo[0]*1e-3:.2f} ns ({lo[0]/T_PS*100:.1f} % T_ref, {lo[1].split('/')[0]} {lo[2]} C) to {hi[0]*1e-3:.2f} ns ({hi[0]/T_PS*100:.1f} % T_ref, {hi[1].split('/')[0]} {hi[2]} C) over {len(v)} corners; no crossing inside |phi| <= 10 ns in {miss} corners")
             else:
                 lines.append(f"- phi at the {nm}, {sn}: no crossing inside |phi| <= 10 ns in any of {miss} corners")
-    open(a.out, "w").write("\n".join(lines) + "\n\n" + "\n".join(out) + "\n")
+    with open(a.out, "w") as summary:
+        summary.write("\n".join(lines) + "\n\n" + "\n".join(out) + "\n")
 
 
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest="cmd", required=True)
-    b = sp.add_parser("body"); b.add_argument("out"); b.add_argument("meas"); b.add_argument("meas_json"); b.set_defaults(f=cmd_body)
+    b = sp.add_parser("body")
+    b.add_argument("out")
+    b.add_argument("--meas", help="write nominal measurement cards to this file")
+    b.set_defaults(f=cmd_body)
     q = sp.add_parser("request"); q.add_argument("--stage", type=int, choices=(1, 2), required=True)
     q.add_argument("--body", required=True); q.add_argument("out"); q.set_defaults(f=cmd_request)
     n = sp.add_parser("analyze"); n.add_argument("values"); n.add_argument("out"); n.add_argument("summary")

@@ -96,7 +96,6 @@ fi
 source "${ROOT}/scripts/lib-pdk.sh"
 "${ROOT}/scripts/fetch-pll.sh" >/dev/null || die "fetch/verify of the pinned sg13g2-pll files failed"
 rec_dir lock-detector
-TSTOP_PS="$("${TOOL[@]}" body "${WORK}/body.spice" "${WORK}/meas.txt" "${WORK}/meas.json")"
 
 record_stamp
 PLL_PIN="$(jq -r '.imports[] | select(.from=="2AMLogic/sg13g2-pll") | .commit' "${ROOT}/reuse.lock.json")"
@@ -147,6 +146,7 @@ fi
 
 if [ "${MODE}" = nominal ]; then
   REC="${REC_DIR}/${ID}-nominal.md"; assert_new_record "${REC}"
+  TSTOP_PS="$("${TOOL[@]}" body "${WORK}/body.spice" --meas "${WORK}/meas.txt")"
   {
     echo ".lib ${MODELS}/cornerMOShv.lib mos_tt"
     echo ".lib ${MODELS}/cornerCAP.lib cap_typ"
@@ -229,7 +229,7 @@ fi
 # ---- C-grid through klt sim (batch). Never falls back to local.
 STAGE="${MODE#grid}"
 REQDIR="${REC_DIR}/${ID}-grid${STAGE}"; mkdir -p "${REQDIR}"
-cp "${WORK}/body.spice" "${REQDIR}/body.spice"
+"${TOOL[@]}" body "${REQDIR}/body.spice" >/dev/null
 sed -i -e 's|^\.include \.fetched/|.include ../../../../.fetched/|' "${REQDIR}/body.spice"
 "${TOOL[@]}" request --stage "${STAGE}" --body body.spice "${REQDIR}/request.json"
 export PDK_ROOT
