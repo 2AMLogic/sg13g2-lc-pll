@@ -4,6 +4,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-02
 
+- **PR #563**: refactor: move the strip-svaricap test heredoc into scripts/strip_svaricap_check.py
+- **Issue #560** (closed): Extract the 150-line inline Python heredoc from scripts/test-drc-strip-svaricap.sh into a tracked helper
 - **PR #561**: refactor: share PSP103 osdi_preload constant in sim/corner_set.py
 - **Issue #559** (closed): Share one psp103 osdi_preload constant across six request generators instead of guarding the copies
 - **PR #558**: fix: guard corner_error against a diagnostic with no message
