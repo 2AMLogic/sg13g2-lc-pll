@@ -13,9 +13,9 @@ number is then labelled an approximation, the leakage bound is quoted, and the 2
 --ramp (issue #173, operator ruling 2026-12-01; implies --dsubw): the reports come from the vco_loaded_dsubw_ramp.spice deck, where VSUP, VCT and
 the prescaler bias IRF ramp linearly from 0 over RAMP (PWL) and the 10 mV tank kick is applied at t = 0 with the supply at 0. Every 125 C number then
 carries both labels. Each unit uses rising zero crossings 40 to 70 for f_osc and measures Vpp over 10-20 ns (9-19 ns after the ramp ends).
-The startup proxy includes the ramp and is compared only within the ramp set -- the 27 C units are then compared with the step-start records named by --control (pass the
-dsubw-only 27 C control to isolate the ramp). The t = 0 operating-point supply current is not the operating current under the ramp, so the leakage
-bound is not expressed as a fraction of it.
+The startup proxy measures elapsed time from t = 0, including the ramp. For the 27 C comparison, pass step-start CSVs from one baseline to --control.
+Use the unmodified deck for the combined change or the dsubw step-start deck to hold the card constant. Use --note for a second comparison from published CSVs.
+The t = 0 operating-point supply current is not the operating current under the ramp, so the leakage bound is not expressed as a fraction of it.
 A corner that errored is listed with its diagnostic code and is never counted as a pass. Nothing is relaxed:
 row 1 = f in 4.5-5.5 GHz, row 7 = vpp >= 0.40 V (differential, 10-20 ns); startup is only the time v(OUTP)-v(OUTN)
 first reaches 0.2 V from the 10 mV kick (a proxy, not the row 6 g_m / loss ratio).
@@ -210,8 +210,7 @@ def render_header(dsubw, ramp=False):
               "instead of stepping, and the deck's 10 mV tank `.ic` kick is applied at t = 0 with the supply at 0.** With the prescaler on the tank the DC operating-point "
               "homotopy of the step-start deck aborted at 125 C (VBIC self-heating thermal NaN after dynamic gmin, true gmin and source stepping all failed; records "
               "`20261110-dsubw125-stage{1,2}`); the circuit, the models and the VCO lines are otherwise unchanged. Operator ruling 2026-12-01 (issue #173, option a). "
-              "%s The startup proxy includes the ramp and is compared "
-              "only within the ramp set (27 C control under the same ramp).\n" % (RAMP, RAMP, RAMP_WINDOWS)]
+              "%s The startup proxy measures elapsed time from t = 0, including the ramp.\n" % (RAMP, RAMP, RAMP_WINDOWS)]
     return L
 
 
@@ -226,7 +225,7 @@ def render_dsubw_section(case, tc, dd, ramp=False):
         startup = "%.0f to %.0f ps" % (min(reached), max(reached)) if reached else "none reached it"
         L += ["- f_osc %.3f to %.3f GHz; in the 4.5-5.5 GHz band (row 1): %d of %d." % (min(x["f_ghz"] for x in ok), max(x["f_ghz"] for x in ok), len(c["inband"]), len(ok)),
               "- Vpp differential %.3f to %.3f V%s; below 0.40 V (row 7): %d of %d." % (min(x["vpp"] for x in ok), max(x["vpp"] for x in ok), " [%s]" % APPROX if tc == 125 else "", len(low), len(ok)),
-              "- startup proxy (0.2 V reached) %s%s%s%s." % (startup, " [includes the %s ramp; not comparable with the step-start proxy]" % RAMP if ramp else "",
+              "- startup proxy (0.2 V reached) %s%s%s%s." % (startup, " [includes the %s ramp]" % RAMP if ramp else "",
                                                             " [%s]" % APPROX if tc == 125 else "",
                                                             "; **not reached in %d unit(s)** (%s), startup ungraded there" % (len(unr), "; ".join("%s %s V / Vctrl %s V" % (x["process"], x["vddv"], x["vctrl"]) for x in unr)) if unr else "")]
 
@@ -313,8 +312,8 @@ def render_control_27c(data, controls, ramp=False):
            _direction("Vpp", dv, [(x["vpp"], float(b["vpp"])) for x, b in pairs])]
     if ramp:
         return L + [summary,
-                    "- **The ramp is an initialisation only.** %s Shifts beyond the control's 4-significant-figure rounding are unexpected. At 27 C, " % RAMP_WINDOWS
-                    + "; ".join(f_v) + ". The startup proxy includes the %s ramp and shifts by about its duration; the direction above is extracted from the simulation, not attributed." % RAMP, ""]
+                    "- **The ramp is an initialisation only.** %s At 27 C, " % RAMP_WINDOWS
+                    + "; ".join(f_v) + ". The startup proxy includes the %s ramp. Each shift is a paired difference in simulation results." % RAMP, ""]
     return L + [summary,
                 "- **The control is close but not identical.** " + "; ".join(f_v + [_direction("startup proxy", dt, [(x["tst_ps"], float(b["tst_ps"])) for x, b in known])])
                 + ". The card's `tnom` rescales the diode's junction parameters as well as its leakage, so a 27 C shift is expected; the direction above is extracted from the simulation, not attributed.", ""]
@@ -415,8 +414,8 @@ def render_g2_125c(data, requested, jobs, ramp=False):
         cc = collections.Counter(x["diag"] or x["status"] for x in bad125)
         L += ["- Diagnostic codes of the %d ungraded 125 C unit(s), from the reports: %s. Each unit's `ngspice.log` sits beside its report; this record does not attribute a cause."
               % (len(bad125), "; ".join("%d x `%s`" % (n, dg) for dg, n in sorted(cc.items(), key=str)))]
-    return L + ["", "## Fleet jobs", "",
-                "- One per request (`klt sim --batch-set ... --wait-for-capacity 600`): " + "; ".join(jobs) + ". A job state of `failed` here means a nonzero verdict exit (errored units), not a runner crash.", ""]
+    L += ["", "## Fleet jobs", "", "Job IDs come from `environment.remote.job_id` in the reports.", ""]
+    return L + ["- " + job for job in jobs] + [""]
 
 
 def render_provenance(rid, env, note, ramp=False):

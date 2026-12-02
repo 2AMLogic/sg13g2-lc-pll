@@ -236,7 +236,7 @@ def test_ramp_control_says_the_ramp_is_an_initialisation_not_a_measured_shift(tm
     assert "startup proxy +1000.00 to +1000.00 ps" in text
     assert "The ramp is an initialisation only" in text
     assert "above the step-start value's 4-significant-figure rounding at 0 of 1 pairs" in text
-    assert "the direction above is extracted from the simulation, not attributed" in text
+    assert "Each shift is a paired difference in simulation results" in text
     assert text.lower().count("measured") == 0
     # a control unit that never reached 0.2 V on one side: the proxy is reported not comparable, never as a number
     data["loaded"][0]["tst_ps"] = None
@@ -280,6 +280,8 @@ def test_main_ramp_writes_the_ramp_label_into_the_csv(scratch, capsys):
     assert mr.APPROX_RAMP in csv_text and "control: same dsubw substitution + supply ramp at 27 C" in csv_text
     md = (here / "records" / "rid-ramp.md").read_text()
     assert "includes the %s supply ramp" % mr.RAMP in md and "the #173 supply ramp" in md
+    assert "Job IDs come from `environment.remote.job_id`" in md and "`job-1`" in md
+    assert "--batch-set" not in md
     # the synthetic grid is complete (the request's one 125 C unit came back, Vpp 0.5 V, 0.2 V reached): closure is printed under the ramp label
     assert "G2 is recorded as closed for 125 C by this stage, under the %s label only" % mr.APPROX_RAMP in md
     assert mr.APPROX == mr.APPROX_BASE   # the module label is restored after a --ramp run
