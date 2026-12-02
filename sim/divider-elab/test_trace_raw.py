@@ -257,6 +257,17 @@ def test_at_nearest_boundaries_ties_and_duplicates(tmp_path, query_ns, expected_
     assert out == [f"t = {expected_t} ns", f"v(x)\t{expected_v}"]
 
 
+@pytest.mark.parametrize(("query_ns", "rows"), [
+    ("1000", [(0.0, 1.5), (1e-9, 0.0), (1.00000000000001e-9, 3.3), (3e-6, 2.5)]),
+    ("1e17", [(1e-9, 0.0), (2e-9, 3.3)]),
+])
+def test_at_first_sample_with_same_rounded_distance(tmp_path, query_ns, rows):
+    raw = tmp_path / "rounded.raw"
+    _write_raw(raw, ["time", "v(q)"], rows)
+    cmd = [sys.executable, str(SCRIPT), str(raw), "--at", query_ns, "v(q)"]
+    assert subprocess.check_output(cmd, text=True).splitlines() == ["t = 1.000 ns", "v(q)\t0.000"]
+
+
 @pytest.mark.parametrize(
     "times",
     [

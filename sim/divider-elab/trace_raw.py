@@ -82,9 +82,11 @@ def _nearest_index(times, target, *, ordered=None):
         i = bisect_left(times, target)
         if i == 0:
             return 0
-        if i == len(times) or abs(times[i - 1] - target) <= abs(times[i] - target):
-            return bisect_left(times, times[i - 1])
-        return i
+        left_offset = times[i - 1] - target
+        if i < len(times) and times[i] - target < -left_offset:
+            return i
+        # Distinct timestamps can round to the same offset. Find the first tie.
+        return bisect_left(times, left_offset, hi=i, key=lambda t: t - target)
     return min(range(len(times)), key=lambda q: abs(times[q] - target))
 
 
