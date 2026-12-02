@@ -8,14 +8,14 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-01T21:06:25Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T09:08:51Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met *(held: champion ratification hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
-- **#553**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
+- **#566**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -34,7 +34,6 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
 - **#97**: Divider/prescaler stops dividing at 3.630 V and 125 C corners (row 11 C-grid) *(held)*
-- **#173**: Loaded-VCO corner grid: 125 C units do not converge on the batch route (G2 open) *(held)*
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
 - **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start *(held)*
 - **#277**: README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet") *(held)*
@@ -74,7 +73,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
-- **#553**: chore(loom): resync installed Loom to v0.20.65 *(held: champion merge-risk hold)*
+- **#566**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -110,10 +109,10 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 3 |
 | Very important | 1 |
-| Important | 13 |
+| Important | 12 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
 | In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 5 |
+| Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 3 |
 | Curated | 13 |

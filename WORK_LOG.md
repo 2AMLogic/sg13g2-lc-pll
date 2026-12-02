@@ -2,8 +2,12 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide triage agent.
 
+## Entries
+
 ### 2026-12-02
 
+- **PR #568**: feat(sim): grade the loaded VCO 125 C units under a labelled 1 ns supply ramp
+- **Issue #173** (closed): Loaded-VCO corner grid: 125 C units do not converge on the batch route (G2 open)
 - **PR #563**: refactor: move the strip-svaricap test heredoc into scripts/strip_svaricap_check.py
 - **Issue #560** (closed): Extract the 150-line inline Python heredoc from scripts/test-drc-strip-svaricap.sh into a tracked helper
 - **PR #561**: refactor: share PSP103 osdi_preload constant in sim/corner_set.py
