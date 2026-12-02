@@ -24,9 +24,11 @@ two VDD/2 crossing series. Per corner this tool reads, next to each other and in
     python3 -I sim/pfd/pfd_balance.py nominal --data pfd.data --curve curve.txt --out BALANCE.json
 """
 import argparse
-from bisect import bisect_left
 import json
 import sys
+from bisect import bisect_left
+from functools import partial
+from math import inf
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -109,6 +111,25 @@ def pulse_intervals(times, edges, w0, w1):
     return iv, bad
 
 
+def _pulse_window_reader(times, edges):
+    """Prepare repeated [w0, w1) lookups on the crossings paired by zip(times, edges).
+    An unordered or non-finite series retains the full scan's original edge order."""
+    count = min(len(times), len(edges))
+    previous = -inf
+    for j in range(count):
+        t = times[j]
+        if not (-inf < t < inf and previous <= t):
+            return partial(pulse_intervals, times, edges)
+        previous = t
+
+    def read(w0, w1):
+        lo = bisect_left(times, w0, 0, count)
+        hi = bisect_left(times, w1, lo, count)
+        return pulse_intervals(times[lo:hi], edges[lo:hi], w0, w1)
+
+    return read
+
+
 def _union_len(iv):
     total, cur0, cur1 = 0.0, None, None
     for a, b in sorted(iv):
@@ -156,12 +177,14 @@ def parse_corner(c, sched):
                    "level": ru.num((e.get("crossings") or {}).get("level")),
                    "times": [v for v in (e.get("crossings") or {}).get("times") or [] if isinstance(v, (int, float)) and not isinstance(v, bool)],
                    "edges": list((e.get("crossings") or {}).get("edges") or [])}
+    up_pulses = _pulse_window_reader(x["x_up"]["times"], x["x_up"]["edges"])
+    dn_pulses = _pulse_window_reader(x["x_dn"]["times"], x["x_dn"]["edges"])
     rows = []
     for k, phi, t_ref, t_fb in sched[WARMUP:]:
         a, b = w0[k] * 1e-12, w1[k] * 1e-12
         avg = ru.num((m.get("q%d" % k) or {}).get("value"))
-        up_iv, up_bad = pulse_intervals(x["x_up"]["times"], x["x_up"]["edges"], a, b)
-        dn_iv, dn_bad = pulse_intervals(x["x_dn"]["times"], x["x_dn"]["edges"], a, b)
+        up_iv, up_bad = up_pulses(a, b)
+        dn_iv, dn_bad = dn_pulses(a, b)
         rows.append({"k": k, "phi_ps": phi, "t_ref_s": t_ref * 1e-12, "t_fb_s": t_fb * 1e-12,
                      "window_s": (a, b), "avg_a": avg, "q_c": None if avg is None else avg * (b - a),
                      "up_iv": up_iv, "dn_iv": dn_iv, "bad_edges": up_bad + dn_bad,
@@ -504,12 +527,14 @@ def cmd_nominal(a):
     level = a.level_v if a.level_v is not None else a.vdd_v / 2.0
     xu = crossings_from_samples(t, up, level)
     xd = crossings_from_samples(t, dn, level)
+    up_pulses = _pulse_window_reader(*xu)
+    dn_pulses = _pulse_window_reader(*xd)
     rows = []
     for k, phi, t_ref, t_fb in sched[WARMUP:]:
         wa, wb = w0[k] * 1e-12, w1[k] * 1e-12
         q_trap = window_charge(t, i, wa, wb)
-        up_iv, up_bad = pulse_intervals(xu[0], xu[1], wa, wb)
-        dn_iv, dn_bad = pulse_intervals(xd[0], xd[1], wa, wb)
+        up_iv, up_bad = up_pulses(wa, wb)
+        dn_iv, dn_bad = dn_pulses(wa, wb)
         rows.append({"k": k, "phi_ps": phi, "t_ref_s": t_ref * 1e-12, "t_fb_s": t_fb * 1e-12, "window_s": (wa, wb),
                      "q_c": curve.get(phi) if phi in curve else q_trap, "q_trapezoid_c": q_trap,
                      "up_iv": up_iv, "dn_iv": dn_iv, "bad_edges": up_bad + dn_bad, "dur": state_durations(up_iv, dn_iv)})

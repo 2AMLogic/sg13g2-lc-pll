@@ -13,6 +13,7 @@ import math
 import random
 import re
 import sys
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -153,6 +154,73 @@ def test_crossing_edge_finder_convention():
     assert edges == ["rise", "fall"]
     assert times[0] == pytest.approx(1.5e-9) and times[1] == pytest.approx(3.5e-9)
     assert pb.crossings_from_samples([0.0, 1e-9], [1.65, 3.3], 1.65)[1] == []          # starts on the level: no crossing
+
+
+def test_pulse_windows_match_full_scan_across_the_schedule():
+    windows = [(W0[k] * 1e-12, W1[k] * 1e-12) for k, *_ in SCHED[gen.WARMUP :]]
+    times, edges = [], []
+    for a, b in windows:
+        # Two pulses, including one of zero width, plus leading and trailing unpaired edges.
+        mid = (a + b) / 2
+        times.extend([a, a, a, mid, (mid + b) / 2, (mid + b) / 2])
+        edges.extend(["fall", "rise", "fall", "rise", "fall", "rise"])
+    times.append(windows[-1][1])
+    edges.append("fall")
+    read = pb._pulse_window_reader(times, edges)
+    for a, b in windows:
+        assert read(a, b) == pb.pulse_intervals(times, edges, a, b)
+
+
+@pytest.mark.parametrize(
+    "times, edges",
+    [
+        ([3, 1, 2, 0], ["rise", "rise", "fall", "fall"]),
+        ([0, 1, math.nan, 2], ["rise", "rise", "fall", "fall"]),
+        ([-math.inf, 1, 2, math.inf], ["fall", "rise", "fall", "rise"]),
+        ([0, 1, 2, math.nan], ["rise", "rise", "fall"]),
+        ([0, 1], ["rise", "fall", "rise"]),
+        ([], ["rise"]),
+    ],
+)
+def test_pulse_windows_preserve_pair_order_and_zip_length(times, edges):
+    read = pb._pulse_window_reader(times, edges)
+    for a, b in [(-1, 1), (1, 3), (-math.inf, math.inf)]:
+        assert read(a, b) == pb.pulse_intervals(times, edges, a, b)
+
+
+@pytest.mark.parametrize(
+    "record",
+    [
+        "20261201-030332-dd1c6d6-debug",
+        "20261201-030715-dd1c6d6-stage1",
+        "20261201-034004-13c0aaa-stage2",
+    ],
+)
+def test_recorded_pulse_windows_match_full_scan(record, monkeypatch):
+    directory = ROOT / "sim/pfd/records" / record
+    report = ru.load_report(directory / "report.json.gz")
+    request = ru.load_report(directory / "request.json")
+    full_scan = pb.pulse_intervals
+    visits = 0
+
+    def counted(times, edges, a, b):
+        nonlocal visits
+        visits += min(len(times), len(edges))
+        return full_scan(times, edges, a, b)
+
+    monkeypatch.setattr(pb, "pulse_intervals", counted)
+    run = pb.parse_report(report, request)
+    total_edges = sum(len(x["edges"]) for c in run["corners"] for x in c["x"].values())
+    assert 0 < visits <= total_edges
+
+    monkeypatch.setattr(
+        pb,
+        "_pulse_window_reader",
+        lambda times, edges: partial(full_scan, times, edges),
+    )
+    reference = pb.parse_report(report, request)
+    assert run == reference
+    assert pb.grade(run) == pb.grade(reference)
 
 
 # ---------------------------------------------------------------------------------------------- the nominal reader's window integral (issue #573)
