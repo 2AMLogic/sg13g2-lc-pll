@@ -55,3 +55,34 @@ def test_rejects_ambiguous_edit(tmp_path, extra):
     assert result.returncode != 0
     assert b"XM1" in result.stderr
     assert not result.stdout
+
+
+@pytest.mark.parametrize("device", [XM1, XM2])
+@pytest.mark.parametrize(
+    "override",
+    [
+        b" w = 4.0u",
+        b"\n+ w=4.0u",
+        b"\n* device parameters\n\n  +W\t= 4.0u",
+        b"\n# comment\n+ w=4.0u",
+        b" " + b"\\" * 2 + b"\nw=4.0u",
+        b",w=4.0u",
+    ],
+)
+def test_rejects_width_overrides(tmp_path, device, override):
+    start = NETLIST.index(device)
+    end = NETLIST.index(b"\n", start)
+    result = generate(tmp_path, NETLIST[:end] + override + NETLIST[end:])
+    assert result.returncode != 0
+    assert device.split()[0] in result.stderr
+    assert not result.stdout
+
+
+def test_preserves_spacing_comments_and_unrelated_continuations(tmp_path):
+    source = NETLIST.replace(b"w=3.8u", b"W \t=  3.8u")
+    source = source.replace(b"m=10\n", b"m=10 $ w=4.0u\n")
+    source = source.replace(b"XSWO VOUT UPB", b"XSWO VOUT\n+ UPB")
+    source = source.replace(b"\n", b"\r\n")
+    result = generate(tmp_path, source)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout == source.replace(b"W \t=  3.8u", b"W \t=  4.6u", 2)
