@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-02
 
+- **PR #572**: fix(sim): handle null startup crossings in standard G2 record writer
+- **Issue #571** (closed): Share the G2 startup summary so a missing 0.2 V crossing can be recorded
 - **PR #568**: feat(sim): grade the loaded VCO 125 C units under a labelled 1 ns supply ramp
 - **Issue #173** (closed): Loaded-VCO corner grid: 125 C units do not converge on the batch route (G2 open)
 - **PR #563**: refactor: move the strip-svaricap test heredoc into scripts/strip_svaricap_check.py
