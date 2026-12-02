@@ -29,13 +29,20 @@ Under the 2026-12-02 operator ruling (option `a`, attended `/fleet:decide` round
 (`sim/pins.json`) and accepts the labelled 1 ns supply ramp within its tested
 scope for interim VCO grading, carrying the startup approximation (`1 ns ramp`
 and the `dsubw` `tnom = 125` substitution at 125 °C) on the face of each interim
-grade. Investigation [`records/20261202-ngspice47-op-investigation.md`](records/20261202-ngspice47-op-investigation.md)
-classifies the step-start DC OP abort as an `ngspice-47` regression (diode `off`
-hint breaking default/gmin DC OP combined with VBIC `level=9` self-heating
-thermal NaN during source stepping), isolates the 1 ns ramp shift at 27 °C on a
-single `ngspice-47` binary (`+69.18 MHz` / `+1.641%` at `Vctrl = 0 V`, `< 0.08 MHz`
-at `1.65 V` and `3.3 V`), and shows that `.option noopiter gminsteps=20` recovers
-only the unloaded smoke deck — not the loaded VCO+prescaler deck.
+grade.
+
+The committed reproducer fails on `ngspice-47` with the VBIC collector at 3.3 V,
+base at 0.7 V, and the diode’s 280 Ω return to ground. The thermal NaN warning
+precedes dynamic gmin. Dynamic gmin, true gmin, source stepping and transient OP
+then fail. Returning the resistor to the collector retains the diode `off` hint
+and self-heating VBIC. The same warning appears and dynamic gmin converges.
+
+On the unloaded 27 °C circuit, the 1 ns ramp gave +69.179 MHz and +8.442 mV
+relative to seeded step-start at `Vctrl = 0 V` on the same 47 binary. The
+frequency differences at 1.65 V and 3.3 V were +0.076 MHz and +0.019 MHz.
+The solver option `.option noopiter gminsteps=20` recovered the unloaded smoke
+deck. The loaded VCO+prescaler still failed at 27 °C and 125 °C.
+[Investigation and paired results](records/20261202-ngspice47-op-investigation.md)
 
 The fetched template is hashed; the substituted deck is a build product and is
 not. Besides the four files the lock names for the VCO, it pins the EM-fitted
