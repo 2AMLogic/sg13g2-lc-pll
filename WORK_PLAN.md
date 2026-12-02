@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T09:08:51Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T12:28:49Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -16,6 +16,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met *(held: champion ratification hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
 - **#566**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#570**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -60,6 +61,7 @@ Issues currently being built (`loom:building`).
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
 - **#206**: spec: state clock output swing and load for a downstream TX mux
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
+- **#573**: Remove repeated full-waveform scans from nominal PFD charge integration
 
 ## PRs Awaiting Review
 
@@ -74,6 +76,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
 - **#566**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#570**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -98,6 +101,7 @@ Issues carrying `loom:curated`.
 - **#143**: Stop tracking 19 regenerable loop-power probe request JSONs (extends #106) *(hermit)* *(held)*
 - **#146**: Consolidate crossing-probe boilerplate across 11 loop-power make_*_97 generators *(hermit)* *(held)*
 - **#435**: Remove archived /4/5 prescaler cells (div45_dm, div2_cml and its two sub-cells): unused since DR-005 *(hermit)* *(held)*
+- **#575**: Reuse parsed pump-noise reports across batch corner conversions *(hermit)*
 
 ## Epics
 
@@ -107,15 +111,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 3 |
+| Operator merge-risk holds | 4 |
 | Very important | 1 |
 | Important | 12 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
-| In Progress (`loom:building`) | 4 |
+| In Progress (`loom:building`) | 5 |
 | Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 4 |
 | Curated | 13 |
-| Architect / Hermit proposals | 3 |
+| Architect / Hermit proposals | 4 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
