@@ -214,20 +214,30 @@ def render_header(dsubw, ramp=False):
     return L
 
 
+def render_startup_line(c, prefix="- startup proxy (0.2 V reached) ", tags="", include_temp=False):
+    """Startup-proxy summary bullet shared by standard and --dsubw/--ramp sections."""
+    ok, unr = c["ok"], c["unreached"]
+    reached = [x["tst_ps"] for x in ok if x["tst_ps"]]
+    startup = "%.0f to %.0f ps" % (min(reached), max(reached)) if reached else "none reached it"
+    if include_temp:
+        unr_names = "; ".join("%s %s C %s V / Vctrl %s V" % (x["process"], x["T"], x["vddv"], x["vctrl"]) for x in unr)
+    else:
+        unr_names = "; ".join("%s %s V / Vctrl %s V" % (x["process"], x["vddv"], x["vctrl"]) for x in unr)
+    unr_note = "; **not reached in %d unit(s)** (%s), startup ungraded there" % (len(unr), unr_names) if unr else ""
+    return "%s%s%s%s." % (prefix, startup, tags, unr_note)
+
+
 def render_dsubw_section(case, tc, dd, ramp=False):
     """One case at one temperature of a --dsubw stage."""
     c = classify_units(dd)
-    ok, bad, low, unr = c["ok"], c["bad"], c["low"], c["unreached"]
+    ok, bad, low = c["ok"], c["bad"], c["low"]
     tag = " (%s)" % APPROX if tc == 125 else " (control, same substitution%s)" % (" + supply ramp" if ramp else "")
     L = ["## %s, %s C%s: %d units returned, %d converged and oscillating, %d errored" % (case, tc, tag, len(dd), len(ok), len(dd) - len(ok)), ""]
     if ok:
-        reached = [x["tst_ps"] for x in ok if x["tst_ps"]]
-        startup = "%.0f to %.0f ps" % (min(reached), max(reached)) if reached else "none reached it"
+        tags = (" [includes the %s ramp]" % RAMP if ramp else "") + (" [%s]" % APPROX if tc == 125 else "")
         L += ["- f_osc %.3f to %.3f GHz; in the 4.5-5.5 GHz band (row 1): %d of %d." % (min(x["f_ghz"] for x in ok), max(x["f_ghz"] for x in ok), len(c["inband"]), len(ok)),
               "- Vpp differential %.3f to %.3f V%s; below 0.40 V (row 7): %d of %d." % (min(x["vpp"] for x in ok), max(x["vpp"] for x in ok), " [%s]" % APPROX if tc == 125 else "", len(low), len(ok)),
-              "- startup proxy (0.2 V reached) %s%s%s%s." % (startup, " [includes the %s ramp]" % RAMP if ramp else "",
-                                                            " [%s]" % APPROX if tc == 125 else "",
-                                                            "; **not reached in %d unit(s)** (%s), startup ungraded there" % (len(unr), "; ".join("%s %s V / Vctrl %s V" % (x["process"], x["vddv"], x["vctrl"]) for x in unr)) if unr else "")]
+              render_startup_line(c, tags=tags)]
 
         if low:
             L += ["- row 7 failures%s: " % (" [%s]" % APPROX if tc == 125 else "") + "; ".join("%s %s V / Vctrl %s V: Vpp %.3f V" % (x["process"], x["vddv"], x["vctrl"], x["vpp"]) for x in low)]
@@ -245,7 +255,7 @@ def render_standard_section(case, d):
     if ok:
         L += ["- f_osc over the converged corners: %.3f to %.3f GHz; **in the 4.5-5.5 GHz band (row 1): %d of %d**." % (min(x["f_ghz"] for x in ok), max(x["f_ghz"] for x in ok), len(c["inband"]), len(ok)),
               "- Vpp differential: %.3f to %.3f V; below 0.40 V (row 7): %d of %d." % (min(x["vpp"] for x in ok), max(x["vpp"] for x in ok), len(c["low"]), len(ok)),
-              "- startup proxy (0.2 V reached): %.0f to %.0f ps." % (min(x["tst_ps"] for x in ok), max(x["tst_ps"] for x in ok))]
+              render_startup_line(c, prefix="- startup proxy (0.2 V reached): ", include_temp=True)]
     if bad:
         cnt = collections.Counter((x["T"], x["diag"] or x["status"]) for x in bad)
         L += ["- errored/unreturned: " + "; ".join("%s C: %d x %s" % (t, n, dg) for (t, dg), n in sorted(cnt.items(), key=str))]
