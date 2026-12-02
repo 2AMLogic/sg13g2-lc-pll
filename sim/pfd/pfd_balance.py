@@ -24,6 +24,7 @@ two VDD/2 crossing series. Per corner this tool reads, next to each other and in
     python3 -I sim/pfd/pfd_balance.py nominal --data pfd.data --curve curve.txt --out BALANCE.json
 """
 import argparse
+from bisect import bisect_left
 import json
 import sys
 from pathlib import Path
@@ -71,6 +72,18 @@ def crossings_from_samples(t, y, level):
             times.append(t[i - 1] + (level - y0) * (t[i] - t[i - 1]) / (y1 - y0))
             edges.append("rise" if y1 > y0 else "fall")
     return times, edges
+
+
+def window_charge(t, i, wa, wb):
+    """The trapezoid integral of i(t) over the charge window [wa, wb) on the sampled trace (t, i): the
+    pairs whose two samples both fall in the window, summed in time order. t is ngspice's time column,
+    in time order, so those pairs are bounded rather than searched for: pair j needs t[j - 1] >= wa and
+    t[j] < wb, i.e. bisect_left(t, wa) + 1 <= j < bisect_left(t, wb) (a sample exactly at wa starts one,
+    a sample exactly at wb ends none): the former full scan's charge, bit for bit (#573)."""
+    q = 0.0
+    for j in range(bisect_left(t, wa) + 1, bisect_left(t, wb)):
+        q += 0.5 * (i[j - 1] + i[j]) * (t[j] - t[j - 1])
+    return q
 
 
 def pulse_intervals(times, edges, w0, w1):
@@ -468,7 +481,7 @@ def cmd_nominal(a):
     the script's own curve, written as JSON for the record's lines. ngspice's default `wrdata`
     (no `set wr_singlescale`) writes one (time, value) pair per saved vector, (t, i(VO), t, v(up),
     t, v(dn)); with `set wr_singlescale` it writes one time column, (t, i(VO), v(up), v(dn)): both
-    are read."""
+    are read. The time column must be in time order: `window_charge` locates each window on it."""
     sched = gen.phase_schedule()
     w0, w1 = gen.window_start_ps(sched), gen.window_end_ps(sched)
     curve = {}
@@ -485,16 +498,16 @@ def cmd_nominal(a):
             t.append(float(p[0])); i.append(float(p[1])); up.append(float(p[2])); dn.append(float(p[3]))
     if len(t) < 2:
         raise SystemExit("%s: no waveform columns (expected (t, i(VO), t, v(up), t, v(dn)) or (t, i(VO), v(up), v(dn)))" % a.data)
+    for t0, t1 in zip(t, t[1:]):
+        if not (t0 <= t1):  # NaN is unordered, while equal timestamps are valid.
+            raise SystemExit("%s: the time column is not in time order (%.17g s after %.17g s); the charge windows are located on it by bisection" % (a.data, t1, t0))
     level = a.level_v if a.level_v is not None else a.vdd_v / 2.0
     xu = crossings_from_samples(t, up, level)
     xd = crossings_from_samples(t, dn, level)
     rows = []
     for k, phi, t_ref, t_fb in sched[WARMUP:]:
         wa, wb = w0[k] * 1e-12, w1[k] * 1e-12
-        q_trap = 0.0
-        for j in range(1, len(t)):
-            if t[j - 1] >= wa and t[j] < wb:
-                q_trap += 0.5 * (i[j - 1] + i[j]) * (t[j] - t[j - 1])
+        q_trap = window_charge(t, i, wa, wb)
         up_iv, up_bad = pulse_intervals(xu[0], xu[1], wa, wb)
         dn_iv, dn_bad = pulse_intervals(xd[0], xd[1], wa, wb)
         rows.append({"k": k, "phi_ps": phi, "t_ref_s": t_ref * 1e-12, "t_fb_s": t_fb * 1e-12, "window_s": (wa, wb),
