@@ -40,6 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
 sys.path.insert(0, str(SIM))
+import corner_set  # noqa: E402  (the shared C-grid and PSP103 OSDI preload, sim/corner_set.py)
 import record_util as ru  # noqa: E402  (the klt report reader, the record template and commands' skeleton, the append-only guard)
 
 # ---- the deck, as gen_requests.py renders it and as the parser expects the report to read.
@@ -142,8 +143,7 @@ def options(keep_artifacts):
         # (a corner took 0.5 s of ngspice on the fleet in the debug run).
         "timeout_s": 90, "keep_artifacts": keep_artifacts, "stage_model_inputs": True,
         "ngspice_init": ["set ngbehavior=hsa", "unset sqrnoise"],
-        "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                         "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"],
+        "osdi_preload": corner_set.osdi_preload(),
     }
 
 
