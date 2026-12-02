@@ -16,11 +16,14 @@ their own way but share this:
 The two per-corner spectrum and timing benches (sim/pump-noise/pump_noise.py, sim/pfd/pfd_balance.py)
 read the same report envelope and write the same shaped record, and share that here as well, so
 a fix lands in both (a lost shard's null `fleet` slot once crashed only the copy it had not
-reached). Each bench keeps its own `parse_corner`, `grade_corner` and `record_markdown`:
+reached). Each bench keeps its own `parse_corner` readings, `grade_corner` checks and corner block:
 
     run = ru.parse_report(rep, request, parse_corner, {"cp_sha256": "design/netlist/cp.spice"})
                                           # the run-level provenance, and the corners through the bench's
                                           # own parse_corner, each tagged with its sections and closure hashes
+    ru.base_corner(c, "VCTRL")            # the report-corner fields both parse_corner start from (V_ctrl by its source)
+    ru.corner_error(c)                    # CORNER_ERROR alone for a corner klt did not run; [] otherwise
+    ru.process_sections(request)          # every .lib section a request names (the run script checks them)
     ru.add_grade_subparser(sub, cmd_grade)
     ru.add_record_subparser(sub, cmd_record, LABELS)
     ru.finish_record_args(a, ap, LABELS)  # label, scope note and dir_rel from --stage; --commit unless --replay
@@ -29,7 +32,16 @@ reached). Each bench keeps its own `parse_corner`, `grade_corner` and `record_ma
     ru.record_provenance(a, parse_report, netlists, template, generator)
                                           # the run directory's provenance; refuses a netlist the report
                                           # does not hash, or hashes differently from the current file
+    ru.bench_record_markdown(run, prov, verdicts, bench=..., method=..., corner_block=...)
+                                          # the DR-007 section 5 run record both benches write: header, method, corners
     ru.g(x, fmt), ru.ua(x, fmt), ru.volts(x), ru.sha(path), ru.pins_line(run)
+
+Their request generators (sim/pfd/gen_pfd_corner_request.py, sim/pump-noise/gen_requests.py) share
+the write / `--check` of the files they render:
+
+    docs = gen.documents()                # {path: text}
+    ru.write_generated(docs, ROOT)        # 0
+    ru.check_generated(docs, ROOT, REGEN) # 0 when every file is current, 1 naming each stale one
 
 Import it the way sim/ngpin.py is imported: `sys.path.insert(0, str(HERE.parent))`.
 """
@@ -38,6 +50,8 @@ import hashlib
 import json
 import math
 from pathlib import Path
+
+import ngpin
 
 SIM = Path(__file__).resolve().parent
 ROOT = SIM.parent
@@ -89,6 +103,29 @@ def ensure_new(*paths):
 def write_report_gz(gz_path, raw):
     """Archive the raw report bytes at `gz_path`; same bytes in, same bytes out (zeroed gzip header)."""
     Path(gz_path).write_bytes(gzip.compress(raw, 9, mtime=0))
+
+
+# ---------------------------------------------------------------------------------------------- generated documents
+def write_generated(docs, root):
+    """Write every generated document {path: text}, naming each relative to ROOT; returns 0."""
+    for path, text in docs.items():
+        path.write_text(text)
+        print("wrote %s" % path.relative_to(root))
+    return 0
+
+
+def check_generated(docs, root, regen_cmd):
+    """A generator's `--check`: 0 when every generated document {path: text} is what is on disk, else 1,
+    naming each missing or stale one and REGEN_CMD, the command that regenerates it. Writes nothing."""
+    bad = 0
+    for path, text in docs.items():
+        cur = path.read_text() if path.is_file() else None
+        if cur == text:
+            print("ok   %s is current" % path.relative_to(root))
+        else:
+            bad += 1
+            print("STALE %s: regenerate with %s" % (path.relative_to(root), regen_cmd))
+    return 1 if bad else 0
 
 
 # ---------------------------------------------------------------------------------------------- klt report reader
@@ -165,6 +202,46 @@ def sections(secs, process):
         if key.endswith(name) or name.endswith(key):
             return [secs[key]]
     return [str(process)] if process is not None else []
+
+
+def process_sections(request):
+    """Every `.lib` section name a request's `corners.process` asks for, bare or bundled (DR-007 section 5
+    field 2 names them). Nothing is checked here: the run script checks each against the model library
+    before anything is submitted (`scripts/lib-klt-corners.sh`), because klt passes a bare name through
+    opaquely and a typo or a short corner name would fail every corner at the `.lib` card."""
+    out = []
+    for p in ((request or {}).get("corners") or {}).get("process") or []:
+        if isinstance(p, str):
+            out.append(p)
+        else:
+            out += [e if isinstance(e, str) else e.get("section") for e in p.get("sections") or []]
+    return [s for s in out if s]
+
+
+def base_corner(c, vctrl_source):
+    """The report-corner fields both benches' `parse_corner` start from: identity (a corner without an
+    id is `?`), the process name (`parse_report` fills `sections` in), the point's temperature and
+    supplies, V_ctrl read through the bench's own source name (VO on the pfd deck, VCTRL on the
+    pump-noise deck), the status, and the diagnostics' (severity, code, message). A missing reading
+    stays None, never 0."""
+    return {
+        "corner_id": c.get("corner_id", "?"), "process": c.get("process"), "sections": [],
+        "temperature_c": num(c.get("temperature_c")), "supply_v": dict(c.get("supply_v") or {}),
+        "vctrl_v": supply(c, vctrl_source), "status": c.get("status"),
+        "diagnostics": [{"severity": d.get("severity"), "code": d.get("code"), "message": d.get("message")}
+                        for d in c.get("diagnostics") or [] if isinstance(d, dict)],
+    }
+
+
+def corner_error(c):
+    """[("CORNER_ERROR", message)] for a corner klt itself did not run to `pass` (its status, then the
+    diagnostics' codes and first lines, cut at 160 characters): the one check such a corner reports. []
+    for a corner that ran, so a bench's `grade_corner` starts with `fails = corner_error(c)` and
+    returns it at once when it is not empty."""
+    if c["status"] == "pass":
+        return []
+    diags = "; ".join("%s %s" % (d["code"], (d["message"] or "").splitlines()[0][:160]) for d in c["diagnostics"] if d["code"]) or "no diagnostics"
+    return [("CORNER_ERROR", "klt reports status %s: %s" % (c["status"], diags))]
 
 
 def pins_used(rep):
@@ -288,6 +365,57 @@ def pins_line(run):
     text = "Loaded, as recorded in the report: " + ", ".join("`%s` sha256 `%s`" % (n, h or "not recorded") for n, h in used) + "."
     return text + (" **MISMATCH against `sim/pins.json`: %s.**" % "; ".join("%s pinned %s, ran %s" % b for b in bad) if bad
                    else " Each is the hash `sim/pins.json` pins.")
+
+
+def bench_record_markdown(run, prov, verdicts, *, bench, result_tag, result_tail="", netlist_bullet, status_detail="",
+                          pre_method=None, method, template, generator, corner_block):
+    """The run record the two DR-007 section 3 benches write (sim/pfd/pfd_balance.py,
+    sim/pump-noise/pump_noise.py): the run header, the bench's METHOD, and `## Corners` with one block per
+    corner, `---`-separated. Every number is stated simulated, never measured, and V_ctrl a stated
+    parameter, whatever the bench. The bench supplies what is its own: BENCH, its name in the heading;
+    RESULT_TAG, the Result line's description of what the run produces; RESULT_TAIL, a sentence between
+    the bold Result sentence and the scope note ("" for none); NETLIST_BULLET, its rendered netlist line
+    (sha256 as the report's `netlist_closure` records them); STATUS_DETAIL, what its klt status line adds
+    after the corner count; PRE_METHOD, `f(first corner) -> line or None`, rendered on `--tables full`
+    between the header and the method (the pfd bench's nominal comparison); METHOD; TEMPLATE and GENERATOR,
+    the repo-relative paths the Request bullet names; and CORNER_BLOCK, `f(c, fails, tables) -> lines`
+    for one corner."""
+    n = len(run["corners"])
+    n_pass = sum(1 for v in verdicts.values() if not v)
+    jobs = ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded"
+    pins_bad = " **The run did not load the pinned PDK files (see PDK / OSDI pins): not a result.**" if run["pin_mismatches"] else ""
+    eng = ngpin.engine(run["engine_version"]) if run["engine_version"] else "not reported"
+    pin = ngpin.verdict(run["engine_version"]) if run["engine_version"] else "pin not checked: no `engine_version` in the report"
+    head = [
+        "# %s run %s: %s" % (bench, prov["id"], prov["label"]),
+        "",
+        "**Result (%s; simulated, not measured; no spec row graded): %d of %d corners pass the grader%s. Batch job%s %s.** %s%s" % (
+            result_tag, n_pass, n, "" if n_pass == n else " (%d fail: %s)" % (n - n_pass, ", ".join(sorted(cid for cid, v in verdicts.items() if v)) or "none"),
+            "s" if len(run["job_ids"]) > 1 else "", jobs, (result_tail + " " + prov["scope_note"]) if result_tail else prov["scope_note"], pins_bad),
+        "",
+        "- **V_ctrl is a stated parameter, not the VCO's graded lock point (gate G4, `sg13g2-vco`, open): until G4 closes no number here is a C-grid grade.** V_ctrl list run: %s." % (
+            ", ".join(volts(v) + " V" for v in sorted({c["vctrl_v"] for c in run["corners"] if c["vctrl_v"] is not None})) or "unrecorded"),
+        "- **Request**: `%s` sha256 `%s`; circuit body `%s` sha256 `%s`, rendered from `%s` sha256 `%s` by `%s` sha256 `%s`; `klt sim` report `%s`." % (
+            prov["request"], prov["request_sha256"], prov["body"], prov["body_sha256"], template, prov["template_sha256"], generator, prov["generator_sha256"], prov["report"]),
+        netlist_bullet,
+        "- **Simulator (DR-007 section 5 field 9)**: %s on the %s, `engine_host` %s, instances %s; pin check: %s. klt %s (client), runner klt %s." % (
+            eng, run["backend"] or "backend not recorded", g(run["engine_host"], "%s"), g(run["instance_type"], "%s"), pin,
+            g(run["client_klt_version"], "%s"), g(run["runner_klt_version"], "%s")),
+        "- **PDK / OSDI pins (what the run loaded, against `sim/pins.json`)**: %s" % pins_line(run),
+        "- **Commit**: `%s` of this repository%s. Run on %s at %s." % (prov["commit"], " (replayed from the saved report; not recorded there)" if prov.get("replay") else "", prov["host"], prov["date"]),
+        "- **klt status**: %s, %s corner(s) reported.%s" % (g(run["status"], "%s"), g(run["corner_count"], "%s"), status_detail),
+        "",
+    ]
+    if pre_method and prov["tables"] == "full" and run["corners"]:
+        extra = pre_method(run["corners"][0])
+        if extra:
+            head += [extra, ""]
+    head += [method, "## Corners", ""]
+    body = []
+    for c in run["corners"]:
+        body += corner_block(c, verdicts[c["corner_id"]], prov["tables"])
+        body += ["---", ""]
+    return "\n".join(head + body[:-2]).rstrip("\n") + "\n"
 
 
 # ---------------------------------------------------------------------------------------------- grade and record commands

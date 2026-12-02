@@ -21,7 +21,7 @@ two VDD/2 crossing series. Per corner this tool reads, next to each other and in
     python3 -I sim/pfd/pfd_balance.py grade   --report REPORT.json[.gz] [--request REQUEST.json]
     python3 -I sim/pfd/pfd_balance.py record  --dir RUN_DIR --id ID --stage debug|1|2 --commit C --out RECORD.md
     python3 -I sim/pfd/pfd_balance.py inputs  --report REPORT.json[.gz] --pump-noise-report REPORT.json[.gz] --out INPUTS.json
-    python3 -I sim/pfd/pfd_balance.py nominal --data pfd.data --curve curve.txt --sched sched.txt --out BALANCE.json
+    python3 -I sim/pfd/pfd_balance.py nominal --data pfd.data --curve curve.txt --out BALANCE.json
 """
 import argparse
 import json
@@ -34,15 +34,12 @@ ROOT = SIM.parent
 sys.path.insert(0, str(SIM))
 sys.path.insert(0, str(SIM / "pump-noise"))
 sys.path.insert(0, str(HERE))
-import ngpin  # noqa: E402  (the simulator pin check, computed from the report and sim/pins.json)
-import record_util as ru  # noqa: E402  (the klt report reader, the record commands' skeleton, the append-only guard)
-import pump_noise as pn  # noqa: E402  (the pump-noise report's own corner parser: `inputs` matches this bench's corners to that report's)
+import record_util as ru  # noqa: E402  (the klt report reader, the record template and commands' skeleton, the append-only guard)
+import pump_noise as pn  # noqa: E402  (the pump-noise report's own corner parser and the inputs file's keys and tolerances: `inputs` matches this bench's corners to that report's)
 import gen_pfd_corner_request as gen  # noqa: E402  (the one schedule, its windows and the request)
 
 T_REF_S = gen.T_PS * 1e-12
 WARMUP = gen.WARMUP
-DURATIONS = ("both_s", "up_s", "dn_s", "off_s")    # sim/pump-noise's inputs-file keys
-DURATION_SUM_REL_TOL = 1e-3                         # the tolerance pump_noise.load_inputs applies
 ICP_NOM_A = gen.ICP_NOM_UA * 1e-6
 I_EFF_MIN_A, I_EFF_MAX_A = 0.2 * ICP_NOM_A, 2.0 * ICP_NOM_A   # a slope outside 0.2-2 x I_cp,nom is not a detector gain
 MONO_TOL_C = 0.5e-15                                # the nominal script's monotonicity tolerance, 0.5 fC
@@ -156,15 +153,9 @@ def parse_corner(c, sched):
                      "window_s": (a, b), "avg_a": avg, "q_c": None if avg is None else avg * (b - a),
                      "up_iv": up_iv, "dn_iv": dn_iv, "bad_edges": up_bad + dn_bad,
                      "dur": state_durations(up_iv, dn_iv)})
-    return {
-        "corner_id": c.get("corner_id", "?"), "process": c.get("process"), "sections": [],
-        "temperature_c": ru.num(c.get("temperature_c")), "supply_v": dict(c.get("supply_v") or {}),
-        "vctrl_v": ru.supply(c, "VO"), "variant": c.get("variant"), "status": c.get("status"),
-        "runtime_s": ru.num(c.get("runtime_s")),
-        "diagnostics": [{"severity": d.get("severity"), "code": d.get("code"), "message": d.get("message")}
-                        for d in c.get("diagnostics") or [] if isinstance(d, dict)],
-        "x": x, "rows": rows,
-    }
+    corner = ru.base_corner(c, "VO")
+    corner.update({"variant": c.get("variant"), "runtime_s": ru.num(c.get("runtime_s")), "x": x, "rows": rows})
+    return corner
 
 
 def parse_report(rep, request=None):
@@ -188,7 +179,7 @@ def charge_balance(rows):
             dphi = hi["phi_ps"] - lo["phi_ps"]
             f = (0.0 - lo["q_c"]) / (hi["q_c"] - lo["q_c"])
             tau0 = lo["phi_ps"] + f * dphi
-            dur = {key: lo["dur"][key] + f * (hi["dur"][key] - lo["dur"][key]) for key in DURATIONS}
+            dur = {key: lo["dur"][key] + f * (hi["dur"][key] - lo["dur"][key]) for key in pn.DURATIONS}
             return {"lo": lo, "hi": hi, "frac": f, "tau0_ps": tau0, "i_eff_a": (hi["q_c"] - lo["q_c"]) / (dphi * 1e-12), "dur": dur}
     return None
 
@@ -218,11 +209,11 @@ def monotone_near(rows, bal):
 
 # ---------------------------------------------------------------------------------------------- grader
 def grade_corner(c):
-    """The named checks a corner fails, as (code, message) pairs; empty means the corner is a result."""
-    if c["status"] != "pass":
-        diags = "; ".join("%s %s" % (d["code"], (d["message"] or "").splitlines()[0][:160]) for d in c["diagnostics"] if d["code"]) or "no diagnostics"
-        return [("CORNER_ERROR", "klt reports status %s: %s" % (c["status"], diags))]
-    fails = []
+    """The named checks a corner fails, as (code, message) pairs; empty means the corner is a result.
+    A corner klt itself could not run reports CORNER_ERROR alone (sim/record_util.py's corner_error)."""
+    fails = ru.corner_error(c)
+    if fails:
+        return fails
     rows = c["rows"]
     missing = [r["k"] for r in rows if r["q_c"] is None]
     if missing:
@@ -258,7 +249,7 @@ def grade_corner(c):
         elif _overlap_len(cyc["up_iv"], cyc["dn_iv"]) <= 0:
             fails.append(("PULSE_SHAPE", "the bracketing cycle %d ps (%s tau_0) has UP and DN pulses that never overlap: not the reset-overlap state of a tri-state PFD" % (cyc["phi_ps"], tag)))
     for tag, dur in ((bal["lo"]["phi_ps"], bal["lo"]["dur"]), (bal["hi"]["phi_ps"], bal["hi"]["dur"]), ("tau_0", bal["dur"])):
-        if any(v < 0 for v in dur.values()) or abs(sum(dur.values()) - T_REF_S) > DURATION_SUM_REL_TOL * T_REF_S:
+        if any(v < 0 for v in dur.values()) or abs(sum(dur.values()) - T_REF_S) > pn.DURATION_SUM_REL_TOL * T_REF_S:
             fails.append(("DURATIONS_INCONSISTENT", "the four durations at %s ps sum to %.6g s or one is negative (T_ref = %.6g s)" % (tag, sum(dur.values()), T_REF_S)))
     return fails
 
@@ -269,7 +260,7 @@ def grade(run):
 
 
 # ---------------------------------------------------------------------------------------------- record
-_g, _ua, _v = ru.g, ru.ua, ru.volts     # `n/a` for a missing reading: the formatters are sim/record_util.py's
+_g, _ua = ru.g, ru.ua                   # `n/a` for a missing reading: the formatters are sim/record_util.py's
 
 
 def _fc(x):
@@ -383,43 +374,18 @@ def nominal_comparison(c):
 
 
 def record_markdown(run, prov, verdicts):
-    n = len(run["corners"])
-    n_pass = sum(1 for v in verdicts.values() if not v)
-    jobs = ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded"
-    pins_bad = " **The run did not load the pinned PDK files (see PDK / OSDI pins): not a result.**" if run["pin_mismatches"] else ""
-    eng = ngpin.engine(run["engine_version"]) if run["engine_version"] else "not reported"
-    pin = ngpin.verdict(run["engine_version"]) if run["engine_version"] else "pin not checked: no `engine_version` in the report"
-    head = [
-        "# pfd-balance run %s: %s" % (prov["id"], prov["label"]),
-        "",
-        "**Result (DR-007 section 3 conversion inputs: tau_0, I_eff, the UP/DN state durations; simulated, not measured; no spec row graded): %d of %d corners pass the grader%s. Batch job%s %s.** %s%s" % (
-            n_pass, n, "" if n_pass == n else " (%d fail: %s)" % (n - n_pass, ", ".join(sorted(cid for cid, v in verdicts.items() if v)) or "none"),
-            "s" if len(run["job_ids"]) > 1 else "", jobs, prov["scope_note"], pins_bad),
-        "",
-        "- **V_ctrl is a stated parameter, not the VCO's graded lock point (gate G4, `sg13g2-vco`, open): until G4 closes no number here is a C-grid grade.** V_ctrl list run: %s." % (", ".join(_v(v) + " V" for v in sorted({c["vctrl_v"] for c in run["corners"] if c["vctrl_v"] is not None})) or "unrecorded"),
-        "- **Request**: `%s` sha256 `%s`; circuit body `%s` sha256 `%s`, rendered from `sim/pfd/pfd_sweep.spice.tmpl` sha256 `%s` by `sim/pfd/gen_pfd_corner_request.py` sha256 `%s`; `klt sim` report `%s`." % (
-            prov["request"], prov["request_sha256"], prov["body"], prov["body_sha256"], prov["template_sha256"], prov["generator_sha256"], prov["report"]),
-        "- **Netlists** (sha256 as the report's `netlist_closure` records them): PFD `.fetched/sg13g2-pll/design/netlist/pfd.spice` `%s` (`2AMLogic/sg13g2-pll@%s`, fetched mode, sha256-verified by `scripts/fetch-pll.sh`; current file `%s`); charge pump `design/netlist/cp.spice` `%s` (current file `%s`)." % (
+    """The run's record through the DR-007 section 5 template both benches share (sim/record_util.py's
+    `bench_record_markdown`): this bench's Result tag, its two-netlist line, its klt status detail, its
+    method and its corner blocks, and on `--tables full` the debug corner's nominal comparison above
+    the method."""
+    return ru.bench_record_markdown(
+        run, prov, verdicts, bench="pfd-balance",
+        result_tag="DR-007 section 3 conversion inputs: tau_0, I_eff, the UP/DN state durations",
+        netlist_bullet="- **Netlists** (sha256 as the report's `netlist_closure` records them): PFD `.fetched/sg13g2-pll/design/netlist/pfd.spice` `%s` (`2AMLogic/sg13g2-pll@%s`, fetched mode, sha256-verified by `scripts/fetch-pll.sh`; current file `%s`); charge pump `design/netlist/cp.spice` `%s` (current file `%s`)." % (
             _g(run["pfd_sha256"], "%s"), prov["pfd_commit"], _g(prov.get("pfd_sha256_now"), "%s"), _g(run["cp_sha256"], "%s"), _g(prov.get("cp_sha256_now"), "%s")),
-        "- **Simulator (DR-007 section 5 field 9)**: %s on the %s, `engine_host` %s, instances %s; pin check: %s. klt %s (client), runner klt %s." % (
-            eng, run["backend"] or "backend not recorded", _g(run["engine_host"], "%s"), _g(run["instance_type"], "%s"), pin,
-            _g(run["client_klt_version"], "%s"), _g(run["runner_klt_version"], "%s")),
-        "- **PDK / OSDI pins (what the run loaded, against `sim/pins.json`)**: %s" % ru.pins_line(run),
-        "- **Commit**: `%s` of this repository%s. Run on %s at %s." % (prov["commit"], " (replayed from the saved report; not recorded there)" if prov.get("replay") else "", prov["host"], prov["date"]),
-        "- **klt status**: %s, %s corner(s) reported. One `.meas AVG i(VO)` per swept cycle and two `crossings` series per corner; the per-corner ngspice time is in each block." % (_g(run["status"], "%s"), _g(run["corner_count"], "%s")),
-        "",
-    ]
-    if prov["tables"] == "full" and run["corners"]:
-        cmp_ = nominal_comparison(run["corners"][0])
-        if cmp_:
-            head.append(cmp_)
-            head.append("")
-    head += [METHOD, "## Corners", ""]
-    body = []
-    for c in run["corners"]:
-        body += _corner_block(c, verdicts[c["corner_id"]], prov["tables"])
-        body += ["---", ""]
-    return "\n".join(head + body[:-2]).rstrip("\n") + "\n"
+        status_detail=" One `.meas AVG i(VO)` per swept cycle and two `crossings` series per corner; the per-corner ngspice time is in each block.",
+        pre_method=nominal_comparison, method=METHOD,
+        template="sim/pfd/pfd_sweep.spice.tmpl", generator="sim/pfd/gen_pfd_corner_request.py", corner_block=_corner_block)
 
 
 def _record_provenance(a):
@@ -478,7 +444,7 @@ def inputs_document(run, verdicts, pn_run, source_record):
                 % (source_record, c["corner_id"], bal["lo"]["phi_ps"], bal["hi"]["phi_ps"], bal["dur"]["both_s"] * 1e12, bal["tau0_ps"]))
         entries.append({"corner_id": pc["corner_id"], "vctrl_v": c["vctrl_v"],
                         "i_eff": {"value_a": bal["i_eff_a"], "tau0_ps": round(bal["tau0_ps"], 3), "source": src},
-                        "durations": dict({k: bal["dur"][k] for k in DURATIONS}, source=dsrc)})
+                        "durations": dict({k: bal["dur"][k] for k in pn.DURATIONS}, source=dsrc)})
     return {"t_ref_s": T_REF_S, "corners": entries}, missing
 
 
@@ -573,7 +539,6 @@ def main(argv=None):
     n = sub.add_parser("nominal", help="the nominal local run's readings from its wrdata file and curve")
     n.add_argument("--data", required=True, help="the deck's wrdata file: (t, i(VO), t, v(up), t, v(dn)) as ngspice writes it by default, or (t, i(VO), v(up), v(dn)) with wr_singlescale")
     n.add_argument("--curve", required=True, help="the script's curve.txt: phi_ps Q_fC Iavg_uA")
-    n.add_argument("--sched", help="unused: the schedule is gen_pfd_corner_request.py's (kept for the caller's symmetry)")
     n.add_argument("--vctrl-v", type=float, required=True)
     n.add_argument("--vdd-v", type=float, default=3.3)
     n.add_argument("--level-v", type=float, help="the crossing level (default VDD/2)")

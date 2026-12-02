@@ -10,8 +10,10 @@ name each device family uses.
 A generator states only which device families its circuit contains — the charge
 pump holds HV MOS alone, the prescaler chain HBT plus poly resistors, the
 loop-power body MOS + MIM + HBT — and keeps its own `models.pdk` string, lib
-path prefix, stages, shards, measurements and options. Nothing about the
-*content* of a request is decided here beyond the corner names themselves.
+path prefix, shards, measurements and options. Nothing about the *content* of a
+request is decided here beyond the corner names themselves, with one exception:
+the two DR-007 section 3 benches (sim/pfd, sim/pump-noise) sweep one grid, the
+MOS-only V_ctrl-variant grid below, and `mos_vctrl_corners` states it for both.
 
 Several generators run under `python3 -I`, which does not put the script's own
 directory on `sys.path`, so import this with an explicit entry (the pattern of
@@ -105,3 +107,47 @@ def bundle_corners(family):
     bundle_corners("mos") == ["ss", "tt", "ff"]
     """
     return [BUNDLE[b][family] for b in BUNDLES]
+
+
+# --- The MOS-only V_ctrl-variant grid the two DR-007 section 3 benches sweep: sim/pfd (the PFD
+# charge-vs-delay bench) and sim/pump-noise (the method-N charge-pump noise bench) pair corner for
+# corner on (process, temperature, VDD, V_ctrl), so the grid is stated once here. Both hold HV MOS
+# alone, so the MIM and HBT axes of the 135-point grid do not touch them; V_ctrl is a `corners.variants`
+# axis, a stated parameter (gate G4 open), never the VCO's lock point.
+STAGES = {"request-stage1.json": 1, "request-stage2.json": 2, "request-debug.json": "debug"}
+VCTRL_LIST_V = (1.65, 2.0)              # row 7's lower compliance edge, and the probe's point
+VARIANT = {1.65: "vctrl_1p65", 2.0: "vctrl_2p00"}
+
+
+def mos_vctrl_corners(stage, *, rails, vctrl_source, supply_waveforms=None):
+    """The `corners` object of that grid for STAGE (1, 2 or 'debug'): the debug point (mos_tt, 27 C,
+    V_STAGE1, V_ctrl = 2.0 V); stage 1 = MOS x TEMPS at V_STAGE1; stage 2 = the SLOW / TYP / FAST MOS
+    bundles x TEMPS x V_STAGE2; every stage-1 and stage-2 point at each VCTRL_LIST_V variant. The bench
+    names what is its own: RAILS, the supply pins that move as one rail (in insertion order);
+    VCTRL_SOURCE, the ideal source holding the pump's output at V_ctrl; SUPPLY_WAVEFORMS, if any, the
+    logic sources klt rescales with the rail (`corners.supply_waveforms`).
+
+        mos_vctrl_corners(1, rails=("VDD", "VHI"), vctrl_source="VCTRL")
+    """
+    supplies = {r: ([V_STAGE1] if stage in (1, "debug") else list(V_STAGE2)) for r in rails}
+    if stage == "debug":
+        cs = {"process": [section("mos", "tt")], "supply_v": supplies, "temperature_c": [27],
+              "variants": [{"name": VARIANT[2.0], "sources": {vctrl_source: 2.0}}]}
+    else:
+        cs = {"supply_v": supplies, "temperature_c": list(TEMPS),
+              "variants": [{"name": VARIANT[v], "sources": {vctrl_source: v}} for v in VCTRL_LIST_V]}
+        if stage == 1:
+            # the .lib section names (mos_tt, ...), not the short corner names MOS carries
+            cs["process"] = [section("mos", m) for m in MOS]
+        else:
+            cs["process"] = [{"name": b, "sections": [section("mos", BUNDLE[b]["mos"])]} for b in BUNDLES]
+    if supply_waveforms:
+        cs["supply_waveforms"] = list(supply_waveforms)
+    return cs
+
+
+def unit_count(cs):
+    """The units of a `corners` object: process x VDD rail x temperature, times its variants when it has
+    that axis. Stage 1 = 5 x 1 x 3 x 2 = 30, stage 2 = 3 x 2 x 3 x 2 = 36, the debug point 1."""
+    n = len(cs["process"]) * len(cs["supply_v"]["VDD"]) * len(cs["temperature_c"])
+    return n * len(cs["variants"]) if "variants" in cs else n

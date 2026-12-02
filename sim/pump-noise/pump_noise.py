@@ -40,8 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SIM = HERE.parent
 sys.path.insert(0, str(SIM))
-import ngpin  # noqa: E402  (the simulator pin check, computed from the report and sim/pins.json)
-import record_util as ru  # noqa: E402  (the klt report reader, the record commands' skeleton, the append-only guard)
+import record_util as ru  # noqa: E402  (the klt report reader, the record template and commands' skeleton, the append-only guard)
 
 # ---- the deck, as gen_requests.py renders it and as the parser expects the report to read.
 # state -> (copy suffix, CCVS output node, bias source, steering (UP, DN) on the cp instance)
@@ -57,9 +56,7 @@ OP_STEP = "op"
 RCAL_OHM = 1e3
 UNIT_A = "A/sqrt(Hz)"
 UNIT_V = "V/sqrt(Hz)"
-VCTRL_NOMINAL_V = 1.65                   # the body's value; the request's variants axis overrides it
-VCTRL_LIST_V = (1.65, 2.0)               # row 7's lower compliance edge, and the probe's point
-VARIANT = {1.65: "vctrl_1p65", 2.0: "vctrl_2p00"}
+VCTRL_NOMINAL_V = 1.65                   # the body's value; the request's variants axis (corner_set.VARIANT) overrides it
 IREF_A = 20e-6                           # I_cp ~ 200 uA, spec row 6 typical
 IREF_SPICE = "%gu" % (IREF_A * 1e6)      # as the body writes it
 CP_NETLIST = "design/netlist/cp.spice"
@@ -139,19 +136,6 @@ def spectrum_measurements():
     return out
 
 
-def process_sections(request):
-    """Every `.lib` section name a request's `corners.process` asks for, bare or bundled. klt passes a
-    bare name through opaquely, so a typo or a short corner name reaches the fleet and fails every
-    corner at the `.lib` card; the run script checks each against the model library first."""
-    out = []
-    for p in (request.get("corners") or {}).get("process") or []:
-        if isinstance(p, str):
-            out.append(p)
-        else:
-            out += [e if isinstance(e, str) else e.get("section") for e in p.get("sections") or []]
-    return [s for s in out if s]
-
-
 def options(keep_artifacts):
     return {
         # 90 s per corner: the serial bound 90 x 36 + 120 s stays under the fleet's 3600 s whole-job ceiling
@@ -173,16 +157,8 @@ def parse_corner(c):
     spec = {s: [ru.num(m.get(spectrum_measurement_name(s, k), {}).get("value")) for k in range(n_points())]
             for s in STATE_NAMES}
     spec[CAL[0]] = [ru.num(m.get(spectrum_measurement_name(CAL[0], k), {}).get("value")) for k in range(n_points())]
-    return {
-        "corner_id": c.get("corner_id", "?"),
-        "process": c.get("process"),
-        "sections": [],
-        "temperature_c": ru.num(c.get("temperature_c")),
-        "supply_v": dict(c.get("supply_v") or {}),
-        "vctrl_v": ru.supply(c, "VCTRL"),
-        "status": c.get("status"),
-        "diagnostics": [{"severity": d.get("severity"), "code": d.get("code"), "message": d.get("message")}
-                        for d in c.get("diagnostics") or [] if isinstance(d, dict)],
+    corner = ru.base_corner(c, "VCTRL")
+    corner.update({
         "noise_representation": c.get("noise_representation"),
         "raw": raw,
         "i_up": raw["up"],
@@ -191,7 +167,8 @@ def parse_corner(c):
         "i_off": raw["off"],
         "spec": spec,
         "total": {s: ru.num(m.get("%s.total" % s, {}).get("value")) for s in STATE_NAMES + (CAL[0],)},
-    }
+    })
+    return corner
 
 
 def parse_report(rep, request=None):
@@ -301,11 +278,10 @@ def _check_total(c, fails):
 
 def grade_corner(c):
     """The named checks a corner fails, as (code, message) pairs; empty means the corner is a result.
-    A corner klt itself could not run reports CORNER_ERROR alone."""
-    if c["status"] != "pass":
-        diags = "; ".join("%s %s" % (d["code"], (d["message"] or "").splitlines()[0][:160]) for d in c["diagnostics"] if d["code"]) or "no diagnostics"
-        return [("CORNER_ERROR", "klt reports status %s: %s" % (c["status"], diags))]
-    fails = []
+    A corner klt itself could not run reports CORNER_ERROR alone (sim/record_util.py's corner_error)."""
+    fails = ru.corner_error(c)
+    if fails:
+        return fails
     cal_ok = _check_calibration(c, fails)
     spec_ok = _check_spectra(c, fails)
     legs_ok = _check_legs(c, fails)
@@ -535,42 +511,17 @@ def _corner_block(c, fails, summ, tables):
 
 
 def record_markdown(run, prov, verdicts):
-    """The run's record: header, the method, one block per corner with the ten DR-007 section 5 fields."""
-    n = len(run["corners"])
-    n_pass = sum(1 for v in verdicts.values() if not v)
-    jobs = ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded"
-    pins_bad = " **The run did not load the pinned PDK files (see PDK / OSDI pins): not a result.**" if run["pin_mismatches"] else ""
-    eng = ngpin.engine(run["engine_version"]) if run["engine_version"] else "not reported"
-    pin = ngpin.verdict(run["engine_version"]) if run["engine_version"] else "pin not checked: no `engine_version` in the report"
-    head = [
-        "# pump-noise run %s: %s" % (prov["id"], prov["label"]),
-        "",
-        "**Result (method N, DR-007 section 3, charge pump only; simulated, not measured; no spec row graded): %d of %d corners pass the grader%s. Batch job%s %s.** Every corner's `pfd_cp_x_N2` is **missing**, never 0: the conversion has no I_eff or duration record yet (#519). %s" % (
-            n_pass, n, "" if n_pass == n else " (%d fail: %s)" % (n - n_pass, ", ".join(sorted(cid for cid, v in verdicts.items() if v)) or "none"),
-            "s" if len(run["job_ids"]) > 1 else "", jobs, prov["scope_note"]) + pins_bad,
-        "",
-        "- **V_ctrl is a stated parameter, not the VCO's graded lock point (gate G4, `sg13g2-vco`, open): until G4 closes no number here is a C-grid grade.** V_ctrl list run: %s." % (", ".join(ru.volts(v) + " V" for v in sorted({c["vctrl_v"] for c in run["corners"] if c["vctrl_v"] is not None})) or "unrecorded"),
-        "- **Request**: `%s` sha256 `%s`; circuit body `%s` sha256 `%s`, rendered from `sim/pump-noise/pump_noise.spice.tmpl` sha256 `%s` by `sim/pump-noise/gen_requests.py` sha256 `%s`; `klt sim` report `%s`." % (
-            prov["request"], prov["request_sha256"], prov["body"], prov["body_sha256"], prov["template_sha256"], prov["generator_sha256"], prov["report"]),
-        "- **Netlist**: `design/netlist/cp.spice` sha256 as recorded in the report's `netlist_closure`: `%s`%s." % (
+    """The run's record through the DR-007 section 5 template both benches share (sim/record_util.py's
+    `bench_record_markdown`): this bench's Result tag and tail, its netlist line, its method and its
+    corner blocks, one per corner with the ten fields."""
+    return ru.bench_record_markdown(
+        run, prov, verdicts, bench="pump-noise",
+        result_tag="method N, DR-007 section 3, charge pump only",
+        result_tail="Every corner's `pfd_cp_x_N2` is **missing**, never 0: the conversion has no I_eff or duration record yet (#519).",
+        netlist_bullet="- **Netlist**: `design/netlist/cp.spice` sha256 as recorded in the report's `netlist_closure`: `%s`%s." % (
             _g(run["cp_sha256"], "%s"), "" if prov.get("replay") else " (current file `%s`)" % _g(prov.get("cp_sha256_now"), "%s")),
-        "- **Simulator (DR-007 section 5 field 9)**: %s on the %s, `engine_host` %s; pin check: %s. klt %s (client), runner klt %s." % (
-            eng, run["backend"] or "backend not recorded", _g(run["engine_host"], "%s"), pin,
-            _g(run["client_klt_version"], "%s"), _g(run["runner_klt_version"], "%s")),
-        "- **PDK / OSDI pins (what the run loaded, against `sim/pins.json`)**: %s" % ru.pins_line(run),
-        "- **Commit**: `%s` of this repository%s. Run on %s at %s." % (prov["commit"], " (replayed from the saved report; not recorded there)" if prov.get("replay") else "", prov["host"], prov["date"]),
-        "- **klt status**: %s, %s corner(s) reported." % (_g(run["status"], "%s"), _g(run["corner_count"], "%s")),
-        "",
-        METHOD,
-        "## Corners",
-        "",
-    ]
-    body = []
-    for c in run["corners"]:
-        body += _corner_block(c, verdicts[c["corner_id"]], corner_summary(c), prov["tables"])
-        body.append("---")
-        body.append("")
-    return "\n".join(head + body[:-2]).rstrip("\n") + "\n"
+        method=METHOD, template="sim/pump-noise/pump_noise.spice.tmpl", generator="sim/pump-noise/gen_requests.py",
+        corner_block=lambda c, fails, tables: _corner_block(c, fails, corner_summary(c), tables))
 
 
 def _record_provenance(a):

@@ -20,11 +20,11 @@ the same trapezoid-on-the-solver's-points estimator the nominal script's awk app
 `crossings` series, v(up) and v(dn) at VDD/2, from which `sim/pfd/pfd_balance.py` reads the UP and
 DN pulse edges of every cycle. `sim/pfd/pfd_balance.py` grades and records the run.
 
-Corner grid from `sim/corner_set.py`: the PFD and the pump hold HV MOS only, so the MIM and HBT
-axes of the 135-point grid do not touch this deck (stage 1 = MOS {tt, ss, ff, sf, fs} x T {-40, 27,
-125} C at 3.300 V, 15 points; stage 2 = SLOW / TYP / FAST x T x supply {2.970, 3.630} V, 18
-sub-corners), and V_ctrl is a `corners.variants` axis over 1.65 V and 2.0 V, the list
-`sim/pump-noise` ran so every corner here has a spectra record to convert. REF and FB are
+Corner grid from `sim/corner_set.py`, the one `sim/pump-noise` sweeps too (`mos_vctrl_corners`, so
+every corner here has a spectra record to convert): the PFD and the pump hold HV MOS only, so the MIM
+and HBT axes of the 135-point grid do not touch this deck (stage 1 = MOS {tt, ss, ff, sf, fs} x T {-40,
+27, 125} C at 3.300 V, 15 points; stage 2 = SLOW / TYP / FAST x T x supply {2.970, 3.630} V, 18
+sub-corners), and V_ctrl is a `corners.variants` axis over 1.65 V and 2.0 V. REF and FB are
 rescaled with the rail (`corners.supply_waveforms`): a clock buffer on VDD drives the PFD.
 """
 import argparse
@@ -35,11 +35,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import corner_set  # noqa: E402
+import record_util as ru  # noqa: E402  (the generated files' write / --check, shared with sim/pump-noise/gen_requests.py)
 
 ROOT = HERE.parents[1]
 TEMPLATE = HERE / "pfd_sweep.spice.tmpl"
 BODY = HERE / "pfd_balance.cir"
-STAGES = {"request-stage1.json": 1, "request-stage2.json": 2, "request-debug.json": "debug"}
+REGEN = "python3 -I sim/pfd/gen_pfd_corner_request.py"   # what --check names as the way to regenerate a stale file
 # The two netlists, as the committed body (next to this generator) includes them: scripts/fetch-pll.sh's
 # sha256-verified PFD and design/netlist.sh's cp, both relative to sim/pfd/.
 PFD_NETLIST = "../../.fetched/sg13g2-pll/design/netlist/pfd.spice"
@@ -52,8 +53,6 @@ EDGE_PS = 100                     # REF / FB rise and fall time
 FB_HIGH_PS = 5000                 # FB high time after its rising edge
 LEVEL_V = 3.3                     # REF / FB logic high at the nominal rail; rescaled with VDD per corner
 TMAX_PS = 25                      # tran max step: the nominal record's `.tran 25p TSTOP 0 25p`
-VCTRL_LIST_V = (1.65, 2.0)        # row 7's lower compliance edge, and the probe's point (sim/pump-noise)
-VARIANT = {1.65: "vctrl_1p65", 2.0: "vctrl_2p00"}
 ICP_NOM_UA = 200                  # spec row 6 typical, for the record's comparison line
 
 # ---- fleet sizing (sim.md "Three budgets, and the fleet's whole-job ceiling").
@@ -157,33 +156,6 @@ def measurements(sched=None):
     return meas
 
 
-def supply(stage):
-    rails = [corner_set.V_STAGE1] if stage == 1 else list(corner_set.V_STAGE2)
-    return {"VDD": rails, "VREF": rails, "VFB": rails}
-
-
-def corners(stage):
-    """The corner grid of a stage (1, 2 or 'debug'), from corner_set.py."""
-    if stage == "debug":
-        cs = {"process": ["mos_tt"], "supply_v": supply(1), "temperature_c": [27],
-              "variants": [{"name": VARIANT[2.0], "sources": {"VO": 2.0}}]}
-    else:
-        cs = {"supply_v": supply(stage), "temperature_c": list(corner_set.TEMPS),
-              "variants": [{"name": VARIANT[v], "sources": {"VO": v}} for v in VCTRL_LIST_V]}
-        if stage == 1:
-            # the .lib section names (mos_tt, ...), not the short corner names corner_set.MOS carries
-            cs["process"] = [corner_set.section("mos", m) for m in corner_set.MOS]
-        else:
-            cs["process"] = [{"name": b, "sections": [corner_set.section("mos", corner_set.BUNDLE[b]["mos"])]}
-                             for b in corner_set.BUNDLES]
-    cs["supply_waveforms"] = ["VREF", "VFB"]
-    return cs
-
-
-def unit_count(cs):
-    return len(cs["process"]) * len(cs["supply_v"]["VDD"]) * len(cs["variants"]) * len(cs["temperature_c"])
-
-
 def options(keep_artifacts):
     return {
         "timeout_s": TIMEOUT_S, "keep_artifacts": keep_artifacts, "stage_model_inputs": True,
@@ -194,7 +166,7 @@ def options(keep_artifacts):
 
 
 def request(stage):
-    cs = corners(stage)
+    cs = corner_set.mos_vctrl_corners(stage, rails=("VDD", "VREF", "VFB"), vctrl_source="VO", supply_waveforms=("VREF", "VFB"))
     sched = phase_schedule()
     req = {
         "_comment": [
@@ -213,8 +185,8 @@ def request(stage):
         "batch": {"max_units_per_job": UNITS_PER_JOB, "max_concurrent_jobs": CONCURRENT_JOBS,
                   "job_timeout_s": JOB_TIMEOUT_S, "capacity_wait_s": CAPACITY_WAIT_S},
     }
-    n = unit_count(cs)
-    v = ", ".join("%g" % x for x in VCTRL_LIST_V)
+    n = corner_set.unit_count(cs)
+    v = ", ".join("%g" % x for x in corner_set.VCTRL_LIST_V)
     if stage == 1:
         req["_comment"].append("Stage 1 of the spec C-grid: MOS {tt,ss,ff,sf,fs} x T {-40,27,125} C at 3.300 V, each at V_ctrl {%s} V = %d corners (the HBT and MIM axes do not touch this netlist). Submitted with klt sim --backend batch --wait-for-capacity 600." % (v, n))
     elif stage == 2:
@@ -227,28 +199,9 @@ def request(stage):
 def documents():
     """Every generated file as {path: text}."""
     docs = {BODY: render_body()}
-    for name, stage in STAGES.items():
+    for name, stage in corner_set.STAGES.items():
         docs[HERE / name] = json.dumps(request(stage), indent=1) + "\n"
     return docs
-
-
-def write_all(docs):
-    for path, text in docs.items():
-        path.write_text(text)
-        print("wrote %s" % path.relative_to(ROOT))
-    return 0
-
-
-def check_all(docs):
-    bad = 0
-    for path, text in docs.items():
-        cur = path.read_text() if path.is_file() else None
-        if cur == text:
-            print("ok   %s is current" % path.relative_to(ROOT))
-        else:
-            bad += 1
-            print("STALE %s: regenerate with python3 -I sim/pfd/gen_pfd_corner_request.py" % path.relative_to(ROOT))
-    return 1 if bad else 0
 
 
 def main(argv=None):
@@ -261,7 +214,7 @@ def main(argv=None):
             print("%d %d %d %d" % (k, phi, t_ref, t_fb))
         return 0
     docs = documents()
-    return check_all(docs) if a.check else write_all(docs)
+    return ru.check_generated(docs, ROOT, REGEN) if a.check else ru.write_generated(docs, ROOT)
 
 
 if __name__ == "__main__":

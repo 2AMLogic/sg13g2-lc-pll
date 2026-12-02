@@ -9,11 +9,12 @@
 
 The circuit body is `pump_noise.spice.tmpl` with its two stated parameters substituted. The
 analysis steps, the measurements and the options come from `pump_noise.py`, the one definition the
-report parser also reads; only the corner grid is decided here, from `sim/corner_set.py`: the
-pump holds HV MOS alone, so the MIM and HBT axes of the 135-point grid do not touch it (15 distinct
-stage-1 points, the 18 stage-2 supply sub-corners), and V_ctrl is a `corners.variants` axis over
-1.65 V (row 7's lower compliance edge) and 2.0 V (the probe's point). The corner count of each
-stage is computed from the axes, never typed: stage 1 = 5 x 2 x 3, stage 2 = 3 x 2 x 2 x 3.
+report parser also reads; the corner grid is `sim/corner_set.py`'s `mos_vctrl_corners`, the one
+`sim/pfd` sweeps too (so the two benches pair corner for corner): the pump holds HV MOS alone, so the
+MIM and HBT axes of the 135-point grid do not touch it (15 distinct stage-1 points, the 18 stage-2
+supply sub-corners), and V_ctrl is a `corners.variants` axis over 1.65 V (row 7's lower compliance
+edge) and 2.0 V (the probe's point). The corner count of each stage is computed from the axes, never
+typed: stage 1 = 5 x 2 x 3, stage 2 = 3 x 2 x 2 x 3.
 """
 import argparse
 import json
@@ -26,6 +27,7 @@ sys.path.insert(0, str(HERE.parent))
 try:
     import corner_set
     import pump_noise as pn
+    import record_util as ru  # the generated files' write / --check, shared with sim/pfd/gen_pfd_corner_request.py
 finally:
     sys.path.pop(0)
     sys.path.pop(0)
@@ -33,7 +35,7 @@ finally:
 ROOT = HERE.parents[1]
 TEMPLATE = HERE / "pump_noise.spice.tmpl"
 BODY = HERE / "pump_noise.cir"
-STAGES = {"request-stage1.json": 1, "request-stage2.json": 2, "request-debug.json": "debug"}
+REGEN = "python3 -I sim/pump-noise/gen_requests.py"   # what --check names as the way to regenerate a stale file
 CP_INCLUDE = ".include ../../design/netlist/cp.spice"
 
 # The negative controls' faults: (what is wrong, the correct line, the wrong line it becomes).
@@ -43,38 +45,6 @@ NEGATIVE = {
     "dumped": ("both legs dumped in the copy labelled 'both asserted'",
                "XCP_B hi hi irefb voutb vdd 0 cp", "XCP_B lo lo irefb voutb vdd 0 cp"),
 }
-
-
-def variants():
-    return [{"name": pn.VARIANT[v], "sources": {"VCTRL": v}} for v in pn.VCTRL_LIST_V]
-
-
-def supply(stage):
-    rails = [corner_set.V_STAGE1] if stage == 1 else list(corner_set.V_STAGE2)
-    return {"VDD": rails, "VHI": rails}
-
-
-def corners(stage):
-    """The corner grid of a stage (1, 2 or 'debug'), from corner_set.py."""
-    if stage == "debug":
-        return {"process": ["mos_tt"], "supply_v": supply(1), "temperature_c": [27],
-                "variants": [{"name": pn.VARIANT[2.0], "sources": {"VCTRL": 2.0}}]}
-    cs = {"supply_v": supply(stage), "temperature_c": list(corner_set.TEMPS), "variants": variants()}
-    if stage == 1:
-        # the .lib section names (mos_tt, ...), not the short corner names corner_set.MOS carries
-        cs["process"] = [corner_set.section("mos", m) for m in corner_set.MOS]
-    else:
-        cs["process"] = [{"name": b, "sections": [corner_set.section("mos", corner_set.BUNDLE[b]["mos"])]}
-                         for b in corner_set.BUNDLES]
-
-    return cs
-
-
-def unit_count(cs):
-    n = len(cs["process"]) * len(cs["supply_v"]["VDD"]) * len(cs["temperature_c"])
-    if "variants" in cs:
-        n *= len(cs["variants"])
-    return n
 
 
 def render_body(vctrl=pn.VCTRL_NOMINAL_V, iref=pn.IREF_SPICE):
@@ -88,7 +58,7 @@ def render_body(vctrl=pn.VCTRL_NOMINAL_V, iref=pn.IREF_SPICE):
 
 
 def request(stage):
-    cs = corners(stage)
+    cs = corner_set.mos_vctrl_corners(stage, rails=("VDD", "VHI"), vctrl_source="VCTRL")
     keep = stage == "debug"
     req = {
         "_comment": [
@@ -104,8 +74,8 @@ def request(stage):
         "corners": cs,
         "options": pn.options(keep_artifacts=keep),
     }
-    n = unit_count(cs)
-    v = ", ".join("%g" % x for x in pn.VCTRL_LIST_V)
+    n = corner_set.unit_count(cs)
+    v = ", ".join("%g" % x for x in corner_set.VCTRL_LIST_V)
     if stage == 1:
         req["_comment"].append("Stage 1 of the spec C-grid: MOS {tt,ss,ff,sf,fs} x T {-40,27,125} C at 3.300 V, each at V_ctrl {%s} V = %d corners (the HBT and MIM axes do not touch this netlist)." % (v, n))
         req["backend"] = "batch"
@@ -121,27 +91,9 @@ def request(stage):
 def documents():
     """Every generated file as {path: text}."""
     docs = {BODY: render_body()}
-    for name, stage in STAGES.items():
+    for name, stage in corner_set.STAGES.items():
         docs[HERE / name] = json.dumps(request(stage), indent=1) + "\n"
     return docs
-
-
-def write_all(docs):
-    for path, text in docs.items():
-        path.write_text(text)
-        print("wrote %s" % path.relative_to(ROOT))
-
-
-def check_all(docs):
-    bad = 0
-    for path, text in docs.items():
-        cur = path.read_text() if path.is_file() else None
-        if cur == text:
-            print("ok   %s is current" % path.relative_to(ROOT))
-        else:
-            bad += 1
-            print("STALE %s: regenerate with python3 -I sim/pump-noise/gen_requests.py" % path.relative_to(ROOT))
-    return 1 if bad else 0
 
 
 def write_negative(kind, out_dir):
@@ -173,7 +125,7 @@ def main(argv=None):
         write_negative(a.negative, out)
         return 0
     docs = documents()
-    return check_all(docs) if a.check else (write_all(docs) or 0)
+    return ru.check_generated(docs, ROOT, REGEN) if a.check else ru.write_generated(docs, ROOT)
 
 
 if __name__ == "__main__":

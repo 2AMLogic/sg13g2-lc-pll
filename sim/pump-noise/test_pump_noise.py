@@ -84,12 +84,12 @@ def test_requests_name_library_sections_never_short_corner_names():
     section names, mos_<corner>."""
     for name in ("request-stage1.json", "request-stage2.json", "request-debug.json"):
         req = json.loads((HERE / name).read_text())
-        sections = pn.process_sections(req)
+        sections = ru.process_sections(req)
         assert sections and all(s.startswith("mos_") for s in sections), (name, sections)
         assert [p["name"] if isinstance(p, dict) else p for p in req["corners"]["process"]]   # non-empty axis
-    stage1 = pn.process_sections(json.loads((HERE / "request-stage1.json").read_text()))
+    stage1 = ru.process_sections(json.loads((HERE / "request-stage1.json").read_text()))
     assert stage1 == ["mos_tt", "mos_ss", "mos_ff", "mos_sf", "mos_fs"]
-    assert pn.process_sections({"corners": {"process": [{"name": "SLOW", "sections": [{"lib": "x.lib", "section": "mos_ss"}]}]}}) == ["mos_ss"]
+    assert ru.process_sections({"corners": {"process": [{"name": "SLOW", "sections": [{"lib": "x.lib", "section": "mos_ss"}]}]}}) == ["mos_ss"]
 
 
 def test_negative_bodies_change_exactly_one_steering_line(tmp_path):
