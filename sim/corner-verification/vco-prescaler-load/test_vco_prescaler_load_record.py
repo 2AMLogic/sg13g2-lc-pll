@@ -219,6 +219,8 @@ def test_ramp_header_labels_both_approximations_and_the_closed_309():
     text = "\n".join(mr.render_header(True, True))
     assert mr.APPROX_BASE in text and "Deck-level initialisation (%s supply ramp)" % mr.RAMP in text
     assert "PWL" in text and "Operator ruling 2026-12-01" in text and "applied at t = 0 with the supply at 0" in text
+    assert "rising zero crossings 40 to 70" in text
+    assert "Vpp over 10-20 ns (9-19 ns after the ramp ends)" in text
     assert "closed 2026-11-10" in text and "solver/model-card artefact" in text
     step = "\n".join(mr.render_header(True))
     assert "supply ramp" not in step and "closed 2026-11-10" in step

@@ -12,8 +12,8 @@ Commentary the reports cannot support -- a ruling's context, an untraced cause -
 number is then labelled an approximation, the leakage bound is quoted, and the 27 C units are compared with the unmodified 27 C records named by --control.
 --ramp (issue #173, operator ruling 2026-12-01; implies --dsubw): the reports come from the vco_loaded_dsubw_ramp.spice deck, where VSUP, VCT and
 the prescaler bias IRF ramp linearly from 0 over RAMP (PWL) and the 10 mV tank kick is applied at t = 0 with the supply at 0. Every 125 C number then
-carries both labels; f_osc and Vpp are read over the same windows as every other unit (19 ns after the ramp ends), while the startup proxy includes
-the ramp and is compared only within the ramp set -- the 27 C units are then compared with the step-start records named by --control (pass the
+carries both labels. Each unit uses rising zero crossings 40 to 70 for f_osc and measures Vpp over 10-20 ns (9-19 ns after the ramp ends).
+The startup proxy includes the ramp and is compared only within the ramp set -- the 27 C units are then compared with the step-start records named by --control (pass the
 dsubw-only 27 C control to isolate the ramp). The t = 0 operating-point supply current is not the operating current under the ramp, so the leakage
 bound is not expressed as a fraction of it.
 A corner that errored is listed with its diagnostic code and is never counted as a pass. Nothing is relaxed:
@@ -64,6 +64,7 @@ APPROX = "approximation (`dsubw` TNOM = 125 C)"
 APPROX_BASE = APPROX
 # --ramp: the label every 125 C number carries under the ramp deck (set in main; must stay the module's APPROX for the renderers).
 RAMP = "1 ns"   # the deck's ramp duration; test_vco_prescaler_load_record.py holds it equal to make_requests.RAMP
+RAMP_WINDOWS = "Each unit uses rising zero crossings 40 to 70 for f_osc and measures Vpp over 10-20 ns (9-19 ns after the ramp ends)."
 APPROX_RAMP = "approximation (`dsubw` TNOM = 125 C; %s supply ramp)" % RAMP
 # Leakage of one dsubw instance, reverse 1.65 V, 125 C, from 2AMLogic/sg13g2-vco#303 (record 20261107-213000-fe779ef-hot-startup-trace.md,
 # local single-point ngspice-46 probe; re-run in the #303 Doctor round: 5.0872e-10 / 1.65775e-12 A). 32 varactor instances in the pinned VCO.
@@ -209,8 +210,8 @@ def render_header(dsubw, ramp=False):
               "instead of stepping, and the deck's 10 mV tank `.ic` kick is applied at t = 0 with the supply at 0.** With the prescaler on the tank the DC operating-point "
               "homotopy of the step-start deck aborted at 125 C (VBIC self-heating thermal NaN after dynamic gmin, true gmin and source stepping all failed; records "
               "`20261110-dsubw125-stage{1,2}`); the circuit, the models and the VCO lines are otherwise unchanged. Operator ruling 2026-12-01 (issue #173, option a). "
-              "f_osc and Vpp are read over the same windows as every other unit (10-20 ns, %s after the ramp ends); the startup proxy includes the ramp and is compared "
-              "only within the ramp set (27 C control under the same ramp).\n" % (RAMP, RAMP, "19 ns")]
+              "%s The startup proxy includes the ramp and is compared "
+              "only within the ramp set (27 C control under the same ramp).\n" % (RAMP, RAMP, RAMP_WINDOWS)]
     return L
 
 
@@ -312,7 +313,7 @@ def render_control_27c(data, controls, ramp=False):
            _direction("Vpp", dv, [(x["vpp"], float(b["vpp"])) for x, b in pairs])]
     if ramp:
         return L + [summary,
-                    "- **The ramp is an initialisation only.** f_osc and Vpp are read 19 ns after the ramp ends, so a shift there beyond the control's 4-significant-figure rounding is not expected: "
+                    "- **The ramp is an initialisation only.** %s Shifts beyond the control's 4-significant-figure rounding are unexpected. At 27 C, " % RAMP_WINDOWS
                     + "; ".join(f_v) + ". The startup proxy includes the %s ramp and shifts by about its duration; the direction above is extracted from the simulation, not attributed." % RAMP, ""]
     return L + [summary,
                 "- **The control is close but not identical.** " + "; ".join(f_v + [_direction("startup proxy", dt, [(x["tst_ps"], float(b["tst_ps"])) for x, b in known])])
@@ -426,7 +427,7 @@ def render_provenance(rid, env, note, ramp=False):
     L += ["- **Simulator**: %s on the fleet (`engine_version`), %s. OSDI `mosvar.osdi` (both cases) and `psp103.osdi` + `r3_cmc.osdi` (loaded case, for the prescaler's rppd/rhigh; cornerRES.lib `res_<mim corner>` added to the loaded process sections) resolved on the runner under `$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/` (`options.osdi_preload`, runner-resolved; the PDK's prebuilt mosvar.osdi is byte-identical to the pinned compile, sha256 `25e64a37...fb41`)." % (engs, pinv),
           "- **Method**: per corner one `tran 1p 20n 0 2p`%s; fosc = 30 / time between zero rising crossings 40 and 70 of v(OUTP)-v(OUTN); Vpp over 10-20 ns%s. Same decks as `sim/vco-prescaler-load` except that the supply and Vctrl are `.param` axes, the probe BD is added%s (see `vco_*.spice`)." % (
               ("; VSUP, VCT and IRF ramp linearly from 0 over %s (PWL) and the deck's 10 mV `.ic` kick is applied at t = 0 with the supply at 0 (the #173 supply ramp)" % RAMP,
-               ", 19 ns after the ramp ends", " and the sources are ramped") if ramp else (" from the deck's 10 mV `.ic` kick", "", "")),
+               " (9-19 ns after the ramp ends)", " and the sources are ramped") if ramp else (" from the deck's 10 mV `.ic` kick", "", "")),
           "- **Load presented**: the prescaler input as in `sim/vco-prescaler-load` (`design/netlist/prescaler.spice`, instance X1 on OUTP/OUTN, ideal 50 uA IREF, sha256 `%s`); G1 device-level figure from `sim/prescaler-div89/records/20261106-222812-0ffb789-cin.md`: 1.837 fF (5.0 GHz) / 1.950 fF (5.5 GHz) differential. Routing capacitance not included." % prescaler_sha256(),
           "- **Provenance**: requests and bodies in this directory; commit `%s`." % os.environ.get("REC_SHA", "see git"), ""]
     if note:

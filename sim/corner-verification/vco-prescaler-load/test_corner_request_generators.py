@@ -66,6 +66,7 @@ def test_vco_request_inventory(load_generator):
         assert requests[ramp]["corners"]["params"] == requests[name]["corners"]["params"]
         assert requests[ramp]["netlist"] == "vco_loaded_dsubw_ramp.spice"
         assert any("supply ramp" in c or "ramp linearly" in c for c in requests[ramp]["_comment"])
+        assert any("vpp window starts 9 ns after the ramp ends" in c for c in requests[ramp]["_comment"])
     for tag in ("loaded", "unloaded"):
         expected.update(f"request-{tag}-{suffix}.json" for suffix in ("nominal", "stage2", "stage2-125C"))
         for corner in ("SLOW", "TYP", "FAST"):

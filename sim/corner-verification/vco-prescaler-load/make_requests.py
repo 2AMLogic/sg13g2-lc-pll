@@ -113,8 +113,8 @@ def req(tag, stage, shard=None, temps=tuple(corner_set.TEMPS), dsubw=False, ramp
     if ramp:
         comment.append("APPROXIMATION (issue #173 operator ruling 2026-12-01, deck-level initialisation): VSUP, VCT and the prescaler bias IRF ramp linearly from 0 over %s "
                        "(PWL) instead of stepping, and the 10 mV tank .ic kick is applied at t = 0 with the supply at 0. The DC operating-point homotopy of the step-start deck "
-                       "(what aborted at 125 C with the prescaler attached) is not solved. fosc_t40 and vpp are read over the same windows (%s after the ramp ends); tst includes the ramp "
-                       "and is compared only within the ramp set (27 C control under the same ramp)." % (RAMP, "19 ns" if TSTOP == "20n" else TSTOP))
+                       "(what aborted at 125 C with the prescaler attached) is not solved. The vpp window starts 9 ns after the ramp ends. The startup proxy tst includes the ramp "
+                       "and is compared only within the ramp set (27 C control under the same ramp)." % RAMP)
     d = {"_comment": comment, "netlist": "vco_%s%s%s.spice" % (tag, "_dsubw" if dsubw else "", "_ramp" if ramp else ""), "netlist_source": "schematic",
          "engine": "ngspice", "backend": "batch", "models": {"pdk": "ihp-sg13g2"},
          "analysis": {"kind": "tran", "args": "1p %s 0 2p" % TSTOP}}
