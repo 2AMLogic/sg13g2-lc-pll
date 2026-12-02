@@ -235,12 +235,13 @@ def base_corner(c, vctrl_source):
 
 def corner_error(c):
     """[("CORNER_ERROR", message)] for a corner klt itself did not run to `pass` (its status, then the
-    diagnostics' codes and first lines, cut at 160 characters): the one check such a corner reports. []
+    diagnostics' codes and first lines, cut at 160 characters; a diagnostic whose message is empty or
+    absent contributes its code alone): the one check such a corner reports. []
     for a corner that ran, so a bench's `grade_corner` starts with `fails = corner_error(c)` and
     returns it at once when it is not empty."""
     if c["status"] == "pass":
         return []
-    diags = "; ".join("%s %s" % (d["code"], (d["message"] or "").splitlines()[0][:160]) for d in c["diagnostics"] if d["code"]) or "no diagnostics"
+    diags = "; ".join("%s %s" % (d["code"], ((d["message"] or "").splitlines() or [""])[0][:160]) for d in c["diagnostics"] if d["code"]) or "no diagnostics"
     return [("CORNER_ERROR", "klt reports status %s: %s" % (c["status"], diags))]
 
 
