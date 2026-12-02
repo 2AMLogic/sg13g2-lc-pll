@@ -10,10 +10,12 @@ name each device family uses.
 A generator states only which device families its circuit contains — the charge
 pump holds HV MOS alone, the prescaler chain HBT plus poly resistors, the
 loop-power body MOS + MIM + HBT — and keeps its own `models.pdk` string, lib
-path prefix, shards, measurements and options. Nothing about the *content* of a
-request is decided here beyond the corner names themselves, with one exception:
-the two DR-007 section 3 benches (sim/pfd, sim/pump-noise) sweep one grid, the
-MOS-only V_ctrl-variant grid below, and `mos_vctrl_corners` states it for both.
+path prefix, shards, measurements and options. Two shared pieces do live here
+because every generator that uses them must stay in lockstep: the MOS-only
+V_ctrl-variant grid both DR-007 section 3 benches (sim/pfd, sim/pump-noise)
+sweep (`mos_vctrl_corners`), and the PSP103 OSDI preload pair every HV-MOS
+request generator needs (`OSDI_PSP103` / `osdi_preload`, so `psp103.osdi` and
+`psp103_nqs.osdi` cannot drift apart).
 
 Several generators run under `python3 -I`, which does not put the script's own
 directory on `sys.path`, so import this with an explicit entry (the pattern of
@@ -47,6 +49,23 @@ FAMILY = {
 # helpers below instead when a request needs absolute paths; either way it must
 # end in the path separator.
 LIB = "libs.tech/ngspice/models/"
+
+# --- PSP103 OSDI preload shared by every HV-MOS request generator (issue #559).
+# The PDK's MOS decks instantiate `pspnqs103va` cards alongside `psp103`, so
+# `psp103.osdi` and `psp103_nqs.osdi` always travel together (issues #429, #451,
+# #456, #466); `scripts/check_osdi_preload.py` guards that invariant.
+OSDI_DIR = "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/"
+OSDI_PSP103 = (
+    OSDI_DIR + "psp103.osdi",
+    OSDI_DIR + "psp103_nqs.osdi",
+)
+
+
+def osdi_preload(*extra):
+    """A fresh `options.osdi_preload` list carrying OSDI_PSP103 plus any EXTRA
+    OSDI paths or filenames (bare filenames like ``"r3_cmc.osdi"`` resolve under
+    OSDI_DIR). Returns a new list so callers can safely append."""
+    return list(OSDI_PSP103) + [e if "/" in e else OSDI_DIR + e for e in extra]
 
 # --- DR-004 stage-2 bundles, in spec order. The "res" entry is the
 # "poly-resistor corner of the grid point they are on" of

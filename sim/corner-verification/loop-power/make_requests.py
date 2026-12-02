@@ -58,8 +58,7 @@ def req(stage):
             "params": {"vddv": list(corner_set.V_STAGE2)},
         }
     d["options"] = {"timeout_s": 600, "keep_artifacts": True,
-                    "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                                     "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"]}
+                    "osdi_preload": corner_set.osdi_preload()}
     return d
 
 
@@ -115,7 +114,7 @@ def res_stage2(m40=False):
     d = req(2)
     for p in d["corners"]["process"]:
         p["sections"] += corner_set.bundle_sections(p["name"], ("res",))
-    d["options"]["osdi_preload"].append("$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi")
+    d["options"]["osdi_preload"] = corner_set.osdi_preload("r3_cmc.osdi")
     d["options"]["ngspice_init"] = ["set ngbehavior=hsa"]
     d["_comment"].append("RESISTOR LOADING (issue #164): same 18 stage-2 sub-corners as request-stage2.json, plus cornerRES.lib (SLOW/TYP/FAST = res_wcs/res_typ/res_bcs) and the r3_cmc OSDI. Stage 1 (135 points, independent MOS x MIM x HBT axes) has no resistor axis and is not re-run.")
     if m40:

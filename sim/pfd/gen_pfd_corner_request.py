@@ -160,8 +160,7 @@ def options(keep_artifacts):
     return {
         "timeout_s": TIMEOUT_S, "keep_artifacts": keep_artifacts, "stage_model_inputs": True,
         "ngspice_init": ["set ngbehavior=hsa", "set measureprec=12", "set numdgt=10"],
-        "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                         "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"],
+        "osdi_preload": corner_set.osdi_preload(),
     }
 
 

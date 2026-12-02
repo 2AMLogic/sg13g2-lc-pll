@@ -157,9 +157,7 @@ def cmd_request(a):
         "measurements": [{"name": n, "spice": c, "unit": u} for n, c, u in ms],
         "options": {"timeout_s": 1500, "stage_model_inputs": True, "keep_artifacts": False,
                     "ngspice_init": ["set ngbehavior=hsa"],
-                    "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                                     "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi",
-                                     "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"]},
+                    "osdi_preload": corner_set.osdi_preload("r3_cmc.osdi")},
     }
     # one unit is ~10 minutes of ngspice; the fleet kills a job at 3600 s, so shard 2 units per job
     req["batch"] = {"max_units_per_job": 2, "max_concurrent_jobs": 6}

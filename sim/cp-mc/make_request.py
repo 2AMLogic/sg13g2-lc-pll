@@ -76,8 +76,7 @@ def build_request(flt, *, n, seed, probe=False, grid="full", label=""):
         "analysis_steps": steps,
         "measurements": meas,
         "options": {"timeout_s": 5, "stage_model_inputs": True,
-                    "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                                     "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"],
+                    "osdi_preload": corner_set.osdi_preload(),
                     "threads_per_worker": 1,
                     "ngspice_init": ["set ngbehavior=hsa", "set num_threads=1"]},
     }
