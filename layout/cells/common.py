@@ -379,10 +379,6 @@ def net_pins(groups, reports, origins):
 # generated arrays place same-column pads on one x (S columns, D columns, gate columns), so
 # 0.3 um separates distinct columns and never merges two.
 COLUMN_TOL_UM = 0.3
-# Per-(net, block) routing trunk: one horizontal track above the block's bbox, stacked
-# 1.0 um per net so neighbouring trunks clear the deck's Metal2/Metal3 spacing.
-TRUNK_MARGIN_UM = 1.2
-TRUNK_TRACK_UM = 1.0
 
 
 def _pin(p):
@@ -420,27 +416,6 @@ def column_chains(pins):
         for chain in chains:
             for a, b in zip(chain, chain[1:]):
                 legs.append({"from_pin": _pin(a), "to_pin": _pin(b)})
-    return legs
-
-
-def chain_links(pins, bboxes, tracks, plane):
-    """Legs tying one (net, block)'s column chains (and its TAP_* ring port) together
-    through one horizontal trunk above the block: a leg between two chain tops is forced
-    through waypoints at (chain-top x, trunk y), so its vertical escape runs at the pin's
-    own column -- crossing only same-net rows and the gate rows at their own x -- and the
-    horizontal run sits above every pad of the block. `tracks` stacks the per-net trunks
-    (keyed by block; rails and signals stack independently per `plane`)."""
-    legs = []
-    for block, chains in sorted(_block_chains(pins).items()):
-        if len(chains) < 2:
-            continue
-        k = tracks.get((block, plane), 0)
-        tracks[(block, plane)] = k + 1
-        yt = bboxes[block]["y1"] + TRUNK_MARGIN_UM + k * TRUNK_TRACK_UM
-        tops = [c[-1] for c in sorted(chains, key=lambda c: c[-1]["x"])]
-        for a, b in zip(tops, tops[1:]):
-            legs.append({"from_pin": _pin(a), "to_pin": _pin(b),
-                         "waypoints_um": [[a["x"], yt], [b["x"], yt]]})
     return legs
 
 
@@ -547,9 +522,12 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     with open(os.path.join(out_dir, f"{cell}.compose.json"), "w") as f:
         json.dump(req, f, indent=1, sort_keys=True)
     rc, rep = klt(["gen-compose", f"{cell}.compose.json", "--format", "json"], out_dir)
-    # exit 3 is gen-compose's partial success (nets in unrouted_nets[]): recorded below,
-    # never silently accepted; every other non-zero exit is a failure.
-    if rc not in (0, 3) or "error" in rep:
+    # exit 3 is gen-compose's partial success (nets in unrouted_nets[]). Only a requested route
+    # may return it: the outcome is recorded below as routing status "partial", which
+    # gen_cells.py --check and the committed-record check refuse (#350). A placement-only request
+    # carries no connectivity[], so it has nothing to leave unrouted: exit 3 is a failure there,
+    # as are every other non-zero exit and an error report.
+    if (rc != 0 and not (rc == 3 and route)) or "error" in rep:
         raise RuntimeError(f"klt gen-compose failed for {cell}: {rep}")
     if route:
         nets_rep, unrouted = rep.get("nets", []), rep.get("unrouted_nets", [])
