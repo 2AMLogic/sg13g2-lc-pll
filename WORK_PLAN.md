@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T19:38:56Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T23:54:47Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -45,8 +45,6 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
 - **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
-- **#580**: Remove repeated full-series crossing scans from PFD pulse_intervals
-- **#582**: Remove the pnpm prerequisite from npm check aliases
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -63,14 +61,14 @@ Issues currently being built (`loom:building`).
 - **#206**: spec: state clock output swing and load for a downstream TX mux
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
 - **#567**: ngspice-47 (the pin) cannot solve the pinned VCO's operating point: VBIC self-heating thermal NaN at every temperature; the fleet now runs 47
-- **#575**: Reuse parsed pump-noise reports across batch corner conversions
-- **#583**: Remove repeated full-series scans and unguarded CLI execution from scripts/divider_speed_counts.py
+- **#589**: Share the charge-pump negative-control fixture and require both PMOS width edits
+- **#595**: Remove eager full-body parsing and repeated full-series scans from sim/divider-elab/trace_raw.py
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#596**: perf(divider): read header only on --list and bisect sparse trace lookups
 
 ## Approved (Awaiting Merge)
 
@@ -79,6 +77,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
 - **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
 - **#566**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#594**: sim(vco-smoke): record ngspice-47 OP investigation and reproducer — closes #567
 
 ## Proposed
 
@@ -98,7 +97,6 @@ Issues carrying `loom:curated`.
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4) *(curated)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
 - **#567**: ngspice-47 (the pin) cannot solve the pinned VCO's operating point: VBIC self-heating thermal NaN at every temperature; the fleet now runs 47 *(curated)*
-- **#575**: Reuse parsed pump-noise reports across batch corner conversions *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -117,12 +115,12 @@ _None._
 | Operator merge-risk holds | 3 |
 | Very important | 1 |
 | Important | 12 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 3 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
 | In Progress (`loom:building`) | 7 |
 | Held, no other bucket | 5 |
-| PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 3 |
-| Curated | 15 |
+| PRs awaiting review | 1 |
+| Approved PRs awaiting merge | 4 |
+| Curated | 14 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
