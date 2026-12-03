@@ -42,6 +42,10 @@ def top_instance(lines, name):
     raise AssertionError("no %s instance in pll_top.spice" % name)
 
 
+def _code_width(pins, prefix):
+    return sum(bool(re.fullmatch(prefix + r"\d+", pin)) for pin in pins)
+
+
 def tied_code():
     """(M, A, m_width, a_width) from the XDIV instance, using the divider's own pin order."""
     lines = _read()
@@ -50,8 +54,8 @@ def tied_code():
     inst = top_instance(lines, "XDIV")
     conn = dict(zip(pins, inst[1:1 + len(pins)]))
     assert inst[1 + len(pins)] == "divider", "XDIV pin count does not match the divider subckt"
-    mw = len([p for p in pins if re.fullmatch(r"M\d+", p)])
-    aw = len([p for p in pins if re.fullmatch(r"A\d+", p)])
+    mw = _code_width(pins, "M")
+    aw = _code_width(pins, "A")
 
     def val(prefix, w):
         v = 0
@@ -91,8 +95,10 @@ def test_narrow_counter_would_be_flagged():
 
 
 # --- boolean model of acounter: the shared evaluator, fed this netlist's subckts ---------------------------------
-def _run_load(a_code, width, pre_state):
-    c = csm.Cell(csm.subckts(_read()), "acounter")
+def _run_load(a_code, width, pre_state, subs=None):
+    if subs is None:
+        subs = csm.subckts(_read())
+    c = csm.Cell(subs, "acounter")
     # arbitrary pre-state for every flop except MC, then one load clock (TC = 1), then free-run (TC = 0)
     for k, q in enumerate(sorted(q for _, q in c.flops if q != "MC")):
         c.state[q] = (pre_state >> k) & 1
@@ -110,10 +116,11 @@ def _run_load(a_code, width, pre_state):
 
 
 def test_acounter_mc_high_for_exactly_a_clocks():
-    _, _, _, aw = tied_code()
+    subs = csm.subckts(_read())
+    aw = _code_width(subs["divider"][0], "A")
     for a in range(2 ** aw):
         for pre in range(2 ** aw):
-            hist, c = _run_load(a, aw, pre)
+            hist, c = _run_load(a, aw, pre, subs)
             assert sum(hist) == a, "A = %d (pre-state %d): MC history %s" % (a, pre, hist)
             assert hist[:a] == [1] * a and not any(hist[a:]), "A = %d: MC not a single run of A ones: %s" % (a, hist)
             assert all(v == 0 for k, v in c.state.items()), "counter did not hold at zero for A = %d" % a
