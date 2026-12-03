@@ -34,27 +34,32 @@ def skew_netlist(lines):
     edited = set()
     in_leg = found_leg = False
     device = None
+    joins_previous = False
     for i, line in enumerate(lines):
+        # ngspice recognizes the trailing backslash pair even inside a comment.
+        joins_next = line.rstrip().endswith(r"\\")
         code = re.split(r"(?<!\S)\$|;|//", line, maxsplit=1)[0]
         fields = code.split()
-        if not fields or fields[0].startswith(("*", "#")):
-            continue
-        if device and fields[0].startswith("+"):
-            raise ValueError(f"unsupported continuation on cp_leg_p {device}")
-        device = None
-        if fields[0].lower() == ".subckt":
+        name = fields[0].upper() if fields else ""
+        # Blank lines, comments and '+' continuations belong to the preceding card.
+        if name and not name.startswith(("*", "#", "+")):
+            device = None
+        if name == ".SUBCKT":
             in_leg = len(fields) > 1 and fields[1].lower() == "cp_leg_p"
             if in_leg and found_leg:
                 raise ValueError("duplicate .subckt cp_leg_p")
             found_leg = found_leg or in_leg
-        elif fields[0].lower() == ".ends":
+        elif name == ".ENDS":
             in_leg = False
-        elif in_leg and fields[0].upper() in targets:
-            device = fields[0].upper()
+        elif in_leg and name in targets:
+            device = name
             if device in edited:
                 raise ValueError(f"duplicate {device} in cp_leg_p")
             lines[i] = widen_pmos(code, line, device)
             edited.add(device)
+        if device and (joins_previous or joins_next or name.startswith("+")):
+            raise ValueError(f"unsupported continuation on cp_leg_p {device}")
+        joins_previous = joins_next
     if edited != targets:
         raise ValueError(f"missing {', '.join(sorted(targets - edited))} in cp_leg_p")
     return "".join(lines)

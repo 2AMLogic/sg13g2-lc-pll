@@ -11,6 +11,7 @@ NETLIST = (ROOT / "design/netlist/cp.spice").read_bytes()
 GENERATOR = ROOT / "scripts/skew-cp-netlist.py"
 XM1 = b"XM1 tail IBP VDD VDD sg13_hv_pmos w=3.8u"
 XM2 = b"XM2 sw ICP tail VDD sg13_hv_pmos w=3.8u"
+CONTINUED_WIDTH = b"\\" * 2 + b"\nw=4.0u"
 
 
 def generate(tmp_path, netlist):
@@ -65,7 +66,12 @@ def test_rejects_ambiguous_edit(tmp_path, extra):
         b"\n+ w=4.0u",
         b"\n* device parameters\n\n  +W\t= 4.0u",
         b"\n# comment\n+ w=4.0u",
-        b" " + b"\\" * 2 + b"\nw=4.0u",
+        b" " + CONTINUED_WIDTH,
+        b" $ device parameters " + CONTINUED_WIDTH,
+        b" ; device parameters " + CONTINUED_WIDTH,
+        b" // device parameters " + CONTINUED_WIDTH,
+        b"\n# device parameters " + CONTINUED_WIDTH,
+        b"\n// device parameters " + CONTINUED_WIDTH,
         b",w=4.0u",
     ],
 )
@@ -78,10 +84,19 @@ def test_rejects_width_overrides(tmp_path, device, override):
     assert not result.stdout
 
 
+@pytest.mark.parametrize("device", [XM1, XM2])
+def test_rejects_target_joined_to_preceding_card(tmp_path, device):
+    source = NETLIST.replace(device, b"// continued " + b"\\" * 2 + b"\n" + device)
+    result = generate(tmp_path, source)
+    assert result.returncode != 0
+    assert not result.stdout
+
+
 def test_preserves_spacing_comments_and_unrelated_continuations(tmp_path):
     source = NETLIST.replace(b"w=3.8u", b"W \t=  3.8u")
     source = source.replace(b"m=10\n", b"m=10 $ w=4.0u\n")
     source = source.replace(b"XSWO VOUT UPB", b"XSWO VOUT\n+ UPB")
+    source = source.replace(b"XSWD VDUMP UP", b"XSWD VDUMP " + b"\\" * 2 + b"\nUP")
     source = source.replace(b"\n", b"\r\n")
     result = generate(tmp_path, source)
     assert result.returncode == 0, result.stderr
