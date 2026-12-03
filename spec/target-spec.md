@@ -91,6 +91,7 @@ DR-001; **L** = linear phase-domain model (§4); **T** = ngspice transient
 | 12 | Supply plan | see §5 | | | | review | C-grid | target, not met |
 | 13 | PVT corner set | see §Corner set | | | | | | target |
 | 14 | Signoff | DRC + LVS clean with the VCO in place; post-layout re-verified | | | `klt drc`, `klt lvs`, `klt extract` on the integrated layout | tool | n/a | target, not met |
+| 15 | PLL clock output for the 5.0 GHz SerDes TX mux ([DR-006](decision-records/DR-006-clock-output-swing-and-load.md), proposed) | The consumer requests ≥ 0.4 Vpp per pin (≥ 0.8 Vpp differential for a balanced pair). The consumer used a 0.6 V common-mode stimulus and reports that this swing failed to switch the mux at ss / 1.08 V. A sufficient swing is unknown. | | | PLL output pair undefined. The load is the self-biased, AC-coupled `mux2to1_cml` squarer at `ckp/ckn`, before the two 7 × 7 µm coupling capacitors (SerDes deck at `f72fa11`). The consumer supplies no scalar impedance. PLL supply 2.97–3.63 V (3.3 V nominal, §5). The allowed driver common-mode range is open. | **T owed.** Drive the pinned receiver or a transient-validated equivalent. Report per-pin and differential Vpp at the mux clock pins and verify mux switching on the same run, including the receiver’s ss / 1.08 V case. | C-grid | **not met / not claimed.** I6 targets ≥ 0.40 Vpp differential at the unbuffered tank. The cited tank simulation covers 3.670–4.327 GHz into the prescaler alone. The required voltage gain at 5.0 GHz and the feasibility of a second tank tap remain open under Q1 and the §1 budget. |
 
 ## 3. Kvco range the loop is designed and graded over
 
@@ -335,3 +336,12 @@ The loop is graded on the **same grid** as the VCO so the two are comparable.
   (`N = 8·M + A`) is unchanged. The ≤ 2.1 fF input-load budget still applies; G1 and G2 are not closed by this note,
   and the VCO re-check with the new first stage's load is open (#160). The swallow counter that row 3 needs is 3 bits
   (A in [0, 7]); DR-005 stage 3 records it.
+
+- **Row 15 and Q1 / gates (DR-006, proposed).** The consumer requests 0.4 Vpp per pin
+  (0.8 Vpp differential) or more at its 5.0 GHz mux input. Its bench used a 0.6 V common-mode offset.
+  Row 15 is **not met / not claimed**. The prescaler-loaded tank sweep ran below the target band.
+  **Q1 remains open** until a loaded 5.0 GHz transient establishes the swing and switching at the receiver,
+  and a differential load probe accounts for the current prescaler, any proposed tap and routing against
+  the 2.1 fF ceiling (§1). **G1 and G2 remain open.** If a tank buffer is adopted, it is designed here.
+  R-VCO-3 requires a record on `sg13g2-vco` to supersede VCO row 7's no-buffer statement and re-grade
+  VCO rows 1 and 2. G2 also checks swing and startup with the buffer attached.
