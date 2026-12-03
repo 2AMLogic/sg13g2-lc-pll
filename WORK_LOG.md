@@ -6,6 +6,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-03
 
+- **PR #604**: perf(divider): settle counter gates in dependency order
+- **Issue #601** (closed): Remove redundant relaxation passes and repeated netlist parsing from counter_state_model.py
+- **PR #602**: perf(divider): sort the MC schedule once per corner and bisect the CK windows
+- **Issue #599** (closed): Remove repeated MC event sorting and full-series CK scans from sim/divider-elab/divider_corner_record.py
 - **Issue #589** (closed): Share the charge-pump negative-control fixture and require both PMOS width edits
 - **PR #592**: fix: require both PMOS width edits in charge-pump controls
 - **Issue #598** (closed): Remove dense waveform sampling from bulk PFD grader fixtures
