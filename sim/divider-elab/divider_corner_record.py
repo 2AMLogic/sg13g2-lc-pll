@@ -16,6 +16,8 @@ file's sha256 for the requested setup.
 import argparse
 import json
 import sys
+from bisect import bisect_left, bisect_right
+from math import inf, isfinite
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -37,14 +39,46 @@ def _meas(c, name):
     return {}
 
 
-def mc_high_at(rise, fall, t):
+def _ordered(times):
+    """True when a crossing series is finite and non-decreasing, so bisection can bound a window in it."""
+    previous = -inf
+    for t in times:
+        if not isfinite(t) or t < previous:
+            return False
+        previous = t
+    return True
+
+
+def _mc_state_lookup(rise, fall):
+    """Prepare repeated MC-state lookups on one corner: the (rise, fall) schedule is merged and sorted here, once,
+    and every finite query bisects it. Because (x, 0) sorts before (x, 1), the last event at or before t is the rise
+    when both switch at the same instant, exactly as the linear walk has it; a non-finite event time or query keeps that walk."""
     ev = sorted([(x, 1) for x in rise] + [(x, 0) for x in fall])
-    state = 1 if (ev and ev[0][1] == 0) else 0   # first event a fall: MC started high
-    for x, s in ev:
-        if x > t:
-            break
-        state = s
-    return state
+    init = 1 if (ev and ev[0][1] == 0) else 0   # first event a fall: MC started high
+
+    def walk(t):
+        state = init
+        for x, s in ev:
+            if x > t:
+                break
+            state = s
+        return state
+
+    if not all(isfinite(x) for x, _ in ev):
+        return walk
+    times = [x for x, _ in ev]
+
+    def state_at(t):
+        if not isfinite(t):
+            return walk(t)
+        i = bisect_right(times, t)
+        return ev[i - 1][1] if i > 0 else init
+
+    return state_at
+
+
+def mc_high_at(rise, fall, t):
+    return _mc_state_lookup(rise, fall)(t)
 
 
 def grade_run(c):
@@ -65,10 +99,16 @@ def grade_run(c):
     if len(fb) < 4:
         row["why"] = "no toggle (fewer than 4 FB edges)"
         return row
+    mc_high = _mc_state_lookup(cr["mc_rise"]["times"], cr["mc_fall"]["times"])
+    ck_ordered = _ordered(ck)
     ns = []
     for x, y in zip(fb, fb[1:]):
-        e = [t for t in ck if x <= t < y]
-        hi = sum(1 for t in e if mc_high_at(cr["mc_rise"]["times"], cr["mc_fall"]["times"], t - LEAD))
+        if ck_ordered and isfinite(x) and isfinite(y):
+            lo = bisect_left(ck, x)
+            e = ck[lo:bisect_left(ck, y, lo)]
+        else:
+            e = [t for t in ck if x <= t < y]
+        hi = sum(1 for t in e if mc_high(t - LEAD))
         ns.append((8 * len(e) + hi, len(e), hi))
     row["first_n"] = ns[0][0]   # start-up window: the counter state at t = 0 is arbitrary (DC operating point); reported, not graded
     ns = ns[1:]
