@@ -189,23 +189,40 @@ This follow-up does not close the divider grading. This PR's own divider record,
   N = 8 M + A with M ≥ 3. On the M-counter's 3 → 2 transition, the upper-bit decode is already high. From `q0n`,
   one NAND2 drives `DTN` and a second gate (an inverter) drives `DT`. The full `q1` path to `DT` has four gates.
   The same `q0n` supplies the bit-1 borrow flag. Both counters use complementary flop outputs and the `CK → CKL`
-  buffer uses `inv2x_hv`. The `klt sim` grid used the ramped-start divider bench at **3.300 V**, ideal differential drive,
-  160 ns speed and 650 ns count requests, and the same grader as #197. Batch jobs `klt-sim-5fc6f3610db1` and
-  `klt-sim-dd9f2fd84f0c` yielded **50 of 54 expected divides, one wrong N and three ungraded** (previously 47, 0 and 7).
-  All previous passes retained their N, including all 18 count cases at 100 MHz. [Corner record](../../sim/divider-elab/records/20261130-494010f-corners.md)
+  buffer uses `inv2x_hv`. The converter now drives 14 µm of buffer input gate width, twice the former 7 µm.
+  The first stage still drives three equal-sized inverters in parallel on the second stage. [Divider netlist](../../design/netlist/divider.spice)
 
-  The SLOW/125 °C, 625 MHz divider case gave N = 100 at 3.300 V. At TYP/125 °C and 687.5 MHz, A = 4 and A = 0
-  also passed. In the two passing A = 4 traces, `DT` crossed 1.65 V 192–219 ps before capture. The shortest
-  data-to-clock crossing intervals were 128 ps (SLOW, 625 MHz) and 113 ps (TYP, 687.5 MHz). Setup slack requires
-  the receiving flop's setup time at the observed slews and corner. At SLOW/125 °C, 687.5 MHz, A = 4, 0 and 7
-  each produced one feedback edge in the grid. The trace never reached Q = 0010, leaving `DT` capture untested there.
-  At TYP/125 °C, 687.5 MHz, A = 7, the A-counter re-latched the old bit although `D1` crossed 105 ps before
-  the edge. The run gave 105, 105, then 103 in the remaining graded windows. The setup violation can recur.
+  The 160 ns speed and 650 ns count runs at **3.300 V** used the same grader as #197. Electrically, **50 of 54
+  cases divided correctly and four failed**, compared with 47 correct and seven stalled before retiming. Three
+  SLOW cases stalled with one feedback edge each, so the four-edge grader reports them as `not-graded`. One TYP
+  case gave a wrong N. All 47 earlier passes retained their N, including all 18 count cases at 100 MHz.
+  Batch jobs `klt-sim-5fc6f3610db1` and `klt-sim-dd9f2fd84f0c` gave 50 pass / 1 wrong / 3 ungraded,
+  compared with 47 / 0 / 7 before retiming. [Corner record](../../sim/divider-elab/records/20261130-494010f-corners.md)
+
+  At SLOW/125 °C, 625 MHz and A = 4, the 160 ns speed run gave nine feedback rises and an equivalent N of 100
+  in every graded window. At TYP/125 °C and 687.5 MHz, A = 4 and A = 0 also passed. The bench drove the
+  converter directly with 0.4 Vpp per pin (0.8 Vpp differential) at 3.18 V common mode after startup. Actual
+  prescaler swing and common mode depend on its load and tail current. The prescaler pass rule requires only
+  0.2 Vpp differential, so the clock slew for the coupled circuit remains unverified.
+  [Bench](../../sim/divider-elab/divider_corner.cir) · [Prescaler swing criterion](../../sim/prescaler-div89/records/20261110-013500-268f3ea-pdk-divider.md)
+
+  In the 60 ns A = 4 traces, `DT` crossed 1.65 V 192–219 ps before capture. The shortest data-to-clock
+  intervals were on `a.dm`, 128 ps at SLOW and 113 ps at TYP. At SLOW/125 °C and 687.5 MHz, A = 4, 0 and 7
+  stalled before Q reached 0010. At TYP/125 °C, 687.5 MHz and A = 7, `a.d1` crossed 105 ps before the edge
+  and the master re-latched the old bit. The first two graded windows gave 105 instead of 103, followed by five
+  correct windows. This failure can recur. The 113 ps and 105 ps intervals are on different paths to different
+  flops. Setup slack for the passing cases still requires setup characterization at the observed data and clock
+  slews. These deterministic runs give no mismatch or noise statistics.
   [Trace record](../../sim/divider-elab/records/20261130-494010f-hot-stall-fix-trace.md) · [Four open hot cases (#521)](https://github.com/2AMLogic/sg13g2-lc-pll/issues/521)
 
-  The 625 and 687.5 MHz targets both remain open over the specified corners. This grid sampled SLOW/TYP/FAST
-  at nominal supply. MOS skew (`sf`, `fs`) and the 2.970 and 3.630 V supply sub-corners, including
-  2.970 V/SLOW/125 °C at 625 MHz, still need coverage. The two fixed speed probes give no bracketed maximum
-  frequency. The sky130-pll divider study bracketed the passing frequency against an adjacent failing probe across
-  a supply sweep. The required 5.0 GHz lock claim still needs closed-loop evidence.
+  Full corner verification (T1 item 5) remains unmet. The 54 cases cover 9 of 135 stage-1 points across three
+  SLOW/TYP/FAST model combinations and three temperatures. MOS skew (`sf`, `fs`) and independent MIM and HBT
+  combinations remain open. This grid covers 0 of 18 stage-2 supply sub-corners at 2.970 and 3.630 V.
+  An earlier forced-state probe at SLOW/125 °C and 2.970 V found 1.07 ns clock-to-Q on the pre-retiming circuit.
+  The retimed SLOW trace at 3.300 V gave about 1.0 ns clock-to-Q. A 625 MHz run of the retimed circuit at
+  2.970 V is still needed. Both speed targets remain
+  open over the specified corners. [Earlier low-voltage probe](../../sim/corner-verification/loop-power/records/20261106-issue97-dt-gate-probe.md)
+
+  The two fixed speed probes give no bracketed maximum frequency. The sky130-pll divider study bracketed the
+  passing frequency against an adjacent failing probe across a supply sweep. The required 5.0 GHz lock claim still needs closed-loop evidence.
   [Specified corner set](../target-spec.md#corner-set-vco-row-10-dr-004-crossing) · [sky130-pll frequency sweep](https://github.com/2AMLogic/sky130-pll/blob/f81cf17/sim/divider-fmax/records/20261116-065229-beef805.md)
