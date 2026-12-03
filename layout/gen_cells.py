@@ -5,7 +5,8 @@
 
 Needs the `klayout` Python module, `klt`, and an IHP-SG13G2 PDK that klt can resolve
 (~/share/pdk/ihp-sg13g2). --write rewrites the provenance file; --check regenerates and exits 1
-if any cell's geometry digest, area, unit count or netlist hash differs from the committed file.
+if any cell's geometry digest, area, unit count or netlist hash differs from the committed file,
+or if a declared routed cell's fresh routing record is not complete (cells/routing_contract.py).
 """
 import argparse
 import json
@@ -16,22 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klayout.db as db  # noqa: E402
 from cells import common, prescaler  # noqa: E402
-
-# Blocks that differ only in cell name, .subckt and netlist file: (CELL, SUBCKT, NETLIST, ROUTE).
-# pfd and lock_detector are the sg13g2-pll subckts as carried in design/netlist/pll_top.spice
-# (adopted at the netlist level, pinned sg13g2-pll@e71ff61, see reuse.lock.json and layout/README.md).
-# ROUTE (#343): the loop filter is wired intra-cell through klt gen-compose
-# routing (its guard rings and nets tied). Every other cell was trialled routed in #346 and stays
-# placement-only: the router leaves 11 of 18 nets unrouted on the charge pump, 33 of 37 on the pfd,
-# 18 of 23 on the lock detector, 252 of 288 on the divider and 135 of 138 on the prescaler
-# ("crosses already-routed net" etc., klayout-tools#6961; trials and reports in layout/routing/cells/).
-TABLE = (
-    ("lcpll_divider", "divider", "design/netlist/divider.spice", False),
-    ("lcpll_cp", "cp", "design/netlist/cp.spice", False),
-    ("lcpll_loopfilter", "loopfilter", "design/netlist/loopfilter.spice", True),
-    ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice", False),
-    ("lcpll_lockdet", "lock_detector", "design/netlist/pll_top.spice", False),
-)
+from cells.routing_contract import TABLE, records_by_cell, routing_problems  # noqa: E402
 
 
 def _table_block(cell, subckt, netlist, route):
@@ -106,8 +92,13 @@ def main():
         note = toolchain_note(rec_klt, klt_v)
 
     recs = []
+    bad = False
     for name in a.blocks.split(","):
         r = BLOCKS[name](out)
+        if a.check and (not isinstance(r, dict) or r.get("cell") != name):
+            print(f"gen_cells: MISMATCH {name}.cell: generator returned no matching cell record")
+            bad = True
+            continue
         if r["status"] != "undrawn":
             ly = db.Layout()
             ly.read(os.path.join(out, name + ".gds"))
@@ -117,7 +108,8 @@ def main():
             r["geometry_sha256"] = None
         r["generator"] = f"python layout/gen_cells.py --blocks {name}"
         recs.append(r)
-        route_s = f", routing {r['routing']['status']}" if r.get("routing") else ""
+        routing = r.get("routing")
+        route_s = f", routing {routing.get('status', 'unknown')}" if isinstance(routing, dict) else ""
         print(f"gen_cells: {name}: {r['status']}: {r['device_units']} units drawn, {len(r['undrawn_devices'])} undrawn, {r['area_um2']} um2, "
               f"{len(r['port_labels'])}/{len(r['ports'])} ports labelled{route_s}"
               + (f" (UNLABELLED: {r['ports_unlabelled']})" if r["ports_unlabelled"] else ""))
@@ -129,14 +121,19 @@ def main():
             f.write("\n")
         print(f"gen_cells: wrote {PROV}")
     elif a.check:
-        bad = False
+        recorded = records_by_cell(old["cells"])
         for r in recs:
-            o = next((c for c in old["cells"] if c["cell"] == r["cell"]), None)
+            o = recorded.get(r["cell"])
             for k in ("geometry_sha256", "area_um2", "netlist_sha256", "device_units"):
                 if o is None or o[k] != r[k]:
                     detail = f" ({note})" if k in ("geometry_sha256", "area_um2") else ""
                     print(f"gen_cells: MISMATCH {r['cell']}.{k}: recorded {o and o[k]}, current {r[k]}{detail}")
                     bad = True
+        # A declared routed cell's fresh record must be complete (#350): the recorded file passing
+        # cannot mask a partial fresh route whose compared fields all still match.
+        for p in routing_problems(recs, a.blocks.split(",")):
+            print(f"gen_cells: ROUTING {p}")
+            bad = True
         sys.exit(1 if bad else 0)
 
 

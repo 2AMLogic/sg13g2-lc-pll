@@ -13,10 +13,9 @@ devices so the 129-position 3x43 array keeps its shape (see
 import os
 
 from . import common
+from .routing_contract import PRESCALER
 
-CELL = "lcpll_prescaler"
-SUBCKT = "prescaler"
-NETLIST = "design/netlist/prescaler.spice"
+CELL, SUBCKT, NETLIST, ROUTE = PRESCALER
 INPUT_FIRST = ("INP", "INN")
 # Label-to-label span of the split pair: each singleton's base terminal sits
 # 3.87 um into its 7.74 um array, so a 240.0 um origin gap is a 240.0 um
@@ -33,4 +32,5 @@ def generate(out_dir):
                               explicit_origins={
                                   f"{CELL}_hbt_npn13g2v_base_inp": (0.0, 0.0),
                                   f"{CELL}_hbt_npn13g2v_base_inn": (INPUT_PAIR_SPAN_UM, 0.0),
-                              })
+                              },
+                              route=ROUTE)
