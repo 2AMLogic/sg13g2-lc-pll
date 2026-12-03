@@ -8,6 +8,8 @@ __pycache__/
 # sim/ harness: per-corner ngspice logs under corners/ are committed evidence
 # (append-only record trail), so they escape the *.log rule.
 !sim/*/corners/**/*.log
+# the pump-noise debug run keeps its one corner's ngspice log as evidence (issue #253)
+!sim/pump-noise/records/*/out/*/ngspice.log
 sim/build/
 # generated klt sim requests (issue #106): rebuild with the generators named in sim/corner-verification/README.md
 sim/corner-verification/loop-power/request-stage1-missing*.json
@@ -85,6 +87,7 @@ flow/build/
 .loom/api-keys-*/
 .loom/account-health.json
 .loom/account-health.lock
+.loom/account-ranking.codex
 .loom/CANARY
 .loom/*.log
 .loom/*.sock
@@ -100,6 +103,8 @@ flow/build/
 .loom/gh-config-by-owner.*/
 .loom/gh-config-by-owner-*/
 /.loom-local/
+/node_modules/
+/pnpm-lock.yaml
 # <<< loom-managed <<<
 
 # Loom daemon account-ranking runtime state (issue #366). Lives outside the

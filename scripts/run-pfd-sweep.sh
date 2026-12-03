@@ -1,19 +1,49 @@
 #!/usr/bin/env bash
-# PFD phase-error sweep at 50 MHz: ONE local ngspice transient (typical corner, nominal
-# supply) with the phase error stepped inside the single deck; the adopted sg13g2-pll PFD
-# drives this repo's charge pump held at 2.0 V. Reports per-cycle CP charge vs phase error,
-# dead-zone width and monotonicity in a dated append-only record under sim/pfd/records/.
-# This is the 50 MHz re-grade spec section 7 asks of the adopted PFD (dead zone and charge
-# vs phase only; nothing else about the PFD is re-graded).
+# PFD phase-error sweep at 50 MHz: ONE ngspice transient (typical corner, nominal supply) with
+# the phase error stepped inside the single deck; the adopted sg13g2-pll PFD drives this repo's
+# charge pump held at 2.0 V. Reports per-cycle CP charge vs phase error, dead-zone width and
+# monotonicity in a dated append-only record under sim/pfd/records/. This is the 50 MHz re-grade
+# spec section 7 asks of the adopted PFD (dead zone and charge vs phase only; nothing else about
+# the PFD is re-graded). The UP and DN pulse waveforms are saved beside the charge, and the record
+# also states the DR-007 section 3 method-N inputs read from them: the charge-balance offset
+# tau_0, I_eff = dQ/dtau there and the UP / DN / both / dumped durations (issue #519).
 #
-#   scripts/run-pfd-sweep.sh
+#   scripts/run-pfd-sweep.sh                         ONE local ngspice -b (typical, 2.0 V), the nominal record
+#   scripts/run-pfd-sweep.sh corners debug|stage1|stage2 [--dry-run]
+#                                                    the same deck per C-grid corner through `klt sim`, submitted
+#                                                    --backend batch --wait-for-capacity 600 (never run locally):
+#                                                    debug = mos_tt 27 C 3.3 V V_ctrl 2.0 V; stage1 = MOS x T at
+#                                                    3.3 V, stage2 = SLOW/TYP/FAST x T x supply, each at V_ctrl
+#                                                    {1.65, 2.0} V. Writes records/<id>-<name>/ and records/<id>-<name>.md
+#   scripts/run-pfd-sweep.sh attach <run dir> <job id | shard map>
+#                                                    finish a corners run whose client was killed: re-attach, collect
+#                                                    the report into the run dir, write the record under its own commit
+#   scripts/run-pfd-sweep.sh resume <run dir>        finish a corners run a Spot reclaim interrupted (its report marks the
+#                                                    lost shards resumable): klt sim --resume re-runs only those units,
+#                                                    then the record is written under the run dir's own commit
+#   scripts/run-pfd-sweep.sh report <run dir>        rebuild a run's .md from its saved request + report alone
 #
-# Environment: PDK_ROOT, NGSPICE as for scripts/run-cp-dc.sh; RECORD_DIR (default sim/pfd/records).
+# Environment: PDK_ROOT, NGSPICE as for scripts/run-cp-dc.sh; KLT (default klt), PFD_CAPACITY_WAIT_S
+# (default 600), RECORD_DIR (default sim/pfd/records), PYTHON (default python3; the readers need no numpy).
 # Exit 0 if the run completed and the record was written (the verdict is in the record).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-pfd-sweep: error: $*" >&2; exit 1; }
+PY="${PYTHON:-python3}"
+WAIT="${PFD_CAPACITY_WAIT_S:-600}"
+GEN=("${PY}" -I "${ROOT}/sim/pfd/gen_pfd_corner_request.py")
+RECORD_TOOL=("${PY}" -I "${ROOT}/sim/pfd/pfd_balance.py")
+# The corner-run lifecycle (attach, resume, report and `corners` below) is scripts/lib-klt-corners.sh.
+KLT_BENCH="pfd corner"; KLT_BACKEND="batch"
+source "${ROOT}/scripts/lib-klt-corners.sh"
+MODE="${1:-nominal}"; shift || true
+
+# A helper that fails exits through set -e with its own status (the record tool's, when a corner fails).
+if [ "${MODE}" = attach ]; then klt_corner_attach "$@"; exit 0; fi
+if [ "${MODE}" = resume ]; then klt_corner_resume "$@"; exit 0; fi
+if [ "${MODE}" = report ]; then klt_corner_report "$@"; exit 0; fi
+
 source "${ROOT}/scripts/lib-pdk.sh"
 source "${ROOT}/scripts/lib-record.sh"
 
@@ -22,20 +52,32 @@ PFD_ADOPTED="${ROOT}/.fetched/sg13g2-pll/design/netlist/pfd.spice"
 CP_NETLIST="${CP_NETLIST:-${ROOT}/design/netlist/cp.spice}"
 "${ROOT}/design/netlist.sh" --check >/dev/null 2>&1 || die "design/netlist/cp.spice is stale against design/cp.sch (run design/netlist.sh)"
 rec_dir pfd
+
+if [ "${MODE}" = corners ]; then
+  # The same deck per corner on the Spot batch fleet (issue #519). The run directory is self-contained through
+  # scripts/lib-klt-corners.sh: the body and the request as the fleet saw them, the body's two relative includes
+  # re-anchored at the record directory (records/<id>-<name>/ is four levels below the repo root).
+  case "${1:-}" in debug|stage1|stage2) NAME="${1}" ;; *) die "usage: $0 corners debug|stage1|stage2 [--dry-run]" ;; esac
+  [ "${2:-}" = "--dry-run" ] && DRY=1 || { [ -z "${2:-}" ] || die "usage: $0 corners debug|stage1|stage2 [--dry-run]"; DRY=0; }
+  command -v "${KLT}" >/dev/null || die "klt not found; set KLT"
+  "${GEN[@]}" --check >/dev/null || die "sim/pfd/{pfd_balance.cir,request-*.json} are stale against the generator (run: python3 -I sim/pfd/gen_pfd_corner_request.py)"
+  record_stamp
+  klt_corner_launch "${NAME}" "${ROOT}/sim/pfd/pfd_balance.cir" "${ROOT}/sim/pfd/request-${NAME}.json" \
+      '\.include \.\./\.\./\.fetched/sg13g2-pll/design/netlist/pfd\.spice' "${PFD_ADOPTED}" \
+      '\.include \.\./\.\./design/netlist/cp\.spice' "${CP_NETLIST}"
+  exit 0
+fi
+
+[ "${MODE}" = nominal ] || die "usage: $0 [nominal] | corners debug|stage1|stage2 [--dry-run] | attach <run dir> <job id> | resume <run dir> | report <run dir>"
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 
 T_PS=20000          # T_ref = 20 ns (50 MHz)
 IREF_UA=20; ICP_NOM_UA=200
 
-# ---- phase schedule (ps): 4 warm-up cycles at +1 ns, then the swept cycles, in increasing phi
-awk -v T="${T_PS}" 'BEGIN{ k=0
-  for(i=0;i<4;i++) phi[k++]=1000
-  for(p=-10000;p<=-3000;p+=250) phi[k++]=p
-  for(p=-2950;p<=-1000;p+=50) phi[k++]=p
-  for(p=-990;p<=990;p+=10) phi[k++]=p
-  for(p=1000;p<=3000;p+=50) phi[k++]=p
-  for(p=3250;p<=10000;p+=250) phi[k++]=p
-  for(i=0;i<k;i++) printf "%d %d %d %d\n", i, phi[i], 20000+i*T, 20000+i*T+phi[i] }' > "${WORK}/sched.txt"
+# ---- phase schedule (ps): 4 warm-up cycles at +1 ns, then the swept cycles, in increasing phi. The one
+# definition is the corner generator's (sim/pfd/gen_pfd_corner_request.py schedule), so the nominal deck and
+# the per-corner deck step the same phases.
+"${GEN[@]}" schedule > "${WORK}/sched.txt"
 NCYC="$(wc -l < "${WORK}/sched.txt")"
 TSTOP_PS=$(( 20000 + NCYC*T_PS + 20000 ))
 awk 'BEGIN{ printf "VFB fb 0 PWL(0 0\n" }
@@ -111,6 +153,10 @@ Q_MIN="$(awk 'NR==1||$2<m{m=$2} END{printf "%.1f", m}' "${WORK}/curve.txt")"
 Q_MAX="$(awk 'NR==1||$2>m{m=$2} END{printf "%.1f", m}' "${WORK}/curve.txt")"
 Q_AT0="$(awk '$1==0{print $2}' "${WORK}/curve.txt")"
 SLOPE_UA="$(awk -v s="${SLOPE}" 'BEGIN{printf "%.1f", s*1e-15/1e-12*1e6}')"   # fC/ps -> uA
+# ---- DR-007 section 3 inputs from the saved UP / DN waveforms (sim/pfd/pfd_balance.py): tau_0 (the first
+# sign change of Q, interpolated), I_eff by the central difference over its bracket, and the UP-only /
+# DN-only / both-on / both-dumped durations at the bracketing cycles and interpolated to tau_0.
+"${RECORD_TOOL[@]}" nominal --data "${WORK}/pfd.data" --curve "${WORK}/curve.txt" --vctrl-v 2.0 --out "${WORK}/balance.json" > "${WORK}/balance.txt" || { cat "${WORK}/balance.txt" >&2; die "the charge-balance readings failed their checks (see above)"; }
 # (dead-zone text is set after the function check below)
 [ "${MONO}" = 1 ] && MONO_TXT="PASS: no step of the curve decreases by more than ${TOL_FC} fC (worst step ${WORST} fC between phi = ${P_A} ps and ${P_B} ps)" \
                   || MONO_TXT="FAIL: worst non-monotone step ${WORST} fC between phi = ${P_A} ps and ${P_B} ps (tolerance ${TOL_FC} fC)"
@@ -153,6 +199,7 @@ fi
   echo "- **Dead zone**: the longest run of 3 or more consecutive swept steps whose local slope dQ/dphi is below ${FLAT_FRAC} x the fitted linear-region slope (one or two flat steps are noise); width = the phi span of that run, 0 ps if no run qualifies. The phase step is 10 ps for |phi| <= 1 ns, so a dead zone narrower than 10 ps reads 0 ps. Result: ${DZ_TXT}."
   echo "- **Monotonicity**: Q_k compared with Q_(k-1) in increasing phi. ${MONO_TXT}."
   echo "- **Linear region** (phi 3 to 8 ns, least squares): slope ${SLOPE} fC/ps = ${SLOPE_UA} uA (the nominal I_cp is 200 uA), intercept ${ICEPT} fC, first zero crossing of Q (interpolated) at phi0 = ${PHI0} ps (the static phase offset of this PFD + CP pair; meaningful only when the function check passes). Charge range over the sweep: ${Q_MIN} fC to ${Q_MAX} fC; Q at phi = 0: ${Q_AT0} fC."
+  echo "- **Charge balance (DR-007 section 3 inputs, issue #519)**: tau_0 = $(jq -r '.balance.tau0_ps | tostring | .[0:8]' "${WORK}/balance.json") ps, the first sign change of Q interpolated between the bracketing points phi = $(jq -r '.bracket.lo.phi_ps' "${WORK}/balance.json") ps (Q = $(awk -v c="$(jq -r '.bracket.lo.q_c' "${WORK}/balance.json")" 'BEGIN{printf "%.3f", c*1e15}') fC) and phi = $(jq -r '.bracket.hi.phi_ps' "${WORK}/balance.json") ps (Q = $(awk -v c="$(jq -r '.bracket.hi.q_c' "${WORK}/balance.json")" 'BEGIN{printf "%.3f", c*1e15}') fC). I_eff = dQ/dtau at tau_0 by the central difference over that bracket = $(awk -v a="$(jq -r '.balance.i_eff_a' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", a*1e6}') uA (not the design I_cp; DR-007 section 3). Durations at tau_0, linearly interpolated from the two bracketing cycles' UP and DN pulses at VDD/2 (each counts once, together one T_ref): both-on $(awk -v s="$(jq -r '.balance.dur.both_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps, UP-only $(awk -v s="$(jq -r '.balance.dur.up_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps, DN-only $(awk -v s="$(jq -r '.balance.dur.dn_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps, both-dumped $(awk -v s="$(jq -r '.balance.dur.off_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps; at the brackets: both-on $(awk -v s="$(jq -r '.bracket.lo.dur.both_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') / $(awk -v s="$(jq -r '.bracket.hi.dur.both_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps, UP-only $(awk -v s="$(jq -r '.bracket.lo.dur.up_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') / $(awk -v s="$(jq -r '.bracket.hi.dur.up_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps, DN-only $(awk -v s="$(jq -r '.bracket.lo.dur.dn_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') / $(awk -v s="$(jq -r '.bracket.hi.dur.dn_s' "${WORK}/balance.json")" 'BEGIN{printf "%.1f", s*1e12}') ps. Grader: $(jq -r 'if (.grader | length) == 0 then "PASS" else (.grader | join("; ")) end' "${WORK}/balance.json"). Method: \`sim/pfd/pfd_balance.py\` sha256 \`$(sha256sum "${ROOT}/sim/pfd/pfd_balance.py" | cut -d' ' -f1)\`; per-corner records over the C-grid: \`run-pfd-sweep.sh corners\`. Simulated, not measured; V_ctrl 2.0 V is a stated parameter, not the VCO's lock point."
   echo "- **Host**: $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "| phi (ps) | Q (fC) | averaged I (uA) |"

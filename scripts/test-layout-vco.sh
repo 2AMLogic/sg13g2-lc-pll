@@ -17,7 +17,7 @@ RING='[-331.13,-132.03,331.13,316.26]'   # ring outer edge = vco bbox + 20 (keep
 # layout/gen_top.py's refusal on a VCO stream whose sha256 differs from reuse.lock.json.
 REFUSAL='gen_top: .* sha256 [0-9a-f]{64} != pinned [0-9a-f]{64}; refusing'
 
-# Preflight: the fixture heredocs and generators below run under `${PY} -I`, which excludes user
+# Preflight: the fixture builder and generators below run under `${PY} -I`, which excludes user
 # site-packages, so a LAYOUT_PY that cannot import klayout there must fail here, naming itself,
 # before it can degrade the negative controls (#282).
 expect "klayout importable under ${PY} -I" ok "${PY}" -I -c 'import klayout.db'
@@ -29,21 +29,9 @@ expect "placed VCO subtree == pinned stream" ok klt diff "${T}/vco_placed.gds" "
 expect "keepout-check clean"        ok klt keepout-check "${G}" --forbidden "${FORB}" --margin 20 --cells vco
 expect "ring-check closed annulus"  ok klt ring-check "${G}" --layers '[[1,0]]' --region "${RING}" --ignore-enclosed
 
-# Negative controls. The heredoc is guarded: a fixture that did not build is a harness failure,
+# Negative controls. The fixture build is guarded: a fixture that did not build is a harness failure,
 # not a passing negative control (the script has no set -e; #282).
-"${PY}" -I - "${G}" "${T}" <<'PYEOF' || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
-import sys, klayout.db as db
-g, t = sys.argv[1], sys.argv[2]
-def load(): ly = db.Layout(); ly.read(g); return ly
-ly = load()   # 1: a shape inside the VCO cell
-ly.cell("vco").shapes(ly.layer(8, 0)).insert(db.Box(0, 0, 1000, 1000)); ly.write(t + "/vco_edited.gds")
-ly = load()   # 2: Metal1 intruder inside the keep-out margin, outside the VCO
-ly.cell("lc_pll_top").shapes(ly.layer(8, 0)).insert(db.Box(-320000, 100000, -315000, 105000)); ly.write(t + "/intruder.gds")
-ly = load()   # 3: cut the guard ring (Activ) on its left side
-ly.cell("lc_pll_top").shapes(ly.layer(1, 0)).insert(db.Box(-332000, 100000, -330000, 102000))
-r = db.Region(ly.cell("lc_pll_top").shapes(ly.layer(1, 0))); cut = db.Region(db.Box(-332000, 100000, -330000, 102000))
-s = ly.cell("lc_pll_top").shapes(ly.layer(1, 0)); s.clear(); s.insert(r - cut); ly.write(t + "/cut_ring.gds")
-PYEOF
+"${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" --vco-scaffold "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
 klt clip "${T}/vco_edited.gds" --cell vco -o "${T}/vco_edited_clip.gds" >/dev/null 2>&1
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass

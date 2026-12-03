@@ -28,9 +28,7 @@ YPY="${YIELD_PY:-${ROOT}/.venv/bin/python}"
 if [ -n "${CP_MC_WORK:-}" ]; then WORK="${CP_MC_WORK}"; mkdir -p "${WORK}"; else WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT; fi
 
 # Negative control: the same deterministic skew as scripts/test-cp-dc-negative.sh (up-leg mirror + cascode 3.8u -> 4.6u, ~ +20 % I_up).
-awk '/^\.subckt cp_leg_p/ {p=1} /^\.ends/ {p=0} p && /^XM[12] / { sub(/w=3\.8u/, "w=4.6u") } {print}' \
-  "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
-diff -q "${ROOT}/design/netlist/cp.spice" "${WORK}/cp_skewed.spice" >/dev/null && die "the negative-control skew did not change the netlist"
+python3 "${ROOT}/scripts/skew-cp-netlist.py" "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
 
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${ROOT}/design/netlist/cp.spice" --outdir "${WORK}/nom" --n "${N}" --seed "${SEED}"
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${WORK}/cp_skewed.spice" --outdir "${WORK}/neg" --n "${NC}" --seed "${SEED}"
@@ -65,7 +63,7 @@ cp "${WORK}/neg/request.json" "${REC_DIR}/${ID}-request-negative-control.json"
 cp "${WORK}/yield-target.json" "${REC_DIR}/${ID}-yield-target.json"
 cp "${WORK}/yield-fallback.json" "${REC_DIR}/${ID}-yield-fallback.json"
 cp "${WORK}/yield-target.txt" "${REC_DIR}/${ID}-yield-target.txt"
-python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${WORK}/neg/report.json" "${REC_DIR}/${ID}-yield-target.json" \
+python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${REC_DIR}/${ID}-yield-target.json" \
   "${REC_DIR}/${ID}-yield-fallback.json" --id "${ID}" --commit "${COMMIT}${DIRTY}" --n "${N}" --n-control "${NC}" --seed "${SEED}" \
   --pdk-tag "$(jq -r .pdk.release_tag "${PINS}")" --host "$(hostname)" --klt "$(klt --version 2>&1 | head -1)" > "${REC}"
 echo "record: ${REC#"${ROOT}/"} (klt yield target-limits exit ${yrc})"

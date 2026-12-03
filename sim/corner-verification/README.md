@@ -28,10 +28,10 @@ sha256 `99827833...213a` in `environment.netlist_closure`). The merged body adds
 `.option scale=1`, which a single-corner local run showed leaves I_up/I_dn unchanged. The CP holds
 only HV MOS, so the HBT and MIM axes do not touch it: the 135-point grid collapses to 15 distinct
 points (stage 1, 3.300 V) and the 18 supply sub-corners (stage 2, SLOW/TYP/FAST =
-`mos_ss`/`mos_tt`/`mos_ff` here). Records are append-only under `cp-dc/records/`. Measured at
-V_out = 1.65 V with IREF = 20 uA: I_up, I_dn (limits 100-400 uA, row 6 design range) and mismatch
-(limit 2 %, row 7 lower edge). `vtop_est` is the top of the <= 2 % window assuming mismatch rises
-monotonically from 1.65 V; it is reported, not graded.
+`mos_ss`/`mos_tt`/`mos_ff` here). Records are append-only under `cp-dc/records/`.
+Extracted from the simulation at V_out = 1.65 V with IREF = 20 uA: I_up, I_dn (limits 100-400 uA, row 6
+design range) and mismatch (limit 2 %, row 7 lower edge). `vtop_est` is the top of the <= 2 % window assuming
+mismatch rises monotonically from 1.65 V; it is reported, not graded.
 
 Current manifest-cited records (`20261103-221e27b-stage{1,2}.json`, after #67 XBPC 3u -> 4u):
 

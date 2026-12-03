@@ -6,7 +6,7 @@
 Writes D/cp_mc.spice and D/request.json. Every number below that is a stated allowance is named as
 one and echoed into the request's `description`; nothing is tuned to pass.
 """
-import argparse, cmath, json, math, hashlib, sys
+import argparse, json, math, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -44,22 +44,9 @@ def units(probe, grid="full"):   # `grid` not `corner_set`: that name is the sha
           for v in corner_set.V_STAGE2 for m in corner_set.bundle_corners("mos") for t in corner_set.TEMPS]
     return u
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--cp-netlist", required=True)
-    ap.add_argument("--outdir", required=True)
-    ap.add_argument("--n", type=int, required=True)
-    ap.add_argument("--seed", type=int, required=True)
-    ap.add_argument("--probe", action="store_true")
-    ap.add_argument("--corner-set", choices=("full", "attr"), default="full")
-    ap.add_argument("--label", default="")
-    a = ap.parse_args()
-    out = Path(a.outdir); out.mkdir(parents=True, exist_ok=True)
-    flt = json.loads((ROOT / "sim/loop-model/loop-filter.json").read_text())
+def build_request(flt, *, n, seed, probe=False, grid="full", label=""):
+    """The `klt sim` request for one campaign and |Z_filter(F_REF)| in ohm, the number the ripple is scaled by."""
     zf = z_mag(flt, F_REF)
-    deck = (ROOT / "sim/cp-mc/cp_mc.spice.tmpl").read_text().replace("@@CP_SUBCKTS@@", Path(a.cp_netlist).read_text())
-    (out / "cp_mc.spice").write_text(deck)
-
     steps = []
     for v in VOUTS:
         for nm, su, sd in (("up", 1, 0), ("dn", 0, 1)):
@@ -75,7 +62,7 @@ def main():
         meas.append({"name": "vr_%s_mv" % t, "expr": "1e3*2*%s*%.6g*%.9g" % (d, TRST_FRAC, zf), "unit": "mV",
                      "limits": {"max": VR_LIMIT_MV}})
     req = {
-        "description": (a.label + " sg13g2-lc-pll charge-pump up/down mismatch Monte Carlo. Simulated, not measured. "
+        "description": (label + " sg13g2-lc-pll charge-pump up/down mismatch Monte Carlo. Simulated, not measured. "
                         "mm = |I_up - I_dn| / %g uA x 100 at one V_out (static DC, one CP instance, one mismatch draw per sample); "
                         "vr = 2 |I_up - I_dn| (t_rst/T_ref = %g, stated allowance) |Z_filter(%g MHz)| (%.6g ohm from sim/loop-model/loop-filter.json) "
                         "= first-harmonic reference ripple from the mismatch only, NOT the locked-loop spur."
@@ -84,16 +71,33 @@ def main():
         "engine": "ngspice",
         "backend": "batch",
         "models": {"pdk": "sg13g2", "lib": corner_set.lib_path("mos")},
-        "corners": {"units": units(a.probe, a.corner_set)},
-        "monte_carlo": {"n": a.n, "seed": a.seed, "vary": "mismatch", "quantiles": [1, 50, 99], "k_sigma": 3},
+        "corners": {"units": units(probe, grid)},
+        "monte_carlo": {"n": n, "seed": seed, "vary": "mismatch", "quantiles": [1, 50, 99], "k_sigma": 3},
         "analysis_steps": steps,
         "measurements": meas,
         "options": {"timeout_s": 5, "stage_model_inputs": True,
-                    "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
-                                     "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"],
+                    "osdi_preload": corner_set.osdi_preload(),
                     "threads_per_worker": 1,
                     "ngspice_init": ["set ngbehavior=hsa", "set num_threads=1"]},
     }
+    return req, zf
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cp-netlist", required=True)
+    ap.add_argument("--outdir", required=True)
+    ap.add_argument("--n", type=int, required=True)
+    ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--probe", action="store_true")
+    ap.add_argument("--corner-set", choices=("full", "attr"), default="full")
+    ap.add_argument("--label", default="")
+    a = ap.parse_args(argv)
+    out = Path(a.outdir); out.mkdir(parents=True, exist_ok=True)
+    flt = json.loads((ROOT / "sim/loop-model/loop-filter.json").read_text())
+    req, zf = build_request(flt, n=a.n, seed=a.seed, probe=a.probe, grid=a.corner_set, label=a.label)
+    deck = (ROOT / "sim/cp-mc/cp_mc.spice.tmpl").read_text().replace("@@CP_SUBCKTS@@", Path(a.cp_netlist).read_text())
+    (out / "cp_mc.spice").write_text(deck)
     (out / "request.json").write_text(json.dumps(req, indent=2) + "\n")
     print(json.dumps({"units": len(req["corners"]["units"]), "n": a.n, "z_ohm": zf}))
 

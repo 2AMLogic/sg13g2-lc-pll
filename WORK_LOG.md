@@ -2,8 +2,108 @@
 
 Chronological record of merged PRs and closed issues, maintained by the Guide triage agent.
 
+## Entries
+
+### 2026-12-03
+
+- **PR #604**: perf(divider): settle counter gates in dependency order
+- **Issue #601** (closed): Remove redundant relaxation passes and repeated netlist parsing from counter_state_model.py
+- **PR #602**: perf(divider): sort the MC schedule once per corner and bisect the CK windows
+- **Issue #599** (closed): Remove repeated MC event sorting and full-series CK scans from sim/divider-elab/divider_corner_record.py
+- **Issue #589** (closed): Share the charge-pump negative-control fixture and require both PMOS width edits
+- **PR #592**: fix: require both PMOS width edits in charge-pump controls
+- **Issue #598** (closed): Remove dense waveform sampling from bulk PFD grader fixtures
+- **PR #600**: perf(pfd): use pulse ramp vertices for bulk synthetic grader rows
+- **Issue #595** (closed): Remove eager full-body parsing and repeated full-series scans from sim/divider-elab/trace_raw.py
+- **PR #596**: perf(divider): read header only on --list and bisect sparse trace lookups
+- **Issue #567** (closed): ngspice-47 (the pin) cannot solve the pinned VCO's operating point: VBIC self-heating thermal NaN at every temperature; the fleet now runs 47
+- **PR #594**: sim(vco-smoke): record ngspice-47 OP investigation and reproducer
+
+### 2026-12-02
+
+- **PR #585**: fix: invoke npm test from check:ci and check:all scripts
+- **Issue #582** (closed): Remove the pnpm prerequisite from npm check aliases
+- **PR #593**: fix(sim): report observed corners and run provenance in cp-mc records
+- **Issue #591** (closed): Remove first-run assumptions from charge-pump Monte Carlo records
+- **PR #586**: perf(divider): bound clock and sample lookups on ordered traces
+- **Issue #583** (closed): Remove repeated full-series scans and unguarded CLI execution from scripts/divider_speed_counts.py
+- **PR #588**: perf(pfd): bound pulse pairing to each charge window
+- **Issue #580** (closed): Remove repeated full-series crossing scans from PFD pulse_intervals
+- **PR #587**: refactor: generate lock-detector decks only where needed
+- **Issue #584** (closed): Remove unused meas.json output and unconditional deck generation from lock-detector tooling
+- **PR #581**: perf: convert pump-noise corners from the parsed stage data
+- **Issue #575** (closed): Reuse parsed pump-noise reports across batch corner conversions
+- **PR #576**: perf(pfd): locate each nominal charge window by bisection instead of scanning the trace
+- **Issue #573** (closed): Remove repeated full-waveform scans from nominal PFD charge integration
+- **PR #572**: fix(sim): handle null startup crossings in standard G2 record writer
+- **Issue #571** (closed): Share the G2 startup summary so a missing 0.2 V crossing can be recorded
+- **PR #568**: feat(sim): grade the loaded VCO 125 C units under a labelled 1 ns supply ramp
+- **Issue #173** (closed): Loaded-VCO corner grid: 125 C units do not converge on the batch route (G2 open)
+- **PR #563**: refactor: move the strip-svaricap test heredoc into scripts/strip_svaricap_check.py
+- **Issue #560** (closed): Extract the 150-line inline Python heredoc from scripts/test-drc-strip-svaricap.sh into a tracked helper
+- **PR #561**: refactor: share PSP103 osdi_preload constant in sim/corner_set.py
+- **Issue #559** (closed): Share one psp103 osdi_preload constant across six request generators instead of guarding the copies
+- **PR #558**: fix: guard corner_error against a diagnostic with no message
+- **Issue #557** (closed): record_util.corner_error raises IndexError on a diagnostic with a code but an empty message
+- **PR #556**: refactor: share the DR-007 section 3 request grid and record template between sim/pfd and sim/pump-noise
+- **Issue #555** (closed): Share MOS-variant C-grid request and record-markdown helpers between sim/pfd and sim/pump-noise
+
+### 2026-12-01
+
+- **PR #551**: fix(scripts): run-lock-detector resume refuses a complete grid
+- **Issue #550** (closed): run-lock-detector.sh resume on an already-complete grid writes a run-history line that misreports the first attempt
+- **PR #549**: fix: run-lock-detector resume mode, capacity wait on grid submit
+- **Issue #548** (closed): run-lock-detector.sh's batch-recovery hint names a klt sim --resume that cannot refresh the report.json its own `report` mode reads
+- **PR #547**: refactor(scripts): share the klt sim corner-run lifecycle between bench drivers
+- **Issue #544** (closed): Share the klt-sim corner-run shell lifecycle between run-pfd-sweep.sh and run-pump-noise.sh: ~95 copied lines, and replay/resume drifted
+- **PR #540**: fix(sim): call the cp-dc window, the I_cp spread and four other simulated values extracted, not measured
+- **Issue #536** (closed): Simulated numbers called "measured" outside sim/pfd and sim/pump-noise: the cp-dc window, the I_cp spread, others
+- **PR #517**: chore(loom): resync installed Loom to v0.20.59
+- **PR #543**: test(fetch-vco): assert the 404 fail-fast cases on recorded sleep calls, not wall-clock time
+- **Issue #541** (closed): test-fetch-vco.sh: the two 404 fail-fast cases assert a < 2 s wall-clock bound that flakes on a loaded host
+- **PR #542**: test(ci): run the jitter negative controls in ci-harness.sh
+- **Issue #539** (closed): scripts/test-jitter-negative.sh is not in ci-harness.sh, so the record-wording assertions never run in CI
+- **PR #537**: fix(jitter): derive the PARTIAL record's owed-by text from the model's missing terms
+- **Issue #533** (closed): run-jitter.sh's PARTIAL wording is stale now that an in-band term is supplied
+- **PR #538**: fix(sim): call the bench's I_eff extracted, not measured, in records
+- **Issue #534** (closed): Records call a simulated I_eff "measured", against CLAUDE.md's "a simulated number is never called measured"
+- **PR #532**: refactor(sim): share the klt report reader; fix pump-noise null slot
+- **Issue #530** (closed): Share the klt-report reader and record plumbing between pfd_balance.py and pump_noise.py: ~225 copied lines, and the lost-shard fix landed in one copy only
+- **PR #531**: feat(sim/pump-noise): real-corner DR-007 section 3 conversion of all 66 corners, with the nominal jitter floor on record
+- **Issue #524** (closed): First real-corner method-N conversion: feed #519's I_eff and durations into #253's pump-noise records and record it through run-jitter.sh
+- **PR #529**: feat(pfd): per-corner charge-vs-delay bench: tau_0, I_eff and UP/DN state durations over the C-grid
+- **Issue #519** (closed): PFD charge-vs-delay bench per C-grid corner: I_eff, tau_0 and UP/DN state durations (inputs to the method-N conversion)
+- **PR #527**: fix(sim): make the pump-noise duration-move assertion exercise per-state weighting
+- **Issue #525** (closed): pump-noise: the 'each duration counts once' assertion in test_pump_noise.py is vacuous
+- **PR #523**: feat(sim): method-N charge-pump noise bench over the C-grid, with grader and DR-007 conversion
+- **Issue #253** (closed): Method-N bench: charge-pump .noise runs for the PFD/CP term of the method-L jitter model, over the C-grid
+
+### 2026-11-30
+
+- **PR #520**: fix(sim): keep --table rows when a clock edge lacks trace history
+- **Issue #489** (closed): Handle a clock rise before the waveform reader has 0.15 ns of history
+- **Issue #501** (closed): Guide docs-maintenance PRs emit "render-hash n/a", so every plan-body change costs a full Judge review
+- **PR #262**: docs(spec): add DR-007 — reference noise mask, in-band split, method N narrowed to the charge pump
+- **PR #200**: docs(sim): trace two missed terminal-count captures in the hot divider
+- **Issue #252** (closed): Spec section 4: state the reference phase-noise requirement and define method N for the switching blocks (decision record)
+- **PR #515**: refactor(sim/cp-mc): guard summarize.py's CLI and split make_request.py's request assembly
+- **Issue #513** (closed): Simplify sim/cp-mc/summarize.py and make_request.py: remove dead negative-report load and guard module entry point
+- **PR #512**: test: cover strip-svaricap's mixed 63/0 path on a synthetic cell
+- **PR #510**: fix: erase SVaricap labels in place in strip-svaricap, not clear-and-reinsert
+- **PR #508**: fix: pin LC_ALL=C on comm in test-native-rule-categories.sh check 4a
+- **PR #499**: chore: resync installed Loom surfaces
+- **Issue #511** (closed): test: no regression test covers strip-svaricap's mixed-63/0 path (the one #505 fixed)
+- **Issue #507** (closed): test-native-rule-categories.sh check 4a feeds comm(1) unsorted input
+- **Issue #505** (closed): fix: strip-svaricap reinserts shape copies invalidated by Shapes.clear() (use-after-free, latent in the SVaricap negative control)
+- **PR #506**: refactor: extract inline Python from the layout and DRC harnesses into tracked helpers
+- **Issue #504** (closed): Extract remaining inline Python blocks (96 lines) from the 3 local layout and DRC test harnesses
+
 ### 2026-11-26
 
+- **Issue #492** (closed): Use the recorded yield limit for each charge-pump worst-corner count
+- **PR #496**: fix(sim): take cp-mc worst-corner limits from the target yield report
+- **PR #420**: test(lvs): refuse unparseable envelopes in the freshness gate
+- **Issue #419** (closed): scripts/test-layout-top.sh: lvs_fresh_check silently skips an LVS envelope whose JSON will not parse
 - **Issue #487** (closed): Decouple lock-detector ramp timing from measurement-card generation
 - **PR #490**: refactor: compute lock-detector ramp timing directly
 

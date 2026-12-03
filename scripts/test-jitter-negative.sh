@@ -5,11 +5,14 @@
 #
 # Case 1 (broken filter): a throwaway copy of the loop filter with C2 = C1 (the shunt capacitor as large as
 #   the series one: the loop loses its phase margin) must make the record say "MODEL GATE FAILED" in its
-#   result line. With NOISE_INPUTS unset it must also write no <id>-noise-inputs.json.
+#   result line. With NOISE_INPUTS unset it must also write no <id>-noise-inputs.json, and must still name
+#   who owes each of the three missing terms.
 # Case 2 (in-band inputs stated, partial): with NOISE_INPUTS set to a scratch file outside the record dir,
 #   supplying two of the three in-band terms, the record must name each supplied term, print its `source`
 #   string and summary, state the file's sha256, and link a copy of the file written next to it; the third
-#   term must still read as missing. This is the check that fails if a source is dropped from the record.
+#   term must still read as missing, attributed to what owes it alone (method T-div, #88, for the divider):
+#   neither supplied term may be described as owed, so #252 and #253 must not appear. This is the check that
+#   fails if a source is dropped from the record.
 # Case 3 (in-band inputs stated, all three): the full-coverage branch must carry all three sources and must
 #   not point at a "method block above" that the record does not contain.
 # Case 4 (zero in-band terms): a NOISE_INPUTS file that parses but supplies no in-band term (the empty
@@ -33,6 +36,12 @@ if [ -z "$(ls "${T}"/rec/*-noise-inputs.json 2>/dev/null)" ]; then
   echo "PASS: with NOISE_INPUTS unset the run writes no -noise-inputs.json"
 else
   echo "FAIL: a -noise-inputs.json was written for a run with no NOISE_INPUTS"; ls "${T}"/rec; exit 1
+fi
+if grep -qF -- 'R-REF-1 (DR-007 section 1, #252)' "${rec}" && grep -qF -- "#253's bench, #524's conversion" "${rec}" \
+  && grep -qF -- 'method T-div (#88)' "${rec}"; then
+  echo "PASS: with NOISE_INPUTS unset the record names who owes each of the three missing terms"
+else
+  echo "FAIL: the record does not name who owes each missing term"; sed -n 3p "${rec}" | cut -c1-600; exit 1
 fi
 
 # Cases 2 and 3 share these checks: `check <what> <literal that must be in the record under test>`.
@@ -65,6 +74,11 @@ check "the summary of the two-point PFD/CP input" '2-point table over 1000-1e+07
 check "the sha256 of the inputs file" "$(sha256sum "${T}/ni-partial.json" | cut -d' ' -f1)"
 check "a link to the copied inputs file" "(${ID2}-noise-inputs.json)"
 check "the unsupplied divider_prescaler term, still named as missing" 'no input supplied: divider_prescaler'
+check "the missing divider_prescaler term attributed to what owes it" '`divider_prescaler`: method N is withdrawn for it (DR-007 section 4); its term is method T-div (#88), not run'
+refute "the supplied pfd_cp_x_N2 described as owed by #253" '#253'
+refute "the supplied reference_x_N2 described as owed by #252" '#252'
+refute "the fixed no-input sentence" 'Their inputs are owed by #252'
+refute "the fixed method-N sentence" 'is owed and not run (#252, #253)'
 copy_check "${T}/ni-partial.json" "${T}/rec2/${ID2}-noise-inputs.json"
 if [ "${fails}" = 0 ]; then
   echo "PASS: a partial NOISE_INPUTS record states each supplied term with its source, and still names the missing one"

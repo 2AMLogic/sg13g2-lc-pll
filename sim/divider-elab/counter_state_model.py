@@ -24,6 +24,7 @@ M/A programming allows in the target window, which is the precondition no simula
 needed for.
 """
 import os
+from graphlib import CycleError, TopologicalSorter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NETLIST = os.path.join(HERE, "..", "..", "design", "netlist", "divider.spice")
@@ -69,6 +70,19 @@ def _gate(kind, ins):
     raise AssertionError("cell kind not modelled as zero-delay logic: " + kind)
 
 
+def _settle_plan(gates, flop_outputs):
+    """Return the evaluation order and maximum pass count for this network."""
+    drivers = {gate[2]: gate for gate in gates}
+    if len(drivers) == len(gates) and flop_outputs.isdisjoint(drivers):
+        dependencies = {out: [i for i in ins if i in drivers] for _, ins, out in gates}
+        try:
+            order = TopologicalSorter(dependencies).static_order()
+            return [drivers[out] for out in order], 1
+        except CycleError:
+            pass
+    return gates, len(gates) + 2
+
+
 class Cell:
     """Gate + flop network of one .subckt, synchronous zero-delay semantics.
 
@@ -93,6 +107,8 @@ class Cell:
                 self.gates.append((kind, nets[:n], nets[n]))
         assert self.flops, "no flops parsed from " + name
         self.state = {q: 0 for _, q in self.flops}
+        self._settle_gates, self._max_passes = _settle_plan(
+            self.gates, self.state.keys() | self.qn_of.keys())
 
     def settle(self, ext):
         v = dict(ext)
@@ -100,10 +116,13 @@ class Cell:
         v["VDD"], v["VSS"] = 1, 0
         for qn, q in self.qn_of.items():
             v[qn] = 1 - v[q]
-        for _ in range(len(self.gates) + 2):
-            for kind, ins, out in self.gates:
+        for _ in range(self._max_passes):
+            previous = v.copy() if self._max_passes > 1 else None
+            for kind, ins, out in self._settle_gates:
                 if all(i in v for i in ins):
                     v[out] = _gate(kind, [v[i] for i in ins])
+            if v == previous:
+                break
         for d, _q in self.flops:
             assert d in v, "%s: D net %s never settled" % (self.name, d)
         return v
@@ -169,9 +188,11 @@ def count_of(q):
     return v
 
 
-def decode_sweep():
+def decode_sweep(subs=None):
     """The q states that assert DT, derived from the parsed mcounter gate network."""
-    m = Cell(subckts(_read()), "mcounter")
+    if subs is None:
+        subs = subckts(_read())
+    m = Cell(subs, "mcounter")
     hits = []
     ext = {"M%d" % i: 0 for i in range(4)}
     for code in range(16):
@@ -226,10 +247,12 @@ def lookahead_verdict(cycle, m_code):
     return {"valid": ok, "why": why, "terminal_at": term, "pre_terminal_at": pre}
 
 
-def analyse(n):
+def analyse(n, subs=None):
     """Model one N of the window: M code, A code, joint limit cycle, and the verdicts."""
     m_code, a_code = n // P_MAIN, n % P_MAIN
-    d = DividerCounters(subckts(_read()), m_code, a_code)
+    if subs is None:
+        subs = subckts(_read())
+    d = DividerCounters(subs, m_code, a_code)
     cycle = d.limit_cycle()
     for k in range(len(cycle)):
         if cycle[k - 1]["tc2"] == 1:
@@ -257,7 +280,8 @@ def _fmt_sequence(res):
 
 
 def main():
-    hits = decode_sweep()
+    subs = subckts(_read())
+    hits = decode_sweep(subs)
     assert len(hits) == 1, "DT decode asserts for %d q states: %s" % (len(hits), hits)
     print("netlist: %s" % os.path.relpath(NETLIST, HERE))
     print("logic-level zero-delay model of mcounter + acounter; no PDK, no simulator,")
@@ -273,12 +297,12 @@ def main():
     print("M-counter state sequence over one full output period, per M code in the window")
     print("(* = terminal-count state, + = pre-terminal state):")
     for m in m_codes:
-        res = analyse(P_MAIN * m)
+        res = analyse(P_MAIN * m, subs)
         print("  M = %2d: %s" % (m, _fmt_sequence(res)))
     print("")
     print("  N   M   A  period  MC-high  8*(P-H)+9*H  pre-terminal  load-on-terminal  look-ahead")
     for n in range(N_LO, N_HI + 1):
-        r = analyse(n)
+        r = analyse(n, subs)
         v = r["verdict"]
         pre_ok = len(v["pre_terminal_at"]) == 1
         load_on_term = any(w.startswith("load lands directly on the terminal")

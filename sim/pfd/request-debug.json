@@ -1,0 +1,1785 @@
+{
+ "_comment": [
+  "PFD charge-vs-delay bench per C-grid corner (issue #519): the inputs of the DR-007 section 3 method-N conversion, per corner and V_ctrl.",
+  "One transient of sim/pfd/pfd_sweep.spice.tmpl (the nominal scripts/run-pfd-sweep.sh deck, rendered as a circuit body in pfd_balance.cir with the FB schedule in fb.inc): the pinned sg13g2-pll PFD driving design/cp.spice held at V_ctrl, phase stepped across 341 cycles in the one deck. One .meas AVG i(VO) per swept cycle over its charge window (Q_k = AVG x window) and two crossings series (v(up), v(dn) at VDD/2) come home in the report; sim/pfd/pfd_balance.py grades the corner (tau_0 bracketed, I_eff = central difference of Q across tau_0, the UP-only / DN-only / both-on / both-dumped durations at the bracketing cycles) and writes the record.",
+  "REF and FB logic levels are rescaled with VDD (corners.supply_waveforms). Simulated, not measured; V_ctrl is a stated parameter, not the VCO's lock point (gate G4 open), so no number is a C-grid grade.",
+  "Debug corner: mos_tt, 27 C, 3.300 V, V_ctrl = 2.0 V (the committed nominal sweep's point) = 1 corner, its deck and ngspice log kept. Run before the C-grid submissions."
+ ],
+ "netlist": "pfd_balance.cir",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "ihp-sg13g2",
+  "lib": "libs.tech/ngspice/models/cornerMOShv.lib"
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "25p 6860000p 0 25p"
+ },
+ "measurements": [
+  {
+   "name": "q4",
+   "spice": ".meas tran q4 AVG i(VO) FROM=89000p TO=109250p",
+   "unit": "A"
+  },
+  {
+   "name": "q5",
+   "spice": ".meas tran q5 AVG i(VO) FROM=109250p TO=129500p",
+   "unit": "A"
+  },
+  {
+   "name": "q6",
+   "spice": ".meas tran q6 AVG i(VO) FROM=129500p TO=149750p",
+   "unit": "A"
+  },
+  {
+   "name": "q7",
+   "spice": ".meas tran q7 AVG i(VO) FROM=149750p TO=170000p",
+   "unit": "A"
+  },
+  {
+   "name": "q8",
+   "spice": ".meas tran q8 AVG i(VO) FROM=170000p TO=190250p",
+   "unit": "A"
+  },
+  {
+   "name": "q9",
+   "spice": ".meas tran q9 AVG i(VO) FROM=190250p TO=210500p",
+   "unit": "A"
+  },
+  {
+   "name": "q10",
+   "spice": ".meas tran q10 AVG i(VO) FROM=210500p TO=230750p",
+   "unit": "A"
+  },
+  {
+   "name": "q11",
+   "spice": ".meas tran q11 AVG i(VO) FROM=230750p TO=251000p",
+   "unit": "A"
+  },
+  {
+   "name": "q12",
+   "spice": ".meas tran q12 AVG i(VO) FROM=251000p TO=271250p",
+   "unit": "A"
+  },
+  {
+   "name": "q13",
+   "spice": ".meas tran q13 AVG i(VO) FROM=271250p TO=291500p",
+   "unit": "A"
+  },
+  {
+   "name": "q14",
+   "spice": ".meas tran q14 AVG i(VO) FROM=291500p TO=311750p",
+   "unit": "A"
+  },
+  {
+   "name": "q15",
+   "spice": ".meas tran q15 AVG i(VO) FROM=311750p TO=332000p",
+   "unit": "A"
+  },
+  {
+   "name": "q16",
+   "spice": ".meas tran q16 AVG i(VO) FROM=332000p TO=352250p",
+   "unit": "A"
+  },
+  {
+   "name": "q17",
+   "spice": ".meas tran q17 AVG i(VO) FROM=352250p TO=372500p",
+   "unit": "A"
+  },
+  {
+   "name": "q18",
+   "spice": ".meas tran q18 AVG i(VO) FROM=372500p TO=392750p",
+   "unit": "A"
+  },
+  {
+   "name": "q19",
+   "spice": ".meas tran q19 AVG i(VO) FROM=392750p TO=413000p",
+   "unit": "A"
+  },
+  {
+   "name": "q20",
+   "spice": ".meas tran q20 AVG i(VO) FROM=413000p TO=433250p",
+   "unit": "A"
+  },
+  {
+   "name": "q21",
+   "spice": ".meas tran q21 AVG i(VO) FROM=433250p TO=453500p",
+   "unit": "A"
+  },
+  {
+   "name": "q22",
+   "spice": ".meas tran q22 AVG i(VO) FROM=453500p TO=473750p",
+   "unit": "A"
+  },
+  {
+   "name": "q23",
+   "spice": ".meas tran q23 AVG i(VO) FROM=473750p TO=494000p",
+   "unit": "A"
+  },
+  {
+   "name": "q24",
+   "spice": ".meas tran q24 AVG i(VO) FROM=494000p TO=514250p",
+   "unit": "A"
+  },
+  {
+   "name": "q25",
+   "spice": ".meas tran q25 AVG i(VO) FROM=514250p TO=534500p",
+   "unit": "A"
+  },
+  {
+   "name": "q26",
+   "spice": ".meas tran q26 AVG i(VO) FROM=534500p TO=554750p",
+   "unit": "A"
+  },
+  {
+   "name": "q27",
+   "spice": ".meas tran q27 AVG i(VO) FROM=554750p TO=575000p",
+   "unit": "A"
+  },
+  {
+   "name": "q28",
+   "spice": ".meas tran q28 AVG i(VO) FROM=575000p TO=595250p",
+   "unit": "A"
+  },
+  {
+   "name": "q29",
+   "spice": ".meas tran q29 AVG i(VO) FROM=595250p TO=615500p",
+   "unit": "A"
+  },
+  {
+   "name": "q30",
+   "spice": ".meas tran q30 AVG i(VO) FROM=615500p TO=635750p",
+   "unit": "A"
+  },
+  {
+   "name": "q31",
+   "spice": ".meas tran q31 AVG i(VO) FROM=635750p TO=656000p",
+   "unit": "A"
+  },
+  {
+   "name": "q32",
+   "spice": ".meas tran q32 AVG i(VO) FROM=656000p TO=676050p",
+   "unit": "A"
+  },
+  {
+   "name": "q33",
+   "spice": ".meas tran q33 AVG i(VO) FROM=676050p TO=696100p",
+   "unit": "A"
+  },
+  {
+   "name": "q34",
+   "spice": ".meas tran q34 AVG i(VO) FROM=696100p TO=716150p",
+   "unit": "A"
+  },
+  {
+   "name": "q35",
+   "spice": ".meas tran q35 AVG i(VO) FROM=716150p TO=736200p",
+   "unit": "A"
+  },
+  {
+   "name": "q36",
+   "spice": ".meas tran q36 AVG i(VO) FROM=736200p TO=756250p",
+   "unit": "A"
+  },
+  {
+   "name": "q37",
+   "spice": ".meas tran q37 AVG i(VO) FROM=756250p TO=776300p",
+   "unit": "A"
+  },
+  {
+   "name": "q38",
+   "spice": ".meas tran q38 AVG i(VO) FROM=776300p TO=796350p",
+   "unit": "A"
+  },
+  {
+   "name": "q39",
+   "spice": ".meas tran q39 AVG i(VO) FROM=796350p TO=816400p",
+   "unit": "A"
+  },
+  {
+   "name": "q40",
+   "spice": ".meas tran q40 AVG i(VO) FROM=816400p TO=836450p",
+   "unit": "A"
+  },
+  {
+   "name": "q41",
+   "spice": ".meas tran q41 AVG i(VO) FROM=836450p TO=856500p",
+   "unit": "A"
+  },
+  {
+   "name": "q42",
+   "spice": ".meas tran q42 AVG i(VO) FROM=856500p TO=876550p",
+   "unit": "A"
+  },
+  {
+   "name": "q43",
+   "spice": ".meas tran q43 AVG i(VO) FROM=876550p TO=896600p",
+   "unit": "A"
+  },
+  {
+   "name": "q44",
+   "spice": ".meas tran q44 AVG i(VO) FROM=896600p TO=916650p",
+   "unit": "A"
+  },
+  {
+   "name": "q45",
+   "spice": ".meas tran q45 AVG i(VO) FROM=916650p TO=936700p",
+   "unit": "A"
+  },
+  {
+   "name": "q46",
+   "spice": ".meas tran q46 AVG i(VO) FROM=936700p TO=956750p",
+   "unit": "A"
+  },
+  {
+   "name": "q47",
+   "spice": ".meas tran q47 AVG i(VO) FROM=956750p TO=976800p",
+   "unit": "A"
+  },
+  {
+   "name": "q48",
+   "spice": ".meas tran q48 AVG i(VO) FROM=976800p TO=996850p",
+   "unit": "A"
+  },
+  {
+   "name": "q49",
+   "spice": ".meas tran q49 AVG i(VO) FROM=996850p TO=1016900p",
+   "unit": "A"
+  },
+  {
+   "name": "q50",
+   "spice": ".meas tran q50 AVG i(VO) FROM=1016900p TO=1036950p",
+   "unit": "A"
+  },
+  {
+   "name": "q51",
+   "spice": ".meas tran q51 AVG i(VO) FROM=1036950p TO=1057000p",
+   "unit": "A"
+  },
+  {
+   "name": "q52",
+   "spice": ".meas tran q52 AVG i(VO) FROM=1057000p TO=1077050p",
+   "unit": "A"
+  },
+  {
+   "name": "q53",
+   "spice": ".meas tran q53 AVG i(VO) FROM=1077050p TO=1097100p",
+   "unit": "A"
+  },
+  {
+   "name": "q54",
+   "spice": ".meas tran q54 AVG i(VO) FROM=1097100p TO=1117150p",
+   "unit": "A"
+  },
+  {
+   "name": "q55",
+   "spice": ".meas tran q55 AVG i(VO) FROM=1117150p TO=1137200p",
+   "unit": "A"
+  },
+  {
+   "name": "q56",
+   "spice": ".meas tran q56 AVG i(VO) FROM=1137200p TO=1157250p",
+   "unit": "A"
+  },
+  {
+   "name": "q57",
+   "spice": ".meas tran q57 AVG i(VO) FROM=1157250p TO=1177300p",
+   "unit": "A"
+  },
+  {
+   "name": "q58",
+   "spice": ".meas tran q58 AVG i(VO) FROM=1177300p TO=1197350p",
+   "unit": "A"
+  },
+  {
+   "name": "q59",
+   "spice": ".meas tran q59 AVG i(VO) FROM=1197350p TO=1217400p",
+   "unit": "A"
+  },
+  {
+   "name": "q60",
+   "spice": ".meas tran q60 AVG i(VO) FROM=1217400p TO=1237450p",
+   "unit": "A"
+  },
+  {
+   "name": "q61",
+   "spice": ".meas tran q61 AVG i(VO) FROM=1237450p TO=1257500p",
+   "unit": "A"
+  },
+  {
+   "name": "q62",
+   "spice": ".meas tran q62 AVG i(VO) FROM=1257500p TO=1277550p",
+   "unit": "A"
+  },
+  {
+   "name": "q63",
+   "spice": ".meas tran q63 AVG i(VO) FROM=1277550p TO=1297600p",
+   "unit": "A"
+  },
+  {
+   "name": "q64",
+   "spice": ".meas tran q64 AVG i(VO) FROM=1297600p TO=1317650p",
+   "unit": "A"
+  },
+  {
+   "name": "q65",
+   "spice": ".meas tran q65 AVG i(VO) FROM=1317650p TO=1337700p",
+   "unit": "A"
+  },
+  {
+   "name": "q66",
+   "spice": ".meas tran q66 AVG i(VO) FROM=1337700p TO=1357750p",
+   "unit": "A"
+  },
+  {
+   "name": "q67",
+   "spice": ".meas tran q67 AVG i(VO) FROM=1357750p TO=1377800p",
+   "unit": "A"
+  },
+  {
+   "name": "q68",
+   "spice": ".meas tran q68 AVG i(VO) FROM=1377800p TO=1397850p",
+   "unit": "A"
+  },
+  {
+   "name": "q69",
+   "spice": ".meas tran q69 AVG i(VO) FROM=1397850p TO=1417900p",
+   "unit": "A"
+  },
+  {
+   "name": "q70",
+   "spice": ".meas tran q70 AVG i(VO) FROM=1417900p TO=1437950p",
+   "unit": "A"
+  },
+  {
+   "name": "q71",
+   "spice": ".meas tran q71 AVG i(VO) FROM=1437950p TO=1458000p",
+   "unit": "A"
+  },
+  {
+   "name": "q72",
+   "spice": ".meas tran q72 AVG i(VO) FROM=1458000p TO=1478010p",
+   "unit": "A"
+  },
+  {
+   "name": "q73",
+   "spice": ".meas tran q73 AVG i(VO) FROM=1478010p TO=1498020p",
+   "unit": "A"
+  },
+  {
+   "name": "q74",
+   "spice": ".meas tran q74 AVG i(VO) FROM=1498020p TO=1518030p",
+   "unit": "A"
+  },
+  {
+   "name": "q75",
+   "spice": ".meas tran q75 AVG i(VO) FROM=1518030p TO=1538040p",
+   "unit": "A"
+  },
+  {
+   "name": "q76",
+   "spice": ".meas tran q76 AVG i(VO) FROM=1538040p TO=1558050p",
+   "unit": "A"
+  },
+  {
+   "name": "q77",
+   "spice": ".meas tran q77 AVG i(VO) FROM=1558050p TO=1578060p",
+   "unit": "A"
+  },
+  {
+   "name": "q78",
+   "spice": ".meas tran q78 AVG i(VO) FROM=1578060p TO=1598070p",
+   "unit": "A"
+  },
+  {
+   "name": "q79",
+   "spice": ".meas tran q79 AVG i(VO) FROM=1598070p TO=1618080p",
+   "unit": "A"
+  },
+  {
+   "name": "q80",
+   "spice": ".meas tran q80 AVG i(VO) FROM=1618080p TO=1638090p",
+   "unit": "A"
+  },
+  {
+   "name": "q81",
+   "spice": ".meas tran q81 AVG i(VO) FROM=1638090p TO=1658100p",
+   "unit": "A"
+  },
+  {
+   "name": "q82",
+   "spice": ".meas tran q82 AVG i(VO) FROM=1658100p TO=1678110p",
+   "unit": "A"
+  },
+  {
+   "name": "q83",
+   "spice": ".meas tran q83 AVG i(VO) FROM=1678110p TO=1698120p",
+   "unit": "A"
+  },
+  {
+   "name": "q84",
+   "spice": ".meas tran q84 AVG i(VO) FROM=1698120p TO=1718130p",
+   "unit": "A"
+  },
+  {
+   "name": "q85",
+   "spice": ".meas tran q85 AVG i(VO) FROM=1718130p TO=1738140p",
+   "unit": "A"
+  },
+  {
+   "name": "q86",
+   "spice": ".meas tran q86 AVG i(VO) FROM=1738140p TO=1758150p",
+   "unit": "A"
+  },
+  {
+   "name": "q87",
+   "spice": ".meas tran q87 AVG i(VO) FROM=1758150p TO=1778160p",
+   "unit": "A"
+  },
+  {
+   "name": "q88",
+   "spice": ".meas tran q88 AVG i(VO) FROM=1778160p TO=1798170p",
+   "unit": "A"
+  },
+  {
+   "name": "q89",
+   "spice": ".meas tran q89 AVG i(VO) FROM=1798170p TO=1818180p",
+   "unit": "A"
+  },
+  {
+   "name": "q90",
+   "spice": ".meas tran q90 AVG i(VO) FROM=1818180p TO=1838190p",
+   "unit": "A"
+  },
+  {
+   "name": "q91",
+   "spice": ".meas tran q91 AVG i(VO) FROM=1838190p TO=1858200p",
+   "unit": "A"
+  },
+  {
+   "name": "q92",
+   "spice": ".meas tran q92 AVG i(VO) FROM=1858200p TO=1878210p",
+   "unit": "A"
+  },
+  {
+   "name": "q93",
+   "spice": ".meas tran q93 AVG i(VO) FROM=1878210p TO=1898220p",
+   "unit": "A"
+  },
+  {
+   "name": "q94",
+   "spice": ".meas tran q94 AVG i(VO) FROM=1898220p TO=1918230p",
+   "unit": "A"
+  },
+  {
+   "name": "q95",
+   "spice": ".meas tran q95 AVG i(VO) FROM=1918230p TO=1938240p",
+   "unit": "A"
+  },
+  {
+   "name": "q96",
+   "spice": ".meas tran q96 AVG i(VO) FROM=1938240p TO=1958250p",
+   "unit": "A"
+  },
+  {
+   "name": "q97",
+   "spice": ".meas tran q97 AVG i(VO) FROM=1958250p TO=1978260p",
+   "unit": "A"
+  },
+  {
+   "name": "q98",
+   "spice": ".meas tran q98 AVG i(VO) FROM=1978260p TO=1998270p",
+   "unit": "A"
+  },
+  {
+   "name": "q99",
+   "spice": ".meas tran q99 AVG i(VO) FROM=1998270p TO=2018280p",
+   "unit": "A"
+  },
+  {
+   "name": "q100",
+   "spice": ".meas tran q100 AVG i(VO) FROM=2018280p TO=2038290p",
+   "unit": "A"
+  },
+  {
+   "name": "q101",
+   "spice": ".meas tran q101 AVG i(VO) FROM=2038290p TO=2058300p",
+   "unit": "A"
+  },
+  {
+   "name": "q102",
+   "spice": ".meas tran q102 AVG i(VO) FROM=2058300p TO=2078310p",
+   "unit": "A"
+  },
+  {
+   "name": "q103",
+   "spice": ".meas tran q103 AVG i(VO) FROM=2078310p TO=2098320p",
+   "unit": "A"
+  },
+  {
+   "name": "q104",
+   "spice": ".meas tran q104 AVG i(VO) FROM=2098320p TO=2118330p",
+   "unit": "A"
+  },
+  {
+   "name": "q105",
+   "spice": ".meas tran q105 AVG i(VO) FROM=2118330p TO=2138340p",
+   "unit": "A"
+  },
+  {
+   "name": "q106",
+   "spice": ".meas tran q106 AVG i(VO) FROM=2138340p TO=2158350p",
+   "unit": "A"
+  },
+  {
+   "name": "q107",
+   "spice": ".meas tran q107 AVG i(VO) FROM=2158350p TO=2178360p",
+   "unit": "A"
+  },
+  {
+   "name": "q108",
+   "spice": ".meas tran q108 AVG i(VO) FROM=2178360p TO=2198370p",
+   "unit": "A"
+  },
+  {
+   "name": "q109",
+   "spice": ".meas tran q109 AVG i(VO) FROM=2198370p TO=2218380p",
+   "unit": "A"
+  },
+  {
+   "name": "q110",
+   "spice": ".meas tran q110 AVG i(VO) FROM=2218380p TO=2238390p",
+   "unit": "A"
+  },
+  {
+   "name": "q111",
+   "spice": ".meas tran q111 AVG i(VO) FROM=2238390p TO=2258400p",
+   "unit": "A"
+  },
+  {
+   "name": "q112",
+   "spice": ".meas tran q112 AVG i(VO) FROM=2258400p TO=2278410p",
+   "unit": "A"
+  },
+  {
+   "name": "q113",
+   "spice": ".meas tran q113 AVG i(VO) FROM=2278410p TO=2298420p",
+   "unit": "A"
+  },
+  {
+   "name": "q114",
+   "spice": ".meas tran q114 AVG i(VO) FROM=2298420p TO=2318430p",
+   "unit": "A"
+  },
+  {
+   "name": "q115",
+   "spice": ".meas tran q115 AVG i(VO) FROM=2318430p TO=2338440p",
+   "unit": "A"
+  },
+  {
+   "name": "q116",
+   "spice": ".meas tran q116 AVG i(VO) FROM=2338440p TO=2358450p",
+   "unit": "A"
+  },
+  {
+   "name": "q117",
+   "spice": ".meas tran q117 AVG i(VO) FROM=2358450p TO=2378460p",
+   "unit": "A"
+  },
+  {
+   "name": "q118",
+   "spice": ".meas tran q118 AVG i(VO) FROM=2378460p TO=2398470p",
+   "unit": "A"
+  },
+  {
+   "name": "q119",
+   "spice": ".meas tran q119 AVG i(VO) FROM=2398470p TO=2418480p",
+   "unit": "A"
+  },
+  {
+   "name": "q120",
+   "spice": ".meas tran q120 AVG i(VO) FROM=2418480p TO=2438490p",
+   "unit": "A"
+  },
+  {
+   "name": "q121",
+   "spice": ".meas tran q121 AVG i(VO) FROM=2438490p TO=2458500p",
+   "unit": "A"
+  },
+  {
+   "name": "q122",
+   "spice": ".meas tran q122 AVG i(VO) FROM=2458500p TO=2478510p",
+   "unit": "A"
+  },
+  {
+   "name": "q123",
+   "spice": ".meas tran q123 AVG i(VO) FROM=2478510p TO=2498520p",
+   "unit": "A"
+  },
+  {
+   "name": "q124",
+   "spice": ".meas tran q124 AVG i(VO) FROM=2498520p TO=2518530p",
+   "unit": "A"
+  },
+  {
+   "name": "q125",
+   "spice": ".meas tran q125 AVG i(VO) FROM=2518530p TO=2538540p",
+   "unit": "A"
+  },
+  {
+   "name": "q126",
+   "spice": ".meas tran q126 AVG i(VO) FROM=2538540p TO=2558550p",
+   "unit": "A"
+  },
+  {
+   "name": "q127",
+   "spice": ".meas tran q127 AVG i(VO) FROM=2558550p TO=2578560p",
+   "unit": "A"
+  },
+  {
+   "name": "q128",
+   "spice": ".meas tran q128 AVG i(VO) FROM=2578560p TO=2598570p",
+   "unit": "A"
+  },
+  {
+   "name": "q129",
+   "spice": ".meas tran q129 AVG i(VO) FROM=2598570p TO=2618580p",
+   "unit": "A"
+  },
+  {
+   "name": "q130",
+   "spice": ".meas tran q130 AVG i(VO) FROM=2618580p TO=2638590p",
+   "unit": "A"
+  },
+  {
+   "name": "q131",
+   "spice": ".meas tran q131 AVG i(VO) FROM=2638590p TO=2658600p",
+   "unit": "A"
+  },
+  {
+   "name": "q132",
+   "spice": ".meas tran q132 AVG i(VO) FROM=2658600p TO=2678610p",
+   "unit": "A"
+  },
+  {
+   "name": "q133",
+   "spice": ".meas tran q133 AVG i(VO) FROM=2678610p TO=2698620p",
+   "unit": "A"
+  },
+  {
+   "name": "q134",
+   "spice": ".meas tran q134 AVG i(VO) FROM=2698620p TO=2718630p",
+   "unit": "A"
+  },
+  {
+   "name": "q135",
+   "spice": ".meas tran q135 AVG i(VO) FROM=2718630p TO=2738640p",
+   "unit": "A"
+  },
+  {
+   "name": "q136",
+   "spice": ".meas tran q136 AVG i(VO) FROM=2738640p TO=2758650p",
+   "unit": "A"
+  },
+  {
+   "name": "q137",
+   "spice": ".meas tran q137 AVG i(VO) FROM=2758650p TO=2778660p",
+   "unit": "A"
+  },
+  {
+   "name": "q138",
+   "spice": ".meas tran q138 AVG i(VO) FROM=2778660p TO=2798670p",
+   "unit": "A"
+  },
+  {
+   "name": "q139",
+   "spice": ".meas tran q139 AVG i(VO) FROM=2798670p TO=2818680p",
+   "unit": "A"
+  },
+  {
+   "name": "q140",
+   "spice": ".meas tran q140 AVG i(VO) FROM=2818680p TO=2838690p",
+   "unit": "A"
+  },
+  {
+   "name": "q141",
+   "spice": ".meas tran q141 AVG i(VO) FROM=2838690p TO=2858700p",
+   "unit": "A"
+  },
+  {
+   "name": "q142",
+   "spice": ".meas tran q142 AVG i(VO) FROM=2858700p TO=2878710p",
+   "unit": "A"
+  },
+  {
+   "name": "q143",
+   "spice": ".meas tran q143 AVG i(VO) FROM=2878710p TO=2898720p",
+   "unit": "A"
+  },
+  {
+   "name": "q144",
+   "spice": ".meas tran q144 AVG i(VO) FROM=2898720p TO=2918730p",
+   "unit": "A"
+  },
+  {
+   "name": "q145",
+   "spice": ".meas tran q145 AVG i(VO) FROM=2918730p TO=2938740p",
+   "unit": "A"
+  },
+  {
+   "name": "q146",
+   "spice": ".meas tran q146 AVG i(VO) FROM=2938740p TO=2958750p",
+   "unit": "A"
+  },
+  {
+   "name": "q147",
+   "spice": ".meas tran q147 AVG i(VO) FROM=2958750p TO=2978760p",
+   "unit": "A"
+  },
+  {
+   "name": "q148",
+   "spice": ".meas tran q148 AVG i(VO) FROM=2978760p TO=2998770p",
+   "unit": "A"
+  },
+  {
+   "name": "q149",
+   "spice": ".meas tran q149 AVG i(VO) FROM=2998770p TO=3018780p",
+   "unit": "A"
+  },
+  {
+   "name": "q150",
+   "spice": ".meas tran q150 AVG i(VO) FROM=3018780p TO=3038790p",
+   "unit": "A"
+  },
+  {
+   "name": "q151",
+   "spice": ".meas tran q151 AVG i(VO) FROM=3038790p TO=3058800p",
+   "unit": "A"
+  },
+  {
+   "name": "q152",
+   "spice": ".meas tran q152 AVG i(VO) FROM=3058800p TO=3078810p",
+   "unit": "A"
+  },
+  {
+   "name": "q153",
+   "spice": ".meas tran q153 AVG i(VO) FROM=3078810p TO=3098820p",
+   "unit": "A"
+  },
+  {
+   "name": "q154",
+   "spice": ".meas tran q154 AVG i(VO) FROM=3098820p TO=3118830p",
+   "unit": "A"
+  },
+  {
+   "name": "q155",
+   "spice": ".meas tran q155 AVG i(VO) FROM=3118830p TO=3138840p",
+   "unit": "A"
+  },
+  {
+   "name": "q156",
+   "spice": ".meas tran q156 AVG i(VO) FROM=3138840p TO=3158850p",
+   "unit": "A"
+  },
+  {
+   "name": "q157",
+   "spice": ".meas tran q157 AVG i(VO) FROM=3158850p TO=3178860p",
+   "unit": "A"
+  },
+  {
+   "name": "q158",
+   "spice": ".meas tran q158 AVG i(VO) FROM=3178860p TO=3198870p",
+   "unit": "A"
+  },
+  {
+   "name": "q159",
+   "spice": ".meas tran q159 AVG i(VO) FROM=3198870p TO=3218880p",
+   "unit": "A"
+  },
+  {
+   "name": "q160",
+   "spice": ".meas tran q160 AVG i(VO) FROM=3218880p TO=3238890p",
+   "unit": "A"
+  },
+  {
+   "name": "q161",
+   "spice": ".meas tran q161 AVG i(VO) FROM=3238890p TO=3258900p",
+   "unit": "A"
+  },
+  {
+   "name": "q162",
+   "spice": ".meas tran q162 AVG i(VO) FROM=3258900p TO=3278910p",
+   "unit": "A"
+  },
+  {
+   "name": "q163",
+   "spice": ".meas tran q163 AVG i(VO) FROM=3278910p TO=3298920p",
+   "unit": "A"
+  },
+  {
+   "name": "q164",
+   "spice": ".meas tran q164 AVG i(VO) FROM=3298920p TO=3318930p",
+   "unit": "A"
+  },
+  {
+   "name": "q165",
+   "spice": ".meas tran q165 AVG i(VO) FROM=3318930p TO=3338940p",
+   "unit": "A"
+  },
+  {
+   "name": "q166",
+   "spice": ".meas tran q166 AVG i(VO) FROM=3338940p TO=3358950p",
+   "unit": "A"
+  },
+  {
+   "name": "q167",
+   "spice": ".meas tran q167 AVG i(VO) FROM=3358950p TO=3378960p",
+   "unit": "A"
+  },
+  {
+   "name": "q168",
+   "spice": ".meas tran q168 AVG i(VO) FROM=3378960p TO=3398970p",
+   "unit": "A"
+  },
+  {
+   "name": "q169",
+   "spice": ".meas tran q169 AVG i(VO) FROM=3398970p TO=3418980p",
+   "unit": "A"
+  },
+  {
+   "name": "q170",
+   "spice": ".meas tran q170 AVG i(VO) FROM=3418980p TO=3438990p",
+   "unit": "A"
+  },
+  {
+   "name": "q171",
+   "spice": ".meas tran q171 AVG i(VO) FROM=3438990p TO=3459000p",
+   "unit": "A"
+  },
+  {
+   "name": "q172",
+   "spice": ".meas tran q172 AVG i(VO) FROM=3459000p TO=3479000p",
+   "unit": "A"
+  },
+  {
+   "name": "q173",
+   "spice": ".meas tran q173 AVG i(VO) FROM=3479000p TO=3499000p",
+   "unit": "A"
+  },
+  {
+   "name": "q174",
+   "spice": ".meas tran q174 AVG i(VO) FROM=3499000p TO=3519000p",
+   "unit": "A"
+  },
+  {
+   "name": "q175",
+   "spice": ".meas tran q175 AVG i(VO) FROM=3519000p TO=3539000p",
+   "unit": "A"
+  },
+  {
+   "name": "q176",
+   "spice": ".meas tran q176 AVG i(VO) FROM=3539000p TO=3559000p",
+   "unit": "A"
+  },
+  {
+   "name": "q177",
+   "spice": ".meas tran q177 AVG i(VO) FROM=3559000p TO=3579000p",
+   "unit": "A"
+  },
+  {
+   "name": "q178",
+   "spice": ".meas tran q178 AVG i(VO) FROM=3579000p TO=3599000p",
+   "unit": "A"
+  },
+  {
+   "name": "q179",
+   "spice": ".meas tran q179 AVG i(VO) FROM=3599000p TO=3619000p",
+   "unit": "A"
+  },
+  {
+   "name": "q180",
+   "spice": ".meas tran q180 AVG i(VO) FROM=3619000p TO=3639000p",
+   "unit": "A"
+  },
+  {
+   "name": "q181",
+   "spice": ".meas tran q181 AVG i(VO) FROM=3639000p TO=3659000p",
+   "unit": "A"
+  },
+  {
+   "name": "q182",
+   "spice": ".meas tran q182 AVG i(VO) FROM=3659000p TO=3679000p",
+   "unit": "A"
+  },
+  {
+   "name": "q183",
+   "spice": ".meas tran q183 AVG i(VO) FROM=3679000p TO=3699000p",
+   "unit": "A"
+  },
+  {
+   "name": "q184",
+   "spice": ".meas tran q184 AVG i(VO) FROM=3699000p TO=3719000p",
+   "unit": "A"
+  },
+  {
+   "name": "q185",
+   "spice": ".meas tran q185 AVG i(VO) FROM=3719000p TO=3739000p",
+   "unit": "A"
+  },
+  {
+   "name": "q186",
+   "spice": ".meas tran q186 AVG i(VO) FROM=3739000p TO=3759000p",
+   "unit": "A"
+  },
+  {
+   "name": "q187",
+   "spice": ".meas tran q187 AVG i(VO) FROM=3759000p TO=3779000p",
+   "unit": "A"
+  },
+  {
+   "name": "q188",
+   "spice": ".meas tran q188 AVG i(VO) FROM=3779000p TO=3799000p",
+   "unit": "A"
+  },
+  {
+   "name": "q189",
+   "spice": ".meas tran q189 AVG i(VO) FROM=3799000p TO=3819000p",
+   "unit": "A"
+  },
+  {
+   "name": "q190",
+   "spice": ".meas tran q190 AVG i(VO) FROM=3819000p TO=3839000p",
+   "unit": "A"
+  },
+  {
+   "name": "q191",
+   "spice": ".meas tran q191 AVG i(VO) FROM=3839000p TO=3859000p",
+   "unit": "A"
+  },
+  {
+   "name": "q192",
+   "spice": ".meas tran q192 AVG i(VO) FROM=3859000p TO=3879000p",
+   "unit": "A"
+  },
+  {
+   "name": "q193",
+   "spice": ".meas tran q193 AVG i(VO) FROM=3879000p TO=3899000p",
+   "unit": "A"
+  },
+  {
+   "name": "q194",
+   "spice": ".meas tran q194 AVG i(VO) FROM=3899000p TO=3919000p",
+   "unit": "A"
+  },
+  {
+   "name": "q195",
+   "spice": ".meas tran q195 AVG i(VO) FROM=3919000p TO=3939000p",
+   "unit": "A"
+  },
+  {
+   "name": "q196",
+   "spice": ".meas tran q196 AVG i(VO) FROM=3939000p TO=3959000p",
+   "unit": "A"
+  },
+  {
+   "name": "q197",
+   "spice": ".meas tran q197 AVG i(VO) FROM=3959000p TO=3979000p",
+   "unit": "A"
+  },
+  {
+   "name": "q198",
+   "spice": ".meas tran q198 AVG i(VO) FROM=3979000p TO=3999000p",
+   "unit": "A"
+  },
+  {
+   "name": "q199",
+   "spice": ".meas tran q199 AVG i(VO) FROM=3999000p TO=4019000p",
+   "unit": "A"
+  },
+  {
+   "name": "q200",
+   "spice": ".meas tran q200 AVG i(VO) FROM=4019000p TO=4039000p",
+   "unit": "A"
+  },
+  {
+   "name": "q201",
+   "spice": ".meas tran q201 AVG i(VO) FROM=4039000p TO=4059000p",
+   "unit": "A"
+  },
+  {
+   "name": "q202",
+   "spice": ".meas tran q202 AVG i(VO) FROM=4059000p TO=4079000p",
+   "unit": "A"
+  },
+  {
+   "name": "q203",
+   "spice": ".meas tran q203 AVG i(VO) FROM=4079000p TO=4099000p",
+   "unit": "A"
+  },
+  {
+   "name": "q204",
+   "spice": ".meas tran q204 AVG i(VO) FROM=4099000p TO=4119000p",
+   "unit": "A"
+  },
+  {
+   "name": "q205",
+   "spice": ".meas tran q205 AVG i(VO) FROM=4119000p TO=4139000p",
+   "unit": "A"
+  },
+  {
+   "name": "q206",
+   "spice": ".meas tran q206 AVG i(VO) FROM=4139000p TO=4159000p",
+   "unit": "A"
+  },
+  {
+   "name": "q207",
+   "spice": ".meas tran q207 AVG i(VO) FROM=4159000p TO=4179000p",
+   "unit": "A"
+  },
+  {
+   "name": "q208",
+   "spice": ".meas tran q208 AVG i(VO) FROM=4179000p TO=4199000p",
+   "unit": "A"
+  },
+  {
+   "name": "q209",
+   "spice": ".meas tran q209 AVG i(VO) FROM=4199000p TO=4219000p",
+   "unit": "A"
+  },
+  {
+   "name": "q210",
+   "spice": ".meas tran q210 AVG i(VO) FROM=4219000p TO=4239000p",
+   "unit": "A"
+  },
+  {
+   "name": "q211",
+   "spice": ".meas tran q211 AVG i(VO) FROM=4239000p TO=4259000p",
+   "unit": "A"
+  },
+  {
+   "name": "q212",
+   "spice": ".meas tran q212 AVG i(VO) FROM=4259000p TO=4279000p",
+   "unit": "A"
+  },
+  {
+   "name": "q213",
+   "spice": ".meas tran q213 AVG i(VO) FROM=4279000p TO=4299000p",
+   "unit": "A"
+  },
+  {
+   "name": "q214",
+   "spice": ".meas tran q214 AVG i(VO) FROM=4299000p TO=4319000p",
+   "unit": "A"
+  },
+  {
+   "name": "q215",
+   "spice": ".meas tran q215 AVG i(VO) FROM=4319000p TO=4339000p",
+   "unit": "A"
+  },
+  {
+   "name": "q216",
+   "spice": ".meas tran q216 AVG i(VO) FROM=4339000p TO=4359000p",
+   "unit": "A"
+  },
+  {
+   "name": "q217",
+   "spice": ".meas tran q217 AVG i(VO) FROM=4359000p TO=4379000p",
+   "unit": "A"
+  },
+  {
+   "name": "q218",
+   "spice": ".meas tran q218 AVG i(VO) FROM=4379000p TO=4399000p",
+   "unit": "A"
+  },
+  {
+   "name": "q219",
+   "spice": ".meas tran q219 AVG i(VO) FROM=4399000p TO=4419000p",
+   "unit": "A"
+  },
+  {
+   "name": "q220",
+   "spice": ".meas tran q220 AVG i(VO) FROM=4419000p TO=4439000p",
+   "unit": "A"
+  },
+  {
+   "name": "q221",
+   "spice": ".meas tran q221 AVG i(VO) FROM=4439000p TO=4459000p",
+   "unit": "A"
+  },
+  {
+   "name": "q222",
+   "spice": ".meas tran q222 AVG i(VO) FROM=4459000p TO=4479000p",
+   "unit": "A"
+  },
+  {
+   "name": "q223",
+   "spice": ".meas tran q223 AVG i(VO) FROM=4479000p TO=4499000p",
+   "unit": "A"
+  },
+  {
+   "name": "q224",
+   "spice": ".meas tran q224 AVG i(VO) FROM=4499000p TO=4519000p",
+   "unit": "A"
+  },
+  {
+   "name": "q225",
+   "spice": ".meas tran q225 AVG i(VO) FROM=4519000p TO=4539000p",
+   "unit": "A"
+  },
+  {
+   "name": "q226",
+   "spice": ".meas tran q226 AVG i(VO) FROM=4539000p TO=4559000p",
+   "unit": "A"
+  },
+  {
+   "name": "q227",
+   "spice": ".meas tran q227 AVG i(VO) FROM=4559000p TO=4579000p",
+   "unit": "A"
+  },
+  {
+   "name": "q228",
+   "spice": ".meas tran q228 AVG i(VO) FROM=4579000p TO=4599000p",
+   "unit": "A"
+  },
+  {
+   "name": "q229",
+   "spice": ".meas tran q229 AVG i(VO) FROM=4599000p TO=4619000p",
+   "unit": "A"
+  },
+  {
+   "name": "q230",
+   "spice": ".meas tran q230 AVG i(VO) FROM=4619000p TO=4639000p",
+   "unit": "A"
+  },
+  {
+   "name": "q231",
+   "spice": ".meas tran q231 AVG i(VO) FROM=4639000p TO=4659000p",
+   "unit": "A"
+  },
+  {
+   "name": "q232",
+   "spice": ".meas tran q232 AVG i(VO) FROM=4659000p TO=4679000p",
+   "unit": "A"
+  },
+  {
+   "name": "q233",
+   "spice": ".meas tran q233 AVG i(VO) FROM=4679000p TO=4699000p",
+   "unit": "A"
+  },
+  {
+   "name": "q234",
+   "spice": ".meas tran q234 AVG i(VO) FROM=4699000p TO=4719000p",
+   "unit": "A"
+  },
+  {
+   "name": "q235",
+   "spice": ".meas tran q235 AVG i(VO) FROM=4719000p TO=4739000p",
+   "unit": "A"
+  },
+  {
+   "name": "q236",
+   "spice": ".meas tran q236 AVG i(VO) FROM=4739000p TO=4759000p",
+   "unit": "A"
+  },
+  {
+   "name": "q237",
+   "spice": ".meas tran q237 AVG i(VO) FROM=4759000p TO=4779000p",
+   "unit": "A"
+  },
+  {
+   "name": "q238",
+   "spice": ".meas tran q238 AVG i(VO) FROM=4779000p TO=4799000p",
+   "unit": "A"
+  },
+  {
+   "name": "q239",
+   "spice": ".meas tran q239 AVG i(VO) FROM=4799000p TO=4819000p",
+   "unit": "A"
+  },
+  {
+   "name": "q240",
+   "spice": ".meas tran q240 AVG i(VO) FROM=4819000p TO=4839000p",
+   "unit": "A"
+  },
+  {
+   "name": "q241",
+   "spice": ".meas tran q241 AVG i(VO) FROM=4839000p TO=4859000p",
+   "unit": "A"
+  },
+  {
+   "name": "q242",
+   "spice": ".meas tran q242 AVG i(VO) FROM=4859000p TO=4879000p",
+   "unit": "A"
+  },
+  {
+   "name": "q243",
+   "spice": ".meas tran q243 AVG i(VO) FROM=4879000p TO=4899000p",
+   "unit": "A"
+  },
+  {
+   "name": "q244",
+   "spice": ".meas tran q244 AVG i(VO) FROM=4899000p TO=4919000p",
+   "unit": "A"
+  },
+  {
+   "name": "q245",
+   "spice": ".meas tran q245 AVG i(VO) FROM=4919000p TO=4939000p",
+   "unit": "A"
+  },
+  {
+   "name": "q246",
+   "spice": ".meas tran q246 AVG i(VO) FROM=4939000p TO=4959000p",
+   "unit": "A"
+  },
+  {
+   "name": "q247",
+   "spice": ".meas tran q247 AVG i(VO) FROM=4959000p TO=4979000p",
+   "unit": "A"
+  },
+  {
+   "name": "q248",
+   "spice": ".meas tran q248 AVG i(VO) FROM=4979000p TO=4999000p",
+   "unit": "A"
+  },
+  {
+   "name": "q249",
+   "spice": ".meas tran q249 AVG i(VO) FROM=4999000p TO=5019000p",
+   "unit": "A"
+  },
+  {
+   "name": "q250",
+   "spice": ".meas tran q250 AVG i(VO) FROM=5019000p TO=5039000p",
+   "unit": "A"
+  },
+  {
+   "name": "q251",
+   "spice": ".meas tran q251 AVG i(VO) FROM=5039000p TO=5059000p",
+   "unit": "A"
+  },
+  {
+   "name": "q252",
+   "spice": ".meas tran q252 AVG i(VO) FROM=5059000p TO=5079000p",
+   "unit": "A"
+  },
+  {
+   "name": "q253",
+   "spice": ".meas tran q253 AVG i(VO) FROM=5079000p TO=5099000p",
+   "unit": "A"
+  },
+  {
+   "name": "q254",
+   "spice": ".meas tran q254 AVG i(VO) FROM=5099000p TO=5119000p",
+   "unit": "A"
+  },
+  {
+   "name": "q255",
+   "spice": ".meas tran q255 AVG i(VO) FROM=5119000p TO=5139000p",
+   "unit": "A"
+  },
+  {
+   "name": "q256",
+   "spice": ".meas tran q256 AVG i(VO) FROM=5139000p TO=5159000p",
+   "unit": "A"
+  },
+  {
+   "name": "q257",
+   "spice": ".meas tran q257 AVG i(VO) FROM=5159000p TO=5179000p",
+   "unit": "A"
+  },
+  {
+   "name": "q258",
+   "spice": ".meas tran q258 AVG i(VO) FROM=5179000p TO=5199000p",
+   "unit": "A"
+  },
+  {
+   "name": "q259",
+   "spice": ".meas tran q259 AVG i(VO) FROM=5199000p TO=5219000p",
+   "unit": "A"
+  },
+  {
+   "name": "q260",
+   "spice": ".meas tran q260 AVG i(VO) FROM=5219000p TO=5239000p",
+   "unit": "A"
+  },
+  {
+   "name": "q261",
+   "spice": ".meas tran q261 AVG i(VO) FROM=5239000p TO=5259000p",
+   "unit": "A"
+  },
+  {
+   "name": "q262",
+   "spice": ".meas tran q262 AVG i(VO) FROM=5259000p TO=5279000p",
+   "unit": "A"
+  },
+  {
+   "name": "q263",
+   "spice": ".meas tran q263 AVG i(VO) FROM=5279000p TO=5299000p",
+   "unit": "A"
+  },
+  {
+   "name": "q264",
+   "spice": ".meas tran q264 AVG i(VO) FROM=5299000p TO=5319000p",
+   "unit": "A"
+  },
+  {
+   "name": "q265",
+   "spice": ".meas tran q265 AVG i(VO) FROM=5319000p TO=5339000p",
+   "unit": "A"
+  },
+  {
+   "name": "q266",
+   "spice": ".meas tran q266 AVG i(VO) FROM=5339000p TO=5359000p",
+   "unit": "A"
+  },
+  {
+   "name": "q267",
+   "spice": ".meas tran q267 AVG i(VO) FROM=5359000p TO=5379000p",
+   "unit": "A"
+  },
+  {
+   "name": "q268",
+   "spice": ".meas tran q268 AVG i(VO) FROM=5379000p TO=5399000p",
+   "unit": "A"
+  },
+  {
+   "name": "q269",
+   "spice": ".meas tran q269 AVG i(VO) FROM=5399000p TO=5419000p",
+   "unit": "A"
+  },
+  {
+   "name": "q270",
+   "spice": ".meas tran q270 AVG i(VO) FROM=5419000p TO=5439000p",
+   "unit": "A"
+  },
+  {
+   "name": "q271",
+   "spice": ".meas tran q271 AVG i(VO) FROM=5439000p TO=5459000p",
+   "unit": "A"
+  },
+  {
+   "name": "q272",
+   "spice": ".meas tran q272 AVG i(VO) FROM=5459000p TO=5479000p",
+   "unit": "A"
+  },
+  {
+   "name": "q273",
+   "spice": ".meas tran q273 AVG i(VO) FROM=5479000p TO=5499000p",
+   "unit": "A"
+  },
+  {
+   "name": "q274",
+   "spice": ".meas tran q274 AVG i(VO) FROM=5499000p TO=5519000p",
+   "unit": "A"
+  },
+  {
+   "name": "q275",
+   "spice": ".meas tran q275 AVG i(VO) FROM=5519000p TO=5539000p",
+   "unit": "A"
+  },
+  {
+   "name": "q276",
+   "spice": ".meas tran q276 AVG i(VO) FROM=5539000p TO=5559000p",
+   "unit": "A"
+  },
+  {
+   "name": "q277",
+   "spice": ".meas tran q277 AVG i(VO) FROM=5559000p TO=5579000p",
+   "unit": "A"
+  },
+  {
+   "name": "q278",
+   "spice": ".meas tran q278 AVG i(VO) FROM=5579000p TO=5599000p",
+   "unit": "A"
+  },
+  {
+   "name": "q279",
+   "spice": ".meas tran q279 AVG i(VO) FROM=5599000p TO=5619000p",
+   "unit": "A"
+  },
+  {
+   "name": "q280",
+   "spice": ".meas tran q280 AVG i(VO) FROM=5619000p TO=5639000p",
+   "unit": "A"
+  },
+  {
+   "name": "q281",
+   "spice": ".meas tran q281 AVG i(VO) FROM=5639000p TO=5659000p",
+   "unit": "A"
+  },
+  {
+   "name": "q282",
+   "spice": ".meas tran q282 AVG i(VO) FROM=5659000p TO=5679000p",
+   "unit": "A"
+  },
+  {
+   "name": "q283",
+   "spice": ".meas tran q283 AVG i(VO) FROM=5679000p TO=5699000p",
+   "unit": "A"
+  },
+  {
+   "name": "q284",
+   "spice": ".meas tran q284 AVG i(VO) FROM=5699000p TO=5719000p",
+   "unit": "A"
+  },
+  {
+   "name": "q285",
+   "spice": ".meas tran q285 AVG i(VO) FROM=5719000p TO=5739000p",
+   "unit": "A"
+  },
+  {
+   "name": "q286",
+   "spice": ".meas tran q286 AVG i(VO) FROM=5739000p TO=5759000p",
+   "unit": "A"
+  },
+  {
+   "name": "q287",
+   "spice": ".meas tran q287 AVG i(VO) FROM=5759000p TO=5779000p",
+   "unit": "A"
+  },
+  {
+   "name": "q288",
+   "spice": ".meas tran q288 AVG i(VO) FROM=5779000p TO=5799000p",
+   "unit": "A"
+  },
+  {
+   "name": "q289",
+   "spice": ".meas tran q289 AVG i(VO) FROM=5799000p TO=5819000p",
+   "unit": "A"
+  },
+  {
+   "name": "q290",
+   "spice": ".meas tran q290 AVG i(VO) FROM=5819000p TO=5839000p",
+   "unit": "A"
+  },
+  {
+   "name": "q291",
+   "spice": ".meas tran q291 AVG i(VO) FROM=5839000p TO=5859000p",
+   "unit": "A"
+  },
+  {
+   "name": "q292",
+   "spice": ".meas tran q292 AVG i(VO) FROM=5859000p TO=5879000p",
+   "unit": "A"
+  },
+  {
+   "name": "q293",
+   "spice": ".meas tran q293 AVG i(VO) FROM=5879000p TO=5899000p",
+   "unit": "A"
+  },
+  {
+   "name": "q294",
+   "spice": ".meas tran q294 AVG i(VO) FROM=5899000p TO=5919000p",
+   "unit": "A"
+  },
+  {
+   "name": "q295",
+   "spice": ".meas tran q295 AVG i(VO) FROM=5919000p TO=5939000p",
+   "unit": "A"
+  },
+  {
+   "name": "q296",
+   "spice": ".meas tran q296 AVG i(VO) FROM=5939000p TO=5959000p",
+   "unit": "A"
+  },
+  {
+   "name": "q297",
+   "spice": ".meas tran q297 AVG i(VO) FROM=5959000p TO=5979000p",
+   "unit": "A"
+  },
+  {
+   "name": "q298",
+   "spice": ".meas tran q298 AVG i(VO) FROM=5979000p TO=5999000p",
+   "unit": "A"
+  },
+  {
+   "name": "q299",
+   "spice": ".meas tran q299 AVG i(VO) FROM=5999000p TO=6019000p",
+   "unit": "A"
+  },
+  {
+   "name": "q300",
+   "spice": ".meas tran q300 AVG i(VO) FROM=6019000p TO=6039000p",
+   "unit": "A"
+  },
+  {
+   "name": "q301",
+   "spice": ".meas tran q301 AVG i(VO) FROM=6039000p TO=6059000p",
+   "unit": "A"
+  },
+  {
+   "name": "q302",
+   "spice": ".meas tran q302 AVG i(VO) FROM=6059000p TO=6079000p",
+   "unit": "A"
+  },
+  {
+   "name": "q303",
+   "spice": ".meas tran q303 AVG i(VO) FROM=6079000p TO=6099000p",
+   "unit": "A"
+  },
+  {
+   "name": "q304",
+   "spice": ".meas tran q304 AVG i(VO) FROM=6099000p TO=6119000p",
+   "unit": "A"
+  },
+  {
+   "name": "q305",
+   "spice": ".meas tran q305 AVG i(VO) FROM=6119000p TO=6139000p",
+   "unit": "A"
+  },
+  {
+   "name": "q306",
+   "spice": ".meas tran q306 AVG i(VO) FROM=6139000p TO=6159000p",
+   "unit": "A"
+  },
+  {
+   "name": "q307",
+   "spice": ".meas tran q307 AVG i(VO) FROM=6159000p TO=6179000p",
+   "unit": "A"
+  },
+  {
+   "name": "q308",
+   "spice": ".meas tran q308 AVG i(VO) FROM=6179000p TO=6199000p",
+   "unit": "A"
+  },
+  {
+   "name": "q309",
+   "spice": ".meas tran q309 AVG i(VO) FROM=6199000p TO=6219000p",
+   "unit": "A"
+  },
+  {
+   "name": "q310",
+   "spice": ".meas tran q310 AVG i(VO) FROM=6219000p TO=6239000p",
+   "unit": "A"
+  },
+  {
+   "name": "q311",
+   "spice": ".meas tran q311 AVG i(VO) FROM=6239000p TO=6259000p",
+   "unit": "A"
+  },
+  {
+   "name": "q312",
+   "spice": ".meas tran q312 AVG i(VO) FROM=6259000p TO=6279000p",
+   "unit": "A"
+  },
+  {
+   "name": "q313",
+   "spice": ".meas tran q313 AVG i(VO) FROM=6279000p TO=6299000p",
+   "unit": "A"
+  },
+  {
+   "name": "q314",
+   "spice": ".meas tran q314 AVG i(VO) FROM=6299000p TO=6319000p",
+   "unit": "A"
+  },
+  {
+   "name": "q315",
+   "spice": ".meas tran q315 AVG i(VO) FROM=6319000p TO=6339000p",
+   "unit": "A"
+  },
+  {
+   "name": "q316",
+   "spice": ".meas tran q316 AVG i(VO) FROM=6339000p TO=6359000p",
+   "unit": "A"
+  },
+  {
+   "name": "q317",
+   "spice": ".meas tran q317 AVG i(VO) FROM=6359000p TO=6379000p",
+   "unit": "A"
+  },
+  {
+   "name": "q318",
+   "spice": ".meas tran q318 AVG i(VO) FROM=6379000p TO=6399000p",
+   "unit": "A"
+  },
+  {
+   "name": "q319",
+   "spice": ".meas tran q319 AVG i(VO) FROM=6399000p TO=6419000p",
+   "unit": "A"
+  },
+  {
+   "name": "q320",
+   "spice": ".meas tran q320 AVG i(VO) FROM=6419000p TO=6439000p",
+   "unit": "A"
+  },
+  {
+   "name": "q321",
+   "spice": ".meas tran q321 AVG i(VO) FROM=6439000p TO=6459000p",
+   "unit": "A"
+  },
+  {
+   "name": "q322",
+   "spice": ".meas tran q322 AVG i(VO) FROM=6459000p TO=6479000p",
+   "unit": "A"
+  },
+  {
+   "name": "q323",
+   "spice": ".meas tran q323 AVG i(VO) FROM=6479000p TO=6499000p",
+   "unit": "A"
+  },
+  {
+   "name": "q324",
+   "spice": ".meas tran q324 AVG i(VO) FROM=6499000p TO=6519000p",
+   "unit": "A"
+  },
+  {
+   "name": "q325",
+   "spice": ".meas tran q325 AVG i(VO) FROM=6519000p TO=6539000p",
+   "unit": "A"
+  },
+  {
+   "name": "q326",
+   "spice": ".meas tran q326 AVG i(VO) FROM=6539000p TO=6559000p",
+   "unit": "A"
+  },
+  {
+   "name": "q327",
+   "spice": ".meas tran q327 AVG i(VO) FROM=6559000p TO=6579000p",
+   "unit": "A"
+  },
+  {
+   "name": "q328",
+   "spice": ".meas tran q328 AVG i(VO) FROM=6579000p TO=6599000p",
+   "unit": "A"
+  },
+  {
+   "name": "q329",
+   "spice": ".meas tran q329 AVG i(VO) FROM=6599000p TO=6619000p",
+   "unit": "A"
+  },
+  {
+   "name": "q330",
+   "spice": ".meas tran q330 AVG i(VO) FROM=6619000p TO=6639000p",
+   "unit": "A"
+  },
+  {
+   "name": "q331",
+   "spice": ".meas tran q331 AVG i(VO) FROM=6639000p TO=6659000p",
+   "unit": "A"
+  },
+  {
+   "name": "q332",
+   "spice": ".meas tran q332 AVG i(VO) FROM=6659000p TO=6679000p",
+   "unit": "A"
+  },
+  {
+   "name": "q333",
+   "spice": ".meas tran q333 AVG i(VO) FROM=6679000p TO=6699000p",
+   "unit": "A"
+  },
+  {
+   "name": "q334",
+   "spice": ".meas tran q334 AVG i(VO) FROM=6699000p TO=6719000p",
+   "unit": "A"
+  },
+  {
+   "name": "q335",
+   "spice": ".meas tran q335 AVG i(VO) FROM=6719000p TO=6739000p",
+   "unit": "A"
+  },
+  {
+   "name": "q336",
+   "spice": ".meas tran q336 AVG i(VO) FROM=6739000p TO=6759000p",
+   "unit": "A"
+  },
+  {
+   "name": "q337",
+   "spice": ".meas tran q337 AVG i(VO) FROM=6759000p TO=6779000p",
+   "unit": "A"
+  },
+  {
+   "name": "q338",
+   "spice": ".meas tran q338 AVG i(VO) FROM=6779000p TO=6799000p",
+   "unit": "A"
+  },
+  {
+   "name": "q339",
+   "spice": ".meas tran q339 AVG i(VO) FROM=6799000p TO=6819000p",
+   "unit": "A"
+  },
+  {
+   "name": "q340",
+   "spice": ".meas tran q340 AVG i(VO) FROM=6819000p TO=6839000p",
+   "unit": "A"
+  },
+  {
+   "name": "x_up",
+   "crossings": {
+    "signal": "v(up)",
+    "level": {
+     "frac_of": "VDD",
+     "fraction": 0.5
+    },
+    "edge": "either",
+    "from": "89000p",
+    "to": "6860000p",
+    "max": 4000
+   }
+  },
+  {
+   "name": "x_dn",
+   "crossings": {
+    "signal": "v(dn)",
+    "level": {
+     "frac_of": "VDD",
+     "fraction": 0.5
+    },
+    "edge": "either",
+    "from": "89000p",
+    "to": "6860000p",
+    "max": 4000
+   }
+  }
+ ],
+ "corners": {
+  "process": [
+   "mos_tt"
+  ],
+  "supply_v": {
+   "VDD": [
+    3.3
+   ],
+   "VREF": [
+    3.3
+   ],
+   "VFB": [
+    3.3
+   ]
+  },
+  "temperature_c": [
+   27
+  ],
+  "variants": [
+   {
+    "name": "vctrl_2p00",
+    "sources": {
+     "VO": 2.0
+    }
+   }
+  ],
+  "supply_waveforms": [
+   "VREF",
+   "VFB"
+  ]
+ },
+ "options": {
+  "timeout_s": 1500,
+  "keep_artifacts": true,
+  "stage_model_inputs": true,
+  "ngspice_init": [
+   "set ngbehavior=hsa",
+   "set measureprec=12",
+   "set numdgt=10"
+  ],
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi"
+  ]
+ },
+ "backend": "batch",
+ "batch": {
+  "max_units_per_job": 16,
+  "max_concurrent_jobs": 4,
+  "job_timeout_s": 3400,
+  "capacity_wait_s": 600
+ }
+}

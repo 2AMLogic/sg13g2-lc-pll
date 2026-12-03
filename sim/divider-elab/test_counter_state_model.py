@@ -20,7 +20,68 @@ for the spec row 3 window N = 90-110 at `N = 8*M + A`:
 Logic-level only: this is not a timing or corner result and claims nothing about the 125 C
 setup failure (#197/#199).
 """
+from itertools import product
+from unittest.mock import patch
+
 import counter_state_model as csm
+import pytest
+
+
+@pytest.fixture(scope="module")
+def subs():
+    return csm.subckts(csm._read())
+
+
+def _relax(cell, ext):
+    """Reference evaluation in netlist order, stopping at a fixed point."""
+    nets = {**ext, **cell.state, "VDD": 1, "VSS": 0}
+    for qn, q in cell.qn_of.items():
+        nets[qn] = 1 - nets[q]
+    for _ in range(len(cell.gates) + 2):
+        previous = nets.copy()
+        for kind, inputs, out in cell.gates:
+            if all(i in nets for i in inputs):
+                nets[out] = csm._gate(kind, [nets[i] for i in inputs])
+        if nets == previous:
+            break
+    return nets
+
+
+@pytest.mark.parametrize("name, ext", [
+    ("mcounter", {"M0": 0, "M1": 1, "M2": 0, "M3": 1}),
+    ("acounter", {"A0": 1, "A1": 0, "A2": 1, "TC": 0, "TCN": 1}),
+])
+def test_one_pass_matches_relaxation_for_every_flop_state(subs, name, ext):
+    # Reversing the instances makes one pass in file order insufficient.
+    pins, instances = subs[name]
+    cell = csm.Cell({name: (pins, instances[::-1])}, name)
+    with patch.object(csm, "_gate", wraps=csm._gate) as gate:
+        cell.settle(ext)
+    assert gate.call_count == len(cell.gates)
+    for bits in product((0, 1), repeat=len(cell.state)):
+        cell.state.update(zip(cell.state, bits))
+        assert cell.settle(ext) == _relax(cell, ext)
+
+
+def test_missing_load_input_leaves_d_unsettled(subs):
+    cell = csm.Cell(subs, "mcounter")
+    with pytest.raises(AssertionError, match="D net D0 never settled"):
+        cell.settle({"M1": 0, "M2": 0, "M3": 0})
+
+
+@pytest.mark.parametrize("gates, ext, expected_d, calls", [
+    (["X1 loop D VDD VSS inv_hv", "X2 loop VSS loop VDD VSS nand2_hv"], {"loop": 0}, 0, 6),
+    (["X1 D D VDD VSS inv_hv"], {"D": 0}, 1, 3),  # oscillates until the pass limit
+    (["X1 VSS n VDD VSS inv_hv", "X2 n D VDD VSS inv_hv", "X3 VDD n VDD VSS inv_hv"], {}, 0, 6),
+    (["X1 Q D VDD VSS inv_hv", "X2 VSS Q VDD VSS inv_hv"], {}, 0, 6),
+    (["X1 QN D VDD VSS inv_hv", "X2 VDD QN VDD VSS inv_hv"], {}, 1, 6),
+])
+def test_feedback_and_shared_drivers_keep_netlist_order(gates, ext, expected_d, calls):
+    instances = ["Xff D CK Q QN VDD VSS dff_tg_hv_qn", *gates]
+    cell = csm.Cell({"test": ([], [line.split() for line in instances])}, "test")
+    with patch.object(csm, "_gate", wraps=csm._gate) as gate:
+        assert cell.settle(ext)["D"] == expected_d
+    assert gate.call_count == calls
 
 
 def test_terminal_decode_is_count_2():
@@ -43,14 +104,14 @@ def _dt_at(d, snap):
     return dt
 
 
-def test_dt_registered_phase_separation():
+def test_dt_registered_phase_separation(subs):
     # The conflation issue #297 was filed on: DT (combinational, XT1..XT4) asserts at count 2 while
     # the registered TC/TC2 flops (XFT/XFTN/XFT2 = DFF(DT)) are high one CKL cycle later at count 1,
     # so design/README.md's Q = 0001 for the TC/load phase and the netlist's count-2 decode are both
     # correct. Asserted on the model's own limit cycle, per M code the target window reaches.
-    assert csm.decode_sweep() == [csm.TERMINAL_Q]
+    assert csm.decode_sweep(subs) == [csm.TERMINAL_Q]
     for m in (11, 12, 13):
-        d = csm.DividerCounters(csm.subckts(csm._read()), m, 0)
+        d = csm.DividerCounters(subs, m, 0)
         cycle = d.limit_cycle()
         for k, snap in enumerate(cycle):
             assert _dt_at(d, snap) == (snap["q"] == csm.TERMINAL_Q), \
@@ -64,17 +125,17 @@ def test_dt_registered_phase_separation():
                 "M = %d: %s does not follow the DT count-2 cycle state" % (m, name)
 
 
-def test_window_counts_down_with_period_m():
+def test_window_counts_down_with_period_m(subs):
     for n in range(csm.N_LO, csm.N_HI + 1):
-        r = csm.analyse(n)
+        r = csm.analyse(n, subs)
         assert r["period"] == r["m"], "N = %d: period %d != M code %d" % (n, r["period"], r["m"])
         assert r["seq"] == list(range(r["m"], 0, -1)), \
             "N = %d: not a down count from the loaded M code through 1: %s" % (n, r["seq"])
 
 
-def test_divide_identity_every_n_90_110():
+def test_divide_identity_every_n_90_110(subs):
     for n in range(csm.N_LO, csm.N_HI + 1):
-        r = csm.analyse(n)
+        r = csm.analyse(n, subs)
         assert r["mc_high"] == r["a"], "N = %d: MC high %d clocks, code A = %d" \
             % (n, r["mc_high"], r["a"])
         assert r["identity"] == n, "N = %d: 8*(P-H) + 9*H = %d" % (n, r["identity"])
@@ -93,9 +154,9 @@ def test_n100_and_n90_explicit():
     assert (r90["m"], r90["a"], r90["period"], r90["mc_high"]) == (11, 2, 11, 2)
 
 
-def test_lookahead_valid_across_window():
+def test_lookahead_valid_across_window(subs):
     for n in range(csm.N_LO, csm.N_HI + 1):
-        r = csm.analyse(n)
+        r = csm.analyse(n, subs)
         v = r["verdict"]
         assert v["valid"], "N = %d: look-ahead invalid: %s" % (n, "; ".join(v["why"]))
         k = v["terminal_at"][0]
@@ -131,5 +192,4 @@ def test_m_codes_0_and_1_do_not_period_m():
 
 if __name__ == "__main__":
     import sys
-    import pytest
     sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))
