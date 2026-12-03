@@ -17,7 +17,7 @@
         "role": "source",
         "path": "design/acounter.sch",
         "passed": true,
-        "content_hash": "sha256:6e177e17559edc028b653d741285d1fdfada0e4ab7d24a93c447efbba2aa5837"
+        "content_hash": "sha256:3bf27eda226e6baf14ae955cedadd7a0f92be84732f8b5c0391497a00f3c1355"
       },
       {
         "check": "present",
@@ -311,7 +311,7 @@
         "role": "source",
         "path": "design/mcounter.sch",
         "passed": true,
-        "content_hash": "sha256:0f521de4401b7ddd39ad381627e45b96fca8ca9cba8836088646163e44b60c78"
+        "content_hash": "sha256:537a9e117790c194b3cafd9fcd12b27be9d3509bc2160c4d37ed2bdc9c88046a"
       },
       {
         "check": "present",
@@ -549,7 +549,7 @@
             "path": "design/acounter.sch",
             "scope": "repo"
           },
-          "content_hash": "sha256:6e177e17559edc028b653d741285d1fdfada0e4ab7d24a93c447efbba2aa5837"
+          "content_hash": "sha256:3bf27eda226e6baf14ae955cedadd7a0f92be84732f8b5c0391497a00f3c1355"
         },
         {
           "path": {
@@ -843,7 +843,7 @@
             "path": "design/mcounter.sch",
             "scope": "repo"
           },
-          "content_hash": "sha256:0f521de4401b7ddd39ad381627e45b96fca8ca9cba8836088646163e44b60c78"
+          "content_hash": "sha256:537a9e117790c194b3cafd9fcd12b27be9d3509bc2160c4d37ed2bdc9c88046a"
         },
         {
           "path": {
@@ -979,7 +979,7 @@
           "content_hash": "sha256:4caddf618beb06cdd374c1273c555203666be51ad336449efd18f3f3f037ad3d"
         }
       ],
-      "content_hash": "sha256:14b64e69215cdf19add16f44f69d88893bd4c911a907816de4e458f3f95b9b99"
+      "content_hash": "sha256:1bfbafb52143cca02df5ace4123a1370c11add1b5cef675dcd1ec318567de050"
     }
   }
 }
