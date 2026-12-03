@@ -6,6 +6,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-03
 
+- **PR #611**: fix(layout): assert the routing record of declared routed cells and fail placement-only compose exit 3
+- **Issue #350** (closed): Enforce complete routing evidence for declared routed cells and reject placement-only partial exits
+- **PR #607**: chore(loom): resync installed Loom to v0.20.78
 - **PR #604**: perf(divider): settle counter gates in dependency order
 - **Issue #601** (closed): Remove redundant relaxation passes and repeated netlist parsing from counter_state_model.py
 - **PR #602**: perf(divider): sort the MC schedule once per corner and bisect the CK windows

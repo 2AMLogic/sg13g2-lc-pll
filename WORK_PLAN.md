@@ -8,13 +8,12 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-03T09:10:49Z (snapshot; compare against live labels)_
+_Generated: 2026-12-03T20:43:30Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met *(held: champion ratification hold)*
-- **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
+_None._
 
 ## Very Important
 
@@ -36,14 +35,13 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
 - **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start *(held)*
 - **#277**: README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet") *(held)*
-- **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
 - **#521**: Divider counters: two-gate next-state paths miss setup at SLOW/125C 687.5 MHz; acounter D1 fall misses on 7 -> 6 at TYP/125C 687.5 MHz (A = 7) *(held)*
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#350**: layout: nothing asserts the per-cell routing record, so a routed cell regressing to partial lands green (plus dead chain_links helper)
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -64,14 +62,13 @@ Issues currently being built (`loom:building`).
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#607**: chore(loom): resync installed Loom to v0.20.78
+_None._
 
 ## Approved (Awaiting Merge)
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206 *(held: champion ratification hold)*
-- **#522**: fix(divider): decode the terminal count from q0n and cut the M/A counter paths to two gates *(held: champion ratification hold)*
+- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206
 
 ## Proposed
 
@@ -105,14 +102,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 2 |
+| Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 12 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
+| Important | 11 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 5 |
-| PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 2 |
+| Held, no other bucket | 6 |
+| PRs awaiting review | 0 |
+| Approved PRs awaiting merge | 1 |
 | Curated | 13 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
