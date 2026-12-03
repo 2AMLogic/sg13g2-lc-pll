@@ -8,12 +8,12 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-03T20:43:30Z (snapshot; compare against live labels)_
+_Generated: 2026-12-03T22:42:58Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-_None._
+- **#522**: fix(divider): retime the terminal-count decode and hot M/A counter paths *(held: champion ratification hold)*
 
 ## Very Important
 
@@ -55,7 +55,6 @@ Issues currently being built (`loom:building`).
 
 - **#88**: G6: measure transient-noise cost versus run length for method T
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
-- **#206**: spec: state clock output swing and load for a downstream TX mux
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
 
 ## PRs Awaiting Review
@@ -68,7 +67,7 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met — closes #206
+- **#522**: fix(divider): retime the terminal-count decode and hot M/A counter paths *(held: champion ratification hold)*
 
 ## Proposed
 
@@ -82,7 +81,6 @@ Issues carrying `loom:curated`.
 - **#149**: Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host) *(curated)* *(held)*
 - **#178**: Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler *(curated)* *(held)*
 - **#199**: Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units) *(curated)*
-- **#206**: spec: state clock output swing and load for a downstream TX mux *(curated)*
 - **#237**: Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally) *(curated)* *(held)*
 - **#277**: README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet") *(curated)* *(held)*
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4) *(curated)*
@@ -102,15 +100,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 0 |
+| Operator merge-risk holds | 1 |
 | Very important | 1 |
 | Important | 11 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 4 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
-| Curated | 13 |
+| Curated | 12 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
