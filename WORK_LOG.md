@@ -4,6 +4,17 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Entries
 
+### 2026-12-03
+
+- **Issue #589** (closed): Share the charge-pump negative-control fixture and require both PMOS width edits
+- **PR #592**: fix: require both PMOS width edits in charge-pump controls
+- **Issue #598** (closed): Remove dense waveform sampling from bulk PFD grader fixtures
+- **PR #600**: perf(pfd): use pulse ramp vertices for bulk synthetic grader rows
+- **Issue #595** (closed): Remove eager full-body parsing and repeated full-series scans from sim/divider-elab/trace_raw.py
+- **PR #596**: perf(divider): read header only on --list and bisect sparse trace lookups
+- **Issue #567** (closed): ngspice-47 (the pin) cannot solve the pinned VCO's operating point: VBIC self-heating thermal NaN at every temperature; the fleet now runs 47
+- **PR #594**: sim(vco-smoke): record ngspice-47 OP investigation and reproducer
+
 ### 2026-12-02
 
 - **PR #585**: fix: invoke npm test from check:ci and check:all scripts
