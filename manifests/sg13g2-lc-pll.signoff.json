@@ -952,6 +952,11 @@
               "path": "sim/pfd/pfd_sweep.spice.tmpl",
               "content_hash": "sha256:930a4db5c6e12993afba5ee9c583f402656d98545874af4520cd8463dfe44526",
               "status": "stale"
+            },
+            {
+              "path": "sim/pins.json",
+              "content_hash": "sha256:6d9178827d46579bc679fc098177516ebcb770efcc84fa6a6f8c7e25d068f7e0",
+              "status": "stale"
             }
           ]
         }
