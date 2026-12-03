@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Spec row 5 envelope: f_c and PM over the measured I_cp spread and the Kvco range (method L).
+"""Spec row 5 envelope: f_c and PM over the I_cp spread extracted from the simulation and the Kvco range (method L).
 
 I_cp comes from the `klt sim` run of sim/cp-dc (the supply sub-corners of the cp_icp_corners
 request, I_up and I_dn taken as separate I_cp values), Kvco from loop_model.KVCO_GRID

@@ -28,9 +28,7 @@ YPY="${YIELD_PY:-${ROOT}/.venv/bin/python}"
 if [ -n "${CP_MC_WORK:-}" ]; then WORK="${CP_MC_WORK}"; mkdir -p "${WORK}"; else WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT; fi
 
 # Negative control: the same deterministic skew as scripts/test-cp-dc-negative.sh (up-leg mirror + cascode 3.8u -> 4.6u, ~ +20 % I_up).
-awk '/^\.subckt cp_leg_p/ {p=1} /^\.ends/ {p=0} p && /^XM[12] / { sub(/w=3\.8u/, "w=4.6u") } {print}' \
-  "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
-diff -q "${ROOT}/design/netlist/cp.spice" "${WORK}/cp_skewed.spice" >/dev/null && die "the negative-control skew did not change the netlist"
+python3 "${ROOT}/scripts/skew-cp-netlist.py" "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
 
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${ROOT}/design/netlist/cp.spice" --outdir "${WORK}/nom" --n "${N}" --seed "${SEED}"
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${WORK}/cp_skewed.spice" --outdir "${WORK}/neg" --n "${NC}" --seed "${SEED}"

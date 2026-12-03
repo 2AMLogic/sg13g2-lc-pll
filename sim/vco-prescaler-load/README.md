@@ -27,9 +27,9 @@ downloaded reports. The corner grid (stages 1 and 2) lives in `sim/corner-verifi
 ## Records
 
 - [`records/20261103-123139-ce1d60d.md`](records/20261103-123139-ce1d60d.md) — the retired local bench (two local
-  `ngspice -b` runs, previous prescaler netlist). It measured AC tank resonance (frequency and impedance at the
-  peak of abs(Z), via a differential current probe) and the t90 startup estimator (first half-cycle peak-to-peak
-  at 90 % of the final Vpp).
+  `ngspice -b` runs, previous prescaler netlist). It extracted from the simulation the AC tank resonance
+  (frequency and impedance at the peak of abs(Z), via a differential current probe) and the t90 startup
+  estimator (first half-cycle peak-to-peak at 90 % of the final Vpp).
 - [`records/20261110-nominal-batch.md`](records/20261110-nominal-batch.md) — the stage-0 batch route above. It
   reports transient frequency (30 periods between rising zero crossings 40 to 70), swing (Vpp over 10-20 ns) and
   the time for the differential output to reach +0.2 V from the 10 mV kick.

@@ -9,9 +9,17 @@
 #                                               VWIN starting at V0 (.ic on xld.vwin, uic); spot check of the held-VWIN model
 #   scripts/run-lock-detector.sh grid1|grid2    write the klt sim C-grid request (stage 1: 45 points at 3.3 V;
 #                                               stage 2: 18 supply sub-corners) and submit it with
-#                                               `klt sim --backend batch`. A failed submit is reported and
+#                                               `klt sim --backend batch`, waiting for fleet capacity
+#                                               (--wait-for-capacity LD_WAIT). A failed submit is reported and
 #                                               exits non-zero: it is NEVER run locally.
 #   scripts/run-lock-detector.sh grid1 --dry-run   validate the request only
+#   scripts/run-lock-detector.sh resume <grid dir>
+#                                               finish a grid a Spot reclaim interrupted (its report marks the lost
+#                                               shards resumable): klt sim --resume re-runs only those units, waiting
+#                                               for fleet capacity, then the stage record is written as for a complete
+#                                               grid. Run it from the checkout that submitted. NEVER run locally.
+#                                               Refused, naming `report <grid dir>`, when the saved report is
+#                                               already complete: then only the record is missing.
 #   scripts/run-lock-detector.sh report <grid dir>
 #                                               rebuild a completed grid's stage record from its saved
 #                                               request.json + report.json alone: no PDK, ngspice, fetch
@@ -19,15 +27,18 @@
 #                                               fields it does not record are marked unrecorded.
 #                                               Records are append-only: replay onto a scratch copy.
 #
-# Environment: PDK_ROOT, NGSPICE as for scripts/run-cp-dc.sh (report needs none of them); RECORD_DIR (default sim/lock-detector/records).
+# Environment: PDK_ROOT, NGSPICE as for scripts/run-cp-dc.sh (report needs none of them); LD_WAIT (default 600: how long
+#   a launch the fleet refused for capacity is retried, on the grid submit and on resume; on expiry the run fails and is
+#   reported, never run locally); RECORD_DIR (default sim/lock-detector/records).
 # Method (the same words go in every record): sim/lock-detector/README.md.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-lock-detector: error: $*" >&2; exit 1; }
 MODE="${1:-}"; shift || true
-case "${MODE}" in nominal|closed|grid1|grid2|report) ;; *) die "usage: $0 nominal|closed|grid1|grid2|report [--dry-run]" ;; esac
+case "${MODE}" in nominal|closed|grid1|grid2|resume|report) ;; *) die "usage: $0 nominal|closed|grid1|grid2 [--dry-run] | resume <grid dir> | report <grid dir>" ;; esac
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
+WAIT="${LD_WAIT:-600}"
 TOOL=(python3 -I "${ROOT}/scripts/ld_tool.py")
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 source "${ROOT}/scripts/lib-record.sh"   # record IDs, rec_dir, the append-only guard: no PDK or simulator
@@ -60,6 +71,8 @@ write_grid_record() {
     echo "${PROV}"
     if [ -f "${D}/report-first-attempt.json.gz" ]; then
       echo "- **Run history**: the first submission returned $(zcat "${D}/report-first-attempt.json.gz" | jq -r .passed) of $(zcat "${D}/report-first-attempt.json.gz" | jq -r .corner_count) corners (the rest \`lost_shard\`: shard jobs submitted but never launched, a klt/fleet capacity effect); the same request was completed with \`klt sim --backend batch --resume\` on the same outdir. Nothing was run locally. \`report.json\` is the merged complete report, \`report-first-attempt.json\` the partial one."
+    elif [ -f "${D}/resumed-without-report" ]; then
+      echo "- **Run history**: the first submission left no report (its client stopped before collection, see \`klt-stderr.txt\`: shard jobs were submitted, recorded in \`out/batch-shards.json\`, but not all were collected); the same request was completed with \`klt sim --backend batch --resume\` on the same outdir. Nothing was run locally. \`report.json\` is the merged complete report; there is no partial first-attempt report to archive."
     else echo "- **Run history**: complete on the first submission (no partial report)."; fi
     echo
     cat "${ROOT}/sim/lock-detector/method.md"
@@ -83,7 +96,6 @@ fi
 source "${ROOT}/scripts/lib-pdk.sh"
 "${ROOT}/scripts/fetch-pll.sh" >/dev/null || die "fetch/verify of the pinned sg13g2-pll files failed"
 rec_dir lock-detector
-TSTOP_PS="$("${TOOL[@]}" body "${WORK}/body.spice" "${WORK}/meas.txt" "${WORK}/meas.json")"
 
 record_stamp
 PLL_PIN="$(jq -r '.imports[] | select(.from=="2AMLogic/sg13g2-pll") | .commit' "${ROOT}/reuse.lock.json")"
@@ -134,6 +146,7 @@ fi
 
 if [ "${MODE}" = nominal ]; then
   REC="${REC_DIR}/${ID}-nominal.md"; assert_new_record "${REC}"
+  TSTOP_PS="$("${TOOL[@]}" body "${WORK}/body.spice" --meas "${WORK}/meas.txt")"
   {
     echo ".lib ${MODELS}/cornerMOShv.lib mos_tt"
     echo ".lib ${MODELS}/cornerCAP.lib cap_typ"
@@ -179,17 +192,51 @@ if [ "${MODE}" = nominal ]; then
   exit 0
 fi
 
+# ---- resume: finish a grid the fleet did not complete (shards submitted but never launched, klt-stderr.txt says so).
+# The saved request goes back to the fleet with `klt sim --resume`, which re-runs only the units never launched and
+# waits for capacity; the partial first attempt is kept beside the merged report for the record's run history, and
+# the stage record is then written as for a complete grid. NEVER run locally. Needs the PDK checks and the pinned
+# fetch above (klt stages the model inputs; the record hashes the cells), not a new deck: the request is the saved one.
+if [ "${MODE}" = resume ]; then
+  REQDIR="$(cd "${1:?grid dir}" && pwd)"
+  [ -f "${REQDIR}/request.json" ] || die "${REQDIR} holds no request.json"
+  [ ! -e "${REQDIR}.md" ] || die "${REQDIR}.md exists; records are append-only (the grid is complete: use $0 report)"
+  [ -s "${REQDIR}/out/batch-shards.json" ] || [ -s "${REQDIR}/report.json" ] || die "${REQDIR} holds neither a shard map nor a report: nothing to resume from"
+  # A report that already passes with every corner home: the grid is complete and only its record is missing (the
+  # submission succeeded and the wrapper died before the record). A resume would re-submit a finished grid and,
+  # archiving the complete report as "the first attempt", write a run history that misreports it: the record is
+  # rebuilt offline instead. Checked whether or not an earlier attempt was archived; both counts must be numeric,
+  # since two absent fields compare equal in jq.
+  if jq -e '.status == "pass" and (.passed | type) == "number" and .passed == .corner_count' "${REQDIR}/report.json" >/dev/null 2>&1; then
+    die "${REQDIR}/report.json is already a complete passing report ($(jq -r .passed "${REQDIR}/report.json") of $(jq -r .corner_count "${REQDIR}/report.json") corners): nothing to resume. Write the missing record offline with: $0 report ${REQDIR#"${ROOT}/"}"
+  fi
+  if [ -s "${REQDIR}/report.json" ] && [ ! -e "${REQDIR}/report-first-attempt.json.gz" ]; then
+    gzip -c "${REQDIR}/report.json" > "${REQDIR}/report-first-attempt.json.gz"
+  fi
+  # No partial report and no archive: the first submission's client stopped before collecting. Mark the resume so the
+  # record's run history says so rather than "complete on the first submission".
+  if [ ! -s "${REQDIR}/report.json" ] && [ ! -e "${REQDIR}/report-first-attempt.json.gz" ]; then : > "${REQDIR}/resumed-without-report"; fi
+  export PDK_ROOT
+  set +e
+  klt sim "${REQDIR}/request.json" --backend batch --resume --format json --report-out "${REQDIR}/report.json" --wait-for-capacity "${WAIT}" -o "${REQDIR}/out" > /dev/null 2>> "${REQDIR}/klt-stderr.txt"
+  RC=$?; set -e
+  echo "klt sim --resume exit ${RC}; request and report under ${REQDIR#"${ROOT}/"}"
+  [ "${RC}" = 0 ] || { echo "run-lock-detector: klt sim --resume failed (rc=${RC}); NOT falling back to local. See ${REQDIR#"${ROOT}/"}/klt-stderr.txt; once the fleet has capacity, rerun with: $0 resume ${REQDIR#"${ROOT}/"}" >&2; exit "${RC}"; }
+  write_grid_record "${REQDIR}" "$(basename "${REQDIR}" | sed 's/.*grid//')"
+  exit 0
+fi
+
 # ---- C-grid through klt sim (batch). Never falls back to local.
 STAGE="${MODE#grid}"
 REQDIR="${REC_DIR}/${ID}-grid${STAGE}"; mkdir -p "${REQDIR}"
-cp "${WORK}/body.spice" "${REQDIR}/body.spice"
+"${TOOL[@]}" body "${REQDIR}/body.spice" >/dev/null
 sed -i -e 's|^\.include \.fetched/|.include ../../../../.fetched/|' "${REQDIR}/body.spice"
 "${TOOL[@]}" request --stage "${STAGE}" --body body.spice "${REQDIR}/request.json"
 export PDK_ROOT
 if [ "${DRY}" = 1 ]; then klt sim "${REQDIR}/request.json" --dry-run; exit $?; fi
 set +e
-klt sim "${REQDIR}/request.json" --backend batch --format json --report-out "${REQDIR}/report.json" -o "${REQDIR}/out" > /dev/null 2> "${REQDIR}/klt-stderr.txt"
+klt sim "${REQDIR}/request.json" --backend batch --format json --report-out "${REQDIR}/report.json" --wait-for-capacity "${WAIT}" -o "${REQDIR}/out" > /dev/null 2> "${REQDIR}/klt-stderr.txt"
 RC=$?; set -e
 echo "klt sim exit ${RC}; request and report under ${REQDIR#"${ROOT}/"}"
-[ "${RC}" = 0 ] || { echo "run-lock-detector: batch submit/run failed (rc=${RC}); NOT falling back to local. See ${REQDIR#"${ROOT}/"}/klt-stderr.txt; if it reports shards never launched, rerun with: klt sim ${REQDIR#"${ROOT}/"}/request.json --backend batch --resume -o ${REQDIR#"${ROOT}/"}/out, then: $0 report ${REQDIR#"${ROOT}/"}" >&2; exit "${RC}"; }
+[ "${RC}" = 0 ] || { echo "run-lock-detector: batch submit/run failed (rc=${RC}); NOT falling back to local. See ${REQDIR#"${ROOT}/"}/klt-stderr.txt; if it reports shards never launched, rerun with: $0 resume ${REQDIR#"${ROOT}/"}" >&2; exit "${RC}"; }
 write_grid_record "${REQDIR}" "${STAGE}"

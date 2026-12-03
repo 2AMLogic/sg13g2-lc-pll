@@ -58,6 +58,15 @@ def test_vco_request_inventory(load_generator):
         name = f"request-loaded-stage1-dsubw-{mos}.json"
         expected.add(name)
         assert requests[name]["corners"]["temperature_c"] == ([27, 125] if mos == "tt" else [125])
+        # the #173 supply ramp: the same units and 27 C control on the ramp deck, loaded only
+        ramp = f"request-loaded-stage1-dsubw-ramp-{mos}.json"
+        expected.add(ramp)
+        assert requests[ramp]["corners"]["temperature_c"] == requests[name]["corners"]["temperature_c"]
+        assert requests[ramp]["corners"]["process"] == requests[name]["corners"]["process"]
+        assert requests[ramp]["corners"]["params"] == requests[name]["corners"]["params"]
+        assert requests[ramp]["netlist"] == "vco_loaded_dsubw_ramp.spice"
+        assert any("supply ramp" in c or "ramp linearly" in c for c in requests[ramp]["_comment"])
+        assert any("vpp window starts 9 ns after the ramp ends" in c for c in requests[ramp]["_comment"])
     for tag in ("loaded", "unloaded"):
         expected.update(f"request-{tag}-{suffix}.json" for suffix in ("nominal", "stage2", "stage2-125C"))
         for corner in ("SLOW", "TYP", "FAST"):
@@ -65,7 +74,13 @@ def test_vco_request_inventory(load_generator):
             name = f"request-{tag}-stage2-dsubw-{corner}.json"
             expected.add(name)
             assert requests[name]["corners"]["temperature_c"] == [27, 125]
+            if tag == "loaded":
+                ramp = f"request-loaded-stage2-dsubw-ramp-{corner}.json"
+                expected.add(ramp)
+                assert requests[ramp]["corners"] == requests[name]["corners"]
+                assert requests[ramp]["netlist"] == "vco_loaded_dsubw_ramp.spice"
     assert set(requests) == expected
+    assert not any("ramp" in n for n in requests if n.startswith("request-unloaded"))
 
 
 @pytest.mark.parametrize("loaded", [False, True])
@@ -82,6 +97,30 @@ def test_vco_body_from_lines(load_generator, loaded):
     assert generator.dsubw_body(loaded, lines) == (
         body.replace(" sg13_hv_svaricap ", " svar_loc ") + ".include svar_dsubw125.spice\n"
     )
+
+
+@pytest.mark.parametrize("loaded", [False, True])
+def test_vco_body_ramp_changes_only_the_sources_and_the_kick(load_generator, loaded):
+    """The #173 supply ramp deck: VSUP, VCT and (loaded) IRF become PWL ramps, the kick is relative to 0 V,
+    and every other element line is byte-identical to the step-start deck."""
+    generator, _ = load_generator("vco-prescaler-load")
+    lines = ["* input header", ".lib a b", ".include old.spice", "VSUP original", "VCT original",
+             "  Xvar a b sg13_hv_svaricap w=1", ".ic original", ".control", "run"]
+    step = generator.body(loaded, lines)
+    ramp = generator.body(loaded, lines, ramp=True)
+    elements = ramp.split(".param vddv=3.3 vctrl=1.65\n")[1]
+    r = generator.RAMP
+    expected = ("VSUP VDD 0 pwl(0 0 %s {vddv})\nVCT VCTRL 0 pwl(0 0 %s {vctrl})\n  Xvar a b sg13_hv_svaricap w=1\n" % (r, r)
+                + ".ic v(OUTP)=0.005 v(OUTN)=-0.005\nBD vd 0 V=v(outp)-v(outn)\n.include sg13g2_inductor_em.spice\n")
+    assert elements == expected + (generator.LOAD.replace("IRF vdd iref dc 50u", "IRF vdd iref pwl(0 0 %s 50u)" % r) if loaded else "")
+    touched = ("VSUP", "VCT", ".ic", "IRF")
+    assert [l for l in elements.splitlines() if not l.startswith(touched)] == \
+        [l for l in step.split(".param vddv=3.3 vctrl=1.65\n")[1].splitlines() if not l.startswith(touched)]
+    # the header gains the ramp lines and nothing else
+    head_step, head_ramp = step.split("\n.param vddv=3.3")[0].splitlines(), ramp.split("\n.param vddv=3.3")[0].splitlines()
+    assert head_ramp[:4] == head_step and len(head_ramp) == len(head_step) + 4
+    assert head_ramp[4].startswith("* #173 supply ramp") and "over %s" % r in head_ramp[4]
+    assert generator.dsubw_body(loaded, lines, ramp=True) == ramp.replace(" sg13_hv_svaricap ", " svar_loc ") + ".include svar_dsubw125.spice\n"
 
 
 def test_varactor_subcircuit_from_pinned_bytes(load_generator):

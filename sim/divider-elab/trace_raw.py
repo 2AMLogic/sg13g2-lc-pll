@@ -11,29 +11,87 @@
   trace_raw.py RAW --at NS NODE [NODE...]    node voltages at the sample nearest NS.
 Node names are as printed by --list (e.g. v(xd.ck)). Simulated, not measured.
 """
+import math
 import re
 import sys
+from bisect import bisect_left, bisect_right
 from itertools import pairwise
 
 LEVEL = 1.65
 
 
-def load(path):
-    """Header only; the values are read on demand by column() (ASCII `Values:` rawfile, as klt sim writes it)."""
+def _read_header(f):
+    hdr = []
+    for raw_line in f:
+        if raw_line.rstrip(b"\r\n") == b"Values:":
+            nv = int(next(line for line in hdr if line.startswith("No. Variables")).split(":")[1])
+            npt = int(next(line for line in hdr if line.startswith("No. Points")).split(":")[1])
+            k = hdr.index("Variables:")
+            names = [hdr[k + 1 + j].split("\t")[2] for j in range(nv)]
+            return names, npt, nv
+        hdr.append(raw_line.decode().rstrip("\r\n"))
+    raise ValueError("Values: header terminator not found")
+
+
+def load_header(path):
+    """Header only, stopping at `Values:` (ASCII rawfile, as klt sim writes it)."""
     with open(path, "rb") as f:
-        data = f.read()
-    i = data.index(b"Values:\n")
-    hdr = data[:i].decode().splitlines()
-    nv = int(next(l for l in hdr if l.startswith("No. Variables")).split(":")[1])
-    npt = int(next(l for l in hdr if l.startswith("No. Points")).split(":")[1])
-    k = hdr.index("Variables:")
-    names = [hdr[k + 1 + j].split("\t")[2] for j in range(nv)]
-    return names, npt, nv, data[i + 8:].split()
+        return _read_header(f)
+
+
+def load(path):
+    """Header plus whitespace-tokenized `Values:` body for on-demand access by sample()/column()."""
+    with open(path, "rb") as f:
+        names, npt, nv = _read_header(f)
+        body = f.read().split()
+    return names, npt, nv, body
+
+
+def sample(body, nv, p, j):
+    """Single value at point p and variable index j in the tokenized `Values:` body."""
+    return float(body[p * (nv + 1) + 1 + j])
 
 
 def column(body, nv, npt, j):
     """Column j: the table is whitespace tokens, per point `<index> <time> <v1> ... <v(nv-1)>`, i.e. nv + 1 tokens."""
     return [float(body[p * (nv + 1) + 1 + j]) for p in range(npt)]
+
+
+def _is_ordered(times):
+    return (
+        bool(times)
+        and math.isfinite(times[0])
+        and math.isfinite(times[-1])
+        and all(a <= b for a, b in pairwise(times))
+    )
+
+
+def _last_at_or_before(times, target, *, ordered=None):
+    if ordered is None:
+        ordered = _is_ordered(times)
+    if ordered and math.isfinite(target):
+        i = bisect_right(times, target) - 1
+        return i if i >= 0 else None
+    return max((i for i in range(len(times)) if times[i] <= target), default=None)
+
+
+def _nearest_index(times, target, *, ordered=None):
+    if ordered is None:
+        ordered = _is_ordered(times)
+    if ordered and math.isfinite(target):
+        i = bisect_left(times, target)
+        if i == 0:
+            return 0
+        left_offset = times[i - 1] - target
+        if i < len(times) and times[i] - target < -left_offset:
+            return i
+        # Distinct timestamps can round to the same offset. Find the first tie.
+        return bisect_left(times, left_offset, hi=i, key=lambda t: t - target)
+    return min(range(len(times)), key=lambda q: abs(times[q] - target))
+
+
+def _logic_level(v):
+    return "X" if 0.8 < v < 2.5 else str(int(v > LEVEL))
 
 
 def crossings(times, volts, start, stop):
@@ -48,11 +106,12 @@ def crossings(times, volts, start, stop):
 
 def main(argv):
     raw, args = argv[1], argv[2:]
-    names, npt, nv, body = load(raw)
     if args and args[0] == "--list":
+        names, _, _ = load_header(raw)
         pat = re.compile(args[1]) if len(args) > 1 else re.compile(".")
         print("\n".join(n for n in names if "#" not in n and pat.search(n)))
         return
+    names, npt, nv, body = load(raw)
     t = [seconds * 1e9 for seconds in column(body, nv, npt, 0)]
     if args and args[0] == "--cross":
         n0, n1 = float(args[1]), float(args[2])
@@ -63,20 +122,23 @@ def main(argv):
     if args and args[0] == "--table":
         clk, n0, n1, nodes = args[1], float(args[2]), float(args[3]), args[4:]
         c = column(body, nv, npt, names.index(clk))
-        cols = [column(body, nv, npt, names.index(n)) for n in nodes]
+        col_idx = [names.index(n) for n in nodes]
+        ordered = _is_ordered(t)
         print("t_ns\t" + "\t".join(n[2:-1].replace("xd.", "") for n in nodes))
         for te, edge in crossings(t, c, n0, n1):
             if edge == "r":
-                p = max((i for i in range(npt) if t[i] <= te - 0.15), default=None)
-                lv = lambda v: "X" if 0.8 < v < 2.5 else str(int(v > LEVEL))
-                print(f"{te:.2f}\t" + "\t".join("X" if p is None else lv(col[p]) for col in cols))
+                p = _last_at_or_before(t, te - 0.15, ordered=ordered)
+                print(
+                    f"{te:.2f}\t"
+                    + "\t".join("X" if p is None else _logic_level(sample(body, nv, p, j)) for j in col_idx)
+                )
         return
     if args and args[0] == "--at":
         ns = float(args[1])
-        p = min(range(npt), key=lambda q: abs(t[q] - ns))
+        p = _nearest_index(t, ns)
         print(f"t = {t[p]:.3f} ns")
         for n in args[2:]:
-            print(f"{n}\t{column(body, nv, npt, names.index(n))[p]:.3f}")
+            print(f"{n}\t{sample(body, nv, p, names.index(n)):.3f}")
         return
     t0, t1 = float("-inf"), float("inf")
     nodes = []

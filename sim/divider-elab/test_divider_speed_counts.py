@@ -1,16 +1,21 @@
 """Negative controls for scripts/divider_speed_counts.py (issue #236).
 
-The grader is a CLI with module-level argv handling, so these drive it as a subprocess over
-synthetic `wrdata` files built to the layout each deck writes. The point of the COUNT cases is
+The CLI tests run the grader over synthetic `wrdata` files built to the layout each deck writes.
+The direct tests compare its window counts to the original linear scans. The point of the COUNT cases is
 that the relaxed-clock count check can now FAIL: before #236 the 100 MHz count was printed by a
 separate script whose exit status the bench ignored, so a divider that counted 99 produced a
 record that looked the same apart from one table cell.
 """
 import subprocess
 import sys
+from itertools import pairwise
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "divider_speed_counts.py"
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import divider_speed_counts as grader
+
 DT = 0.05e-9          # sample step of the synthetic data
 TCK = 10e-9           # 100 MHz clock, as divider_tran drives it
 HI, LO = 3.3, 0.0
@@ -91,13 +96,68 @@ def _speed_file(path, cases, windows=3):
 
 
 def _run(*args):
-    p = subprocess.run([sys.executable, "-I", str(SCRIPT), *map(str, args)],
-                       capture_output=True, text=True)
+    p = subprocess.run(
+        [sys.executable, "-I", grader.__file__, *map(str, args)], capture_output=True, text=True, check=False
+    )
     return p.returncode, p.stdout
 
 
 def _rows(out):
     return [l.split() for l in out.strip().splitlines()]
+
+
+def _linear_before(t, v, tt):
+    for i, sample in enumerate(t):
+        if sample >= tt:
+            return v[max(0, i - 1)]
+    return v[-1]
+
+
+def _linear_windows(t, ck, mc, fb):
+    clocks = grader.rises(t, ck)
+    out = []
+    for a, b in pairwise(fb):
+        edges = [x for x in clocks if a <= x < b]
+        high = sum(_linear_before(t, mc, x - grader.LEAD) > grader.TH for x in edges)
+        out.append((a, b, len(edges), high, 8 * len(edges) + high))
+    return out
+
+
+def test_before_uses_sample_strictly_before_lookup():
+    times = [1, 2, 2, 4]
+    values = [10, 20, 30, 40]
+    assert [grader.before(times, values, tt) for tt in (0, 1, 2, 3, 4, 5)] == [10, 10, 10, 30, 30, 40]
+
+
+@pytest.mark.parametrize("times", [[0, 3, 1, 4], [0, float("nan"), 2, 4], [0, 1, 2, 4]])
+def test_before_matches_linear_scan(times):
+    values = [10, 20, 30, 40]
+    for tt in (1, 2, 3, float("nan"), float("inf"), -float("inf")):
+        assert grader.before(times, values, tt) == _linear_before(times, values, tt)
+
+
+def test_windows_half_open_with_duplicate_crossings():
+    times = [0, 1, 2, 2, 2, 2, 3, 4]
+    ck = [LO, HI] * 4  # crossings at 0.5, 2, 2 and 3.5
+    mc = [HI, LO] * 4
+    fb = [0.5, 2, 2, 3.5, 4]
+    windows = grader.windows(times, ck, mc, fb)
+    assert windows == _linear_windows(times, ck, mc, fb)
+    assert [(clocks, high) for _, _, clocks, high, _ in windows] == [(1, 1), (0, 0), (2, 0), (1, 1)]
+
+
+@pytest.mark.parametrize(
+    ("times", "ck", "fb"),
+    [
+        ([0, 5, 1, 2, 4, 6], [LO, HI] * 3, [0, 2, 4, 6]),  # unordered samples and crossings
+        ([0, float("nan"), 2, 3, 4, 5], [LO, HI] * 3, [0, 2, 4, 6]),
+        (range(6), [LO, HI, -float("inf"), HI, LO, HI], [0, 2, 4, 6]),  # NaN crossing on an ordered axis
+        (range(6), [LO, HI] * 3, [0, 4, 2, float("nan"), 6]),
+    ],
+)
+def test_windows_linear_fallback(times, ck, fb):
+    mc = [HI, LO] * 3
+    assert grader.windows(times, ck, mc, fb) == _linear_windows(times, ck, mc, fb)
 
 
 # --------------------------------------------------------------------------- COUNT mode

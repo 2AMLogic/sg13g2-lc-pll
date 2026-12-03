@@ -2,7 +2,7 @@
 measurement in the target yield report, the limit `klt yield` graded the samples against (#492). Two mismatch
 measurements with different limits and the same samples get their own displayed limit and failure count, and a
 sample equal to the limit is not over it. The writer is imported in-process: `render()` returns the markdown and
-`main()` is the CLI, so importing it runs neither (#513). Synthetic one-corner reports only: no PDK, no fleet."""
+`main()` is the CLI, so importing it runs neither (#513). Synthetic reports only: no PDK, no fleet."""
 import importlib.util
 import json
 
@@ -37,13 +37,45 @@ def _nom(names):
             "environment": {"engine_version": "46", "engine_host": "worker"}}
 
 
-def _record(target=TARGET, fallback=FALLBACK):
+def _record(target=TARGET, fallback=FALLBACK, **metadata):
     names = list(target)
-    return summarize.render(_nom(names), _yield(names, target), _yield(names, fallback), **META)
+    return summarize.render(_nom(names), _yield(names, target), _yield(names, fallback), **dict(META, **metadata))
 
 
 def _line(md, start):
     return next(l for l in md.splitlines() if l.startswith(start))
+
+
+def test_observed_corner_count_and_requested_grid():
+    md = _record()
+    assert "1-corner grid" in _line(md, "**Result")
+    corners = _line(md, "- **Corners**")
+    assert "1 corner" in corners and "(t-request.json)" in corners
+    assert "33" not in corners
+
+
+def test_observed_grid_includes_corners_missing_the_first_measurement():
+    nom = _nom(TARGET)
+    # Move one sample of the second measurement to a different corner. The pooled values stay the same.
+    sample = nom["corners"][0]["measurements"].pop()
+    nom["corners"].append({"corner_id": "mos_ss_mismatch/3.300V/27C/mc0", "measurements": [sample]})
+    md = summarize.render(nom, _yield(TARGET, TARGET), _yield(TARGET, FALLBACK), **META)
+    assert "2-corner grid" in _line(md, "**Result")
+    assert "2 corners" in _line(md, "- **Corners**")
+
+
+def test_backend_reports_engine_and_links_this_runs_logs():
+    backend = _line(_record(), "- **Backend**")
+    assert "`ngspice-46` on `worker`" in backend
+    assert "(t-nom-klt-sim-stderr.txt)" in backend and "(t-neg-klt-sim-stderr.txt)" in backend
+    for history in ("696", "--resume", "capacity", "bit for bit"):
+        assert history not in backend
+
+
+def test_commit_stamp_is_printed_verbatim():
+    for commit in ("deadbeef", "deadbeef-dirty"):
+        md = _record(commit=commit)
+        assert _line(md, "- **Commit**") == f"- **Commit**: `{commit}`; **Host**: h; run id t"
 
 
 def test_worst_corner_rows_take_each_limit_from_the_target_report():

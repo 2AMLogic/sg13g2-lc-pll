@@ -29,7 +29,10 @@ A case with fewer than 3 FB rises prints "CASE FB_RISES no-toggle - - WANT" in p
 Exit 0 only if every case divides to its expected N on every full window; exit 1 otherwise (the output is still
 printed, for the record). Expected N: at M = 12, 100 at A = 4, 96 at A = 0, 103 at A = 7; 90 at M = 11, A = 2.
 """
+import math
 import sys
+from bisect import bisect_left
+from itertools import pairwise
 
 TH = 1.65        # CMOS logic threshold at VDD = 3.3 V, the same threshold the corner crossings use
 LEAD = 0.3e-9    # MC is sampled this far before each CK edge
@@ -47,18 +50,9 @@ def lanes(cases):   # the speed decks: ck mc fb per case, cases numbered within 
     return tuple((name, want, (3 * k, 3 * k + 1, 3 * k + 2)) for k, (name, want) in enumerate(cases))
 
 
-if len(sys.argv) == 3 and sys.argv[2] == "A":
-    GROUPS, PER_WINDOW = ((sys.argv[1], lanes(ACODE)),), False
-elif len(sys.argv) == 3 and sys.argv[2] == "COUNT":
-    GROUPS, PER_WINDOW = ((sys.argv[1], COUNT),), True
-elif len(sys.argv) == 3:
-    GROUPS, PER_WINDOW = ((sys.argv[1], lanes(SPEED)), (sys.argv[2], lanes(CTRL))), False
-else:
-    sys.exit(__doc__)
-
-
 def load(path):
-    rows = [list(map(float, l.split())) for l in open(path) if l.strip()]
+    with open(path) as source:
+        rows = [list(map(float, line.split())) for line in source if line.strip()]
     if not rows:
         sys.exit(f"divider_speed_counts: empty data {path}")
     return rows
@@ -72,39 +66,78 @@ def rises(t, v, th=TH):
     return [t[i-1] + (th - v[i-1]) / (v[i] - v[i-1]) * (t[i] - t[i-1]) for i in range(1, len(v)) if v[i-1] < th <= v[i]]
 
 
-def before(t, v, tt):
+def _ordered(times):
+    previous = -math.inf
+    for timestamp in times:
+        if not math.isfinite(timestamp) or timestamp < previous:
+            return False
+        previous = timestamp
+    return True
+
+
+def before(t, v, tt, *, ordered=None):
+    """Sample strictly before tt, clamping to the endpoints. windows() checks ordering once."""
+    if ordered is None:
+        ordered = _ordered(t)
+    if ordered and math.isfinite(tt):
+        i = bisect_left(t, tt)
+        return v[-1] if i == len(t) else v[max(i - 1, 0)]
     for i in range(len(t)):
         if t[i] >= tt:
             return v[max(i - 1, 0)]
     return v[-1]
 
 
-def windows(t, ck, mc, fb):         # (a, b, clocks, mc_high, N) per full FB window
+def windows(t, ck, mc, fb):  # (a, b, clocks, mc_high, N) per full FB window
     c = rises(t, ck)
+    # Interpolation can produce a non-finite crossing even on an ordered time axis.
+    ordered = _ordered(t) and _ordered(c) and _ordered(fb)
     out = []
-    for a, b in zip(fb, fb[1:]):
-        e = [x for x in c if a <= x < b]
-        hi = sum(1 for x in e if before(t, mc, x - LEAD) > TH)
-        out.append((a, b, len(e), hi, 8 * len(e) + hi))
+    for a, b in pairwise(fb):
+        if ordered:
+            start = bisect_left(c, a)
+            edges = c[start : bisect_left(c, b, start)]
+        else:
+            edges = [x for x in c if a <= x < b]
+        hi = sum(1 for x in edges if before(t, mc, x - LEAD, ordered=ordered) > TH)
+        out.append((a, b, len(edges), hi, 8 * len(edges) + hi))
     return out
 
 
-ok = True
-for path, cases in GROUPS:
-    rows = load(path)
-    t = [r[0] for r in rows]
-    for name, want, (ick, imc, ifb) in cases:
-        f = rises(t, col(rows, ifb))
-        if len(f) < MIN_FB:
-            print(f"{name} {len(f)} no-toggle - - {want}")
-            ok = False
-            continue
-        w = windows(t, col(rows, ick), col(rows, imc), f)
-        ok &= all(n == want for *_, n in w)
-        if PER_WINDOW:
-            for a, b, clocks, hi, n in w:
-                print(f"{name} {a*1e9:.0f}-{b*1e9:.0f} {clocks} {hi} {n} {want}")
-        else:
-            n = w[-1][4] if len({x[4] for x in w}) == 1 else None
-            print(f"{name} {len(f)} {w[-1][2]} {w[-1][3]} {n if n is not None else 'inconsistent'} {want}")
-sys.exit(0 if ok else 1)
+def main(argv=None):
+    if argv is None:
+        argv = sys.argv[1:]
+    if len(argv) != 2:
+        return __doc__
+    data, mode = argv
+    per_window = mode == "COUNT"
+    if per_window:
+        groups = ((data, COUNT),)
+    elif mode == "A":
+        groups = ((data, lanes(ACODE)),)
+    else:
+        groups = ((data, lanes(SPEED)), (mode, lanes(CTRL)))
+
+    ok = True
+    for path, cases in groups:
+        rows = load(path)
+        t = [r[0] for r in rows]
+        for name, want, (ick, imc, ifb) in cases:
+            f = rises(t, col(rows, ifb))
+            if len(f) < MIN_FB:
+                print(f"{name} {len(f)} no-toggle - - {want}")
+                ok = False
+                continue
+            w = windows(t, col(rows, ick), col(rows, imc), f)
+            ok &= all(n == want for *_, n in w)
+            if per_window:
+                for a, b, clocks, hi, n in w:
+                    print(f"{name} {a * 1e9:.0f}-{b * 1e9:.0f} {clocks} {hi} {n} {want}")
+            else:
+                n = w[-1][4] if len({x[4] for x in w}) == 1 else None
+                print(f"{name} {len(f)} {w[-1][2]} {w[-1][3]} {n if n is not None else 'inconsistent'} {want}")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -11,7 +11,8 @@ scripts/test-cp-dc-negative.sh     # skewed up leg must make the bench flag mism
 ```
 
 **Spec row 7 is not graded here.** Its upper bound V_hi,req needs the VCO's graded f(Vctrl) curve
-(gate G4). The record lists the measured window only. Simulated, not measured; typical corner only.
+(gate G4). The record lists only the window extracted from the simulation. Simulated, not measured;
+typical corner only.
 
 - `records/` is dated and append-only; a failed run is recorded too.
 - Needs the pinned PDK (`sim/pins.json`, model libraries and `psp103.osdi` hash-checked), `jq`, `ngspice`

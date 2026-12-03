@@ -21,7 +21,7 @@ def test_nominal_point_reproduces_loop_model_json():
     assert abs(r["f_c_hz"] - ref["f_c_hz"]) < 1.0 and abs(r["pm_deg"] - ref["pm_deg"]) < 1e-9
 
 
-def test_measured_icp_spread_stays_in_row5():
+def test_extracted_icp_spread_stays_in_row5():
     rows = env.envelope(env._flt(), [("c", "I_up", 191.35e-6), ("c", "I_dn", 205.52e-6)])
     assert not [r for r in rows if r["violations"]]
 
