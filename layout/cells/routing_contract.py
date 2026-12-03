@@ -58,12 +58,17 @@ def record_problems(cell, rec):
     return problems
 
 
+def records_by_cell(records):
+    """Index identifiable records so callers can check for each expected cell by name."""
+    return {r["cell"]: r for r in records if isinstance(r, dict) and isinstance(r.get("cell"), str)}
+
+
 def routing_problems(records, cells=None):
     """record_problems over `records` -- an iterable of per-cell records, a provenance `cells[]`
     list or gen_cells.py's fresh results -- for every declared routed cell in `cells` (default:
     all of them). A declared cell with no record is itself a problem, so dropping a record from
     the committed file cannot make the check pass."""
-    by_cell = {r["cell"]: r for r in records if isinstance(r, dict) and "cell" in r}
+    by_cell = records_by_cell(records)
     wanted = None if cells is None else set(cells)
     return [p for cell in declared_routed() if wanted is None or cell in wanted
             for p in record_problems(cell, by_cell.get(cell))]

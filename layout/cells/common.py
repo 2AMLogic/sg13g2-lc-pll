@@ -530,14 +530,15 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     if (rc != 0 and not (rc == 3 and route)) or "error" in rep:
         raise RuntimeError(f"klt gen-compose failed for {cell}: {rep}")
     if route:
-        nets_rep, unrouted = rep.get("nets", []), rep.get("unrouted_nets", [])
+        nets_rep = rep.get("nets", [])
+        unrouted = rep.get("unrouted_nets")
+        complete = rc == 0 and unrouted == [] and nets_rep and all(n.get("routed") is True for n in nets_rep)
         routing_rec.update({
             "nets": [{"net": n.get("net"), "status": n.get("status"), "routed": n.get("routed"),
                       "landed_on_block": n.get("landed_on_block"),
                       "length_um": n.get("route_length_um")} for n in nets_rep],
             "unrouted_nets": unrouted,
-            "status": ("routed" if nets_rep and not unrouted and all(n.get("routed") for n in nets_rep)
-                       else "partial"),
+            "status": "routed" if complete else "partial",
         })
 
     # Stamp port labels on a drawn terminal of each port net (SG13G2 metal text purpose /25).

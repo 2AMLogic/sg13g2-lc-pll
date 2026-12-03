@@ -115,13 +115,16 @@ def cmd_routing(root):
     if not routed:
         print("FAIL routing: no cell is declared routed, so the check would be vacuous")
         return 1
-    by_cell = {r["cell"]: r for r in prov["cells"]}
-    for p in contract.routing_problems(prov["cells"]):
-        print(f"FAIL routing (committed): {p}"); fail += 1
+    problems = contract.routing_problems(prov["cells"])
+    if problems:
+        for problem in problems:
+            print(f"FAIL routing (committed): {problem}")
+        return 1
+
+    by_cell = contract.records_by_cell(prov["cells"])
     for cell in routed:
-        if cell in by_cell and not contract.record_problems(cell, by_cell[cell]):
-            print(f"PASS routing (committed) {cell}: status {by_cell[cell]['routing']['status']}, "
-                  f"unrouted_nets {by_cell[cell]['routing']['unrouted_nets']}")
+        routing = by_cell[cell]["routing"]
+        print(f"PASS routing (committed) {cell}: status {routing['status']}, unrouted_nets {routing['unrouted_nets']}")
     placement_only = [cell for cell, _, _, route in contract.DECLARED if not route]
     carrying = [c for c in placement_only if c in by_cell and "routing" in by_cell[c]]
     print(f"PASS routing placement-only: {len(placement_only)} declared placement-only cells need no routing "
@@ -132,14 +135,17 @@ def cmd_routing(root):
     # listing one unrouted net, the list removed, the whole routing record removed, and the cell's
     # record deleted. Each must be refused naming the cell; the committed file itself is untouched.
     victim = routed[0]
+    victim_index = prov["cells"].index(by_cell[victim])
 
     def rec(doc):
-        return next(r for r in doc["cells"] if r["cell"] == victim)
+        return doc["cells"][victim_index]
     cases = (
         ("partial-status", lambda doc: rec(doc)["routing"].update(status="partial"), "status"),
         ("unrouted-net", lambda doc: rec(doc)["routing"].update(unrouted_nets=["fixture_net"]), "unrouted_nets"),
         ("unrouted-list-missing", lambda doc: rec(doc)["routing"].pop("unrouted_nets"), "unrouted_nets"),
+        ("status-missing", lambda doc: rec(doc)["routing"].pop("status"), "status"),
         ("routing-record-missing", lambda doc: rec(doc).pop("routing"), "no routing record"),
+        ("cell-name-missing", lambda doc: rec(doc).pop("cell"), "no provenance record"),
         ("cell-record-missing", lambda doc: doc["cells"].remove(rec(doc)), "no provenance record"),
     )
     for label, doctor, expected in cases:
@@ -347,25 +353,14 @@ def cmd_fresh(root, scratch):
     if not routed:
         print("FAIL fresh: no cell is declared routed, so the check would be vacuous")
         return 1
-    cell, placement_only = routed[0], next(c for c, _, _, route in contract.DECLARED if not route)
+    cell = routed[0]
+    placement_only = "fixture_placement_only"
 
-    def record(name, routing):
-        """A fresh generator result for `name`, with the tiny GDS the check digests behind it."""
-        ly = db.Layout()
-        ly.create_cell(name).shapes(ly.layer(67, 0)).insert(db.Box(0, 0, 2000, 1000))
-        ly.write(os.path.join(scratch, name + ".gds"))
-        rec = {"cell": name, "subckt": "sub", "status": "drawn", "netlist": "design/netlist/x.spice",
-               "netlist_sha256": "0" * 64, "device_units": 1, "area_um2": 2.0, "undrawn_devices": [],
-               "ports": [], "ports_unlabelled": [], "port_labels": {}}
-        if routing is not None:
-            rec["routing"] = routing
-        return rec
-
-    def run(recs, blocks, *mode):
+    def run(recs, mode):
         """gen_cells.main() with the generator table swapped for `recs`: (exit code, output)."""
-        stubs = {r["cell"]: (lambda out_dir, r=r: copy.deepcopy(r)) for r in recs}
+        stubs = {name: (lambda out_dir, r=r: copy.deepcopy(r)) for name, r in recs.items()}
         out = io.StringIO()
-        argv = ["gen_cells.py", "--out", scratch, "--blocks", blocks, *mode]
+        argv = ["gen_cells.py", "--out", scratch, "--blocks", ",".join(stubs), mode]
         with mock.patch.object(gc, "BLOCKS", stubs), mock.patch.object(sys, "argv", argv), \
                 contextlib.redirect_stdout(out):
             try:
@@ -373,34 +368,6 @@ def cmd_fresh(root, scratch):
             except SystemExit as e:
                 return e.code, out.getvalue()
         return 0, out.getvalue()
-
-    with mock.patch.object(gc, "PROV", os.path.join(scratch, "fresh.provenance.json")), \
-            mock.patch.object(gc, "klt_version", lambda: "klt stub"), \
-            mock.patch.object(gc, "pdk_identity", lambda: "pdk stub"):
-        base = record(cell, {"status": "routed", "unrouted_nets": []})
-        plain = record(placement_only, None)
-        run([base, plain], f"{cell},{placement_only}", "--write")    # the recorded file: a passing baseline
-        code, out = run([base], cell, "--check")
-        if code == 0 and "MISMATCH" not in out:
-            print(f"PASS fresh {cell}: a complete fresh routing record against its recorded baseline exits 0")
-        else:
-            print(f"FAIL fresh {cell}: baseline --check exited {code}: {out.strip()}"); fail += 1
-        for label, routing in (("partial", {"status": "partial", "unrouted_nets": ["fixture_net"]}),
-                               ("partial-empty-unrouted", {"status": "partial", "unrouted_nets": []}),
-                               ("routed-with-unrouted-net", {"status": "routed", "unrouted_nets": ["fixture_net"]}),
-                               ("routing-record-missing", None)):
-            # Same GDS, area, netlist hash and unit count as the recorded cell: the routing rule alone
-            # is left to fail the run.
-            code, out = run([record(cell, routing)], cell, "--check")
-            if code == 1 and "MISMATCH" not in out and f"gen_cells: ROUTING {cell}" in out:
-                print(f"PASS NEG fresh {label}: refused by the routing rule alone")
-            else:
-                print(f"FAIL NEG fresh {label}: exit {code}, output: {out.strip()}"); fail += 1
-        code, out = run([plain], placement_only, "--check")
-        if code == 0:
-            print(f"PASS fresh {placement_only}: a placement-only fresh record without routing exits 0")
-        else:
-            print(f"FAIL fresh {placement_only}: exit {code}, output: {out.strip()}"); fail += 1
 
     # common.build_block on one stub resistor group: `klt gen` returns a canned report and
     # `klt gen-compose` a canned (exit code, report) plus a tiny composed GDS.
@@ -429,9 +396,8 @@ def cmd_fresh(root, scratch):
                     "unrouted_nets": [] if b_routed else ["B"]}
 
     def build(route, canned):
-        """build_block on the stub group for a placement-only (`blk_plain`) or routed (`blk_route`)
-        request: the record, or the RuntimeError it raised."""
-        name = "blk_route" if route else "blk_plain"
+        """Run build_block on the stub resistor group and return its record or RuntimeError."""
+        name = cell if route else placement_only
         nl = os.path.join(scratch, name + ".spice")
         with open(nl, "w") as f:
             f.write(".subckt blk A B\n.ends\n")
@@ -440,31 +406,92 @@ def cmd_fresh(root, scratch):
                 mock.patch.object(cc, "flatten", lambda *a, **k: []), \
                 mock.patch.object(cc, "plan", lambda *a, **k: [copy.deepcopy(group)]):
             try:
-                return cc.build_block(name, "blk", nl, os.path.join(scratch, name), route=route)
+                return cc.build_block(name, "blk", nl, scratch, route=route)
             except RuntimeError as e:
                 return e
 
+    plain_declaration = (placement_only, "blk", placement_only + ".spice", False)
+    with mock.patch.object(contract, "DECLARED", (*contract.DECLARED, plain_declaration)), \
+            mock.patch.object(gc, "PROV", os.path.join(scratch, "fresh.provenance.json")), \
+            mock.patch.object(gc, "klt_version", lambda: "klt stub"), \
+            mock.patch.object(gc, "pdk_identity", lambda: "pdk stub"):
+        base = build(True, compose(0, True))
+        plain = build(False, compose(0, True))
+        if not isinstance(base, dict) or contract.record_problems(cell, base):
+            print(f"FAIL fresh compose exit 0 on a requested route: got {base}")
+            return 1
+        if not isinstance(plain, dict) or "routing" in plain:
+            print(f"FAIL fresh compose exit 0 on a placement-only request: got {plain}")
+            return 1
+        code, out = run({cell: base, placement_only: plain}, "--write")
+        if code != 0:
+            print(f"FAIL fresh baseline --write exited {code}: {out.strip()}")
+            return 1
+        code, out = run({cell: base}, "--check")
+        if code == 0 and "MISMATCH" not in out:
+            print(f"PASS fresh {cell}: a complete fresh routing record against its recorded baseline exits 0")
+        else:
+            print(f"FAIL fresh {cell}: baseline --check exited {code}: {out.strip()}")
+            return 1
+        for label, routing in (("partial", {"status": "partial", "unrouted_nets": ["fixture_net"]}),
+                               ("partial-empty-unrouted", {"status": "partial", "unrouted_nets": []}),
+                               ("routed-with-unrouted-net", {"status": "routed", "unrouted_nets": ["fixture_net"]}),
+                               ("routing-status-missing", {"unrouted_nets": []}),
+                               ("routing-record-malformed", "invalid"),
+                               ("routing-record-missing", None)):
+            # Same GDS, area, netlist hash and unit count as the recorded cell: the routing rule alone
+            # is left to fail the run.
+            altered = base.copy()
+            if routing is None:
+                del altered["routing"]
+            else:
+                altered["routing"] = routing
+            code, out = run({cell: altered}, "--check")
+            if code == 1 and "MISMATCH" not in out and f"gen_cells: ROUTING {cell}" in out:
+                print(f"PASS NEG fresh {label}: refused by the routing rule alone")
+            else:
+                print(f"FAIL NEG fresh {label}: exit {code}, output: {out.strip()}"); fail += 1
+        unnamed = base.copy()
+        del unnamed["cell"]
+        for label, malformed in (("missing cell name", unnamed), ("missing record", None)):
+            code, out = run({cell: malformed}, "--check")
+            if code == 1 and f"gen_cells: ROUTING {cell}: no provenance record" in out:
+                print(f"PASS NEG fresh {label}: check names {cell}")
+            else:
+                print(f"FAIL NEG fresh {label}: exit {code}, output: {out.strip()}")
+                fail += 1
+        code, out = run({placement_only: plain}, "--check")
+        if code == 0:
+            print(f"PASS fresh {placement_only}: a placement-only fresh record without routing exits 0")
+        else:
+            print(f"FAIL fresh {placement_only}: exit {code}, output: {out.strip()}"); fail += 1
+
+        for rc, omit_unrouted in ((3, False), (0, True), (3, True)):
+            _, report = compose(rc, True)
+            if omit_unrouted:
+                del report["unrouted_nets"]
+            r = build(True, (rc, report))
+            code, out = run({cell: r}, "--check")
+            routing = r.get("routing", {}) if isinstance(r, dict) else {}
+            label = f"compose exit {rc}, unrouted_nets {'missing' if omit_unrouted else 'empty'}"
+            if (routing.get("status") == "partial" and routing.get("unrouted_nets") == report.get("unrouted_nets")
+                    and code == 1 and "MISMATCH" not in out and f"gen_cells: ROUTING {cell}" in out):
+                print(f"PASS NEG fresh {label}: all nets report routed, but the record is incomplete")
+            else:
+                print(f"FAIL NEG fresh {label}: got {routing}, exit {code}: {out.strip()}")
+                fail += 1
+
     r = build(False, compose(3, False))
-    if isinstance(r, RuntimeError) and "blk_plain" in str(r) and "gen-compose" in str(r):
+    if isinstance(r, RuntimeError) and placement_only in str(r) and "gen-compose" in str(r):
         print("PASS fresh compose exit 3 on a placement-only request fails, naming the cell")
     else:
         print(f"FAIL fresh compose exit 3 on a placement-only request did not fail: {r}"); fail += 1
     r = build(True, compose(3, False))
     if isinstance(r, dict) and r.get("routing", {}).get("status") == "partial" \
-            and r["routing"].get("unrouted_nets") == ["B"] and contract.record_problems("blk_route", r):
+            and r["routing"].get("unrouted_nets") == ["B"] and contract.record_problems(cell, r):
         print("PASS fresh compose exit 3 on a requested route is recorded partial, and the record rule refuses it")
     else:
         print(f"FAIL fresh compose exit 3 on a requested route: got {r}"); fail += 1
-    r = build(True, compose(0, True))
-    if isinstance(r, dict) and contract.record_problems("blk_route", r) == []:
-        print("PASS fresh compose exit 0 on a requested route is recorded routed, and the record rule accepts it")
-    else:
-        print(f"FAIL fresh compose exit 0 on a requested route: got {r}"); fail += 1
-    r = build(False, compose(0, True))
-    if isinstance(r, dict) and "routing" not in r:
-        print("PASS fresh compose exit 0 on a placement-only request records no routing")
-    else:
-        print(f"FAIL fresh compose exit 0 on a placement-only request: got {r}"); fail += 1
     for label, canned in (("exit 2", compose(2, False)), ("error report", (0, {"error": {"message": "stub refusal"}}))):
         for route in (False, True):
             r = build(route, canned)

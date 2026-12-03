@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import klayout.db as db  # noqa: E402
 from cells import common, prescaler  # noqa: E402
-from cells.routing_contract import TABLE, routing_problems  # noqa: E402
+from cells.routing_contract import TABLE, records_by_cell, routing_problems  # noqa: E402
 
 
 def _table_block(cell, subckt, netlist, route):
@@ -92,8 +92,13 @@ def main():
         note = toolchain_note(rec_klt, klt_v)
 
     recs = []
+    bad = False
     for name in a.blocks.split(","):
         r = BLOCKS[name](out)
+        if a.check and (not isinstance(r, dict) or r.get("cell") != name):
+            print(f"gen_cells: MISMATCH {name}.cell: generator returned no matching cell record")
+            bad = True
+            continue
         if r["status"] != "undrawn":
             ly = db.Layout()
             ly.read(os.path.join(out, name + ".gds"))
@@ -103,7 +108,8 @@ def main():
             r["geometry_sha256"] = None
         r["generator"] = f"python layout/gen_cells.py --blocks {name}"
         recs.append(r)
-        route_s = f", routing {r['routing']['status']}" if r.get("routing") else ""
+        routing = r.get("routing")
+        route_s = f", routing {routing.get('status', 'unknown')}" if isinstance(routing, dict) else ""
         print(f"gen_cells: {name}: {r['status']}: {r['device_units']} units drawn, {len(r['undrawn_devices'])} undrawn, {r['area_um2']} um2, "
               f"{len(r['port_labels'])}/{len(r['ports'])} ports labelled{route_s}"
               + (f" (UNLABELLED: {r['ports_unlabelled']})" if r["ports_unlabelled"] else ""))
@@ -115,9 +121,9 @@ def main():
             f.write("\n")
         print(f"gen_cells: wrote {PROV}")
     elif a.check:
-        bad = False
+        recorded = records_by_cell(old["cells"])
         for r in recs:
-            o = next((c for c in old["cells"] if c["cell"] == r["cell"]), None)
+            o = recorded.get(r["cell"])
             for k in ("geometry_sha256", "area_um2", "netlist_sha256", "device_units"):
                 if o is None or o[k] != r[k]:
                     detail = f" ({note})" if k in ("geometry_sha256", "area_um2") else ""
