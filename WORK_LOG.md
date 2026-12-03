@@ -6,6 +6,18 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-02
 
+- **PR #585**: fix: invoke npm test from check:ci and check:all scripts
+- **Issue #582** (closed): Remove the pnpm prerequisite from npm check aliases
+- **PR #593**: fix(sim): report observed corners and run provenance in cp-mc records
+- **Issue #591** (closed): Remove first-run assumptions from charge-pump Monte Carlo records
+- **PR #586**: perf(divider): bound clock and sample lookups on ordered traces
+- **Issue #583** (closed): Remove repeated full-series scans and unguarded CLI execution from scripts/divider_speed_counts.py
+- **PR #588**: perf(pfd): bound pulse pairing to each charge window
+- **Issue #580** (closed): Remove repeated full-series crossing scans from PFD pulse_intervals
+- **PR #587**: refactor: generate lock-detector decks only where needed
+- **Issue #584** (closed): Remove unused meas.json output and unconditional deck generation from lock-detector tooling
+- **PR #581**: perf: convert pump-noise corners from the parsed stage data
+- **Issue #575** (closed): Reuse parsed pump-noise reports across batch corner conversions
 - **PR #576**: perf(pfd): locate each nominal charge window by bisection instead of scanning the trace
 - **Issue #573** (closed): Remove repeated full-waveform scans from nominal PFD charge integration
 - **PR #572**: fix(sim): handle null startup crossings in standard G2 record writer
