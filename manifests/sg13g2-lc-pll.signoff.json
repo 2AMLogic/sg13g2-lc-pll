@@ -914,6 +914,11 @@
               "status": "stale"
             },
             {
+              "path": "scripts/test-cp-dc-negative.sh",
+              "content_hash": "sha256:2b7e84525518ce24fe1390850b857f35dc6861dd8febc8b6f0ca122d42fca4c6",
+              "status": "stale"
+            },
+            {
               "path": "scripts/test-jitter-negative.sh",
               "content_hash": "sha256:a1b50990b7524dddf93572c49321478fbdf83cb9c02d27f81ee8c5ef4d893edf",
               "status": "stale"
