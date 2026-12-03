@@ -43,15 +43,29 @@ def pfd_pulses(t_ref_ps, t_fb_ps, d_up=430.0, d_dn=440.0, t_reset=750.0, asym=10
     return (t_ref_ps + d_up, last + t_reset, t_fb_ps + d_dn, last + t_reset + asym)
 
 
-def sample_waveform(edges_ps, step_ps=5.0, edge_ps=100.0, t_start_ps=0.0, t_end_ps=7.0e6, vdd=3.3):
-    """(t, v) of a pulse train with `edge_ps` linear edges centred on the given [rise, fall] pairs
-    (so the VDD/2 crossing is exactly at the nominal edge), sampled every step_ps: the edge finder
-    interpolates between samples, as it does on ngspice's own non-uniform points."""
+def pulse_turns(edges_ps, edge_ps=100.0, vdd=3.3):
+    """Sorted (t_ps, v) ramp vertices for `edge_ps` linear edges centred on each (rise, fall) pair."""
     turns = []
     for r, f in edges_ps:
         turns += [(r - edge_ps / 2, 0.0), (r + edge_ps / 2, vdd), (f - edge_ps / 2, vdd), (f + edge_ps / 2, 0.0)]
     turns.sort()
-    pts = [(0.0, 0.0)] + turns + [(t_end_ps, 0.0)]
+    return turns
+
+
+def waveform_vertices(edges_ps, edge_ps=100.0, t_start_ps=0.0, t_end_ps=7.0e6, vdd=3.3):
+    """(t, v) at the sorted pulse ramp vertices plus window-padding endpoints, for bulk fixtures that
+    need the exact crossings without dense uniform sampling."""
+    turns = pulse_turns(edges_ps, edge_ps=edge_ps, vdd=vdd)
+    assert not turns or (t_start_ps <= turns[0][0] and turns[-1][0] <= t_end_ps)
+    pts = [(t_start_ps, 0.0)] + turns + [(t_end_ps, 0.0)]
+    return [tp * 1e-12 for tp, _ in pts], [vp for _, vp in pts]
+
+
+def sample_waveform(edges_ps, step_ps=5.0, edge_ps=100.0, t_start_ps=0.0, t_end_ps=7.0e6, vdd=3.3):
+    """(t, v) of a pulse train with `edge_ps` linear edges centred on the given [rise, fall] pairs
+    (so the VDD/2 crossing is exactly at the nominal edge), sampled every step_ps: the edge finder
+    interpolates between samples, as it does on ngspice's own non-uniform points."""
+    pts = [(0.0, 0.0)] + pulse_turns(edges_ps, edge_ps=edge_ps, vdd=vdd) + [(t_end_ps, 0.0)]
     t, v = [], []
     j = 0
     for i in range(int(t_start_ps / step_ps), int(t_end_ps / step_ps) + 1):
@@ -64,17 +78,20 @@ def sample_waveform(edges_ps, step_ps=5.0, edge_ps=100.0, t_start_ps=0.0, t_end_
     return t, v
 
 
-def synthetic_corner(phi_ps, q_c=None, glitch_at=None, vdd=3.3):
-    """A parsed-corner row for one cycle: the pulse edges from a sampled synthetic PFD and the
-    four durations, with Q from a model Q(phi) = I_eff x (phi - tau_0) when q_c is not given."""
+def synthetic_corner(phi_ps, q_c=None, glitch_at=None, vdd=3.3, sampled=True):
+    """A parsed-corner row for one cycle: the pulse edges from a synthetic PFD and the four
+    durations, with Q from a model Q(phi) = I_eff x (phi - tau_0) when q_c is not given.
+    Uses 5 ps uniform sampling by default; bulk fixtures pass `sampled=False` to pass the exact
+    ramp vertices to `crossings_from_samples`."""
     k = WARMUP_K + [r[1] for r in SCHED[gen.WARMUP:]].index(phi_ps)
     _, _, t_ref, t_fb = SCHED[k]
-    edges = [pfd_pulses(t_ref, t_fb)[:2]]
+    up_r, up_f, dn_r, dn_f = pfd_pulses(t_ref, t_fb)
+    edges = [(up_r, up_f)]
     if glitch_at == phi_ps:
         edges.append((t_ref + 1800.0, t_ref + 1850.0))  # a second UP pulse in the same cycle, after the first
-    t, v = sample_waveform(edges, t_start_ps=W0[k] - 2000, t_end_ps=W1[k] + 2000)
-    _, _, dn_r, dn_f = pfd_pulses(t_ref, t_fb)
-    t2, v2 = sample_waveform([(dn_r, dn_f)], t_start_ps=W0[k] - 2000, t_end_ps=W1[k] + 2000)
+    waveform = sample_waveform if sampled else waveform_vertices
+    t, v = waveform(edges, t_start_ps=W0[k] - 2000, t_end_ps=W1[k] + 2000, vdd=vdd)
+    t2, v2 = waveform([(dn_r, dn_f)], t_start_ps=W0[k] - 2000, t_end_ps=W1[k] + 2000, vdd=vdd)
     xu = pb.crossings_from_samples(t, v, vdd / 2)
     xd = pb.crossings_from_samples(t2, v2, vdd / 2)
     a, b = W0[k] * 1e-12, W1[k] * 1e-12
@@ -96,7 +113,7 @@ def model_q(phi_ps):
 def synthetic_rows(glitch_at=None, q_fn=model_q):
     rows = []
     for k, phi, t_ref, t_fb in SCHED[gen.WARMUP:]:
-        rows.append(synthetic_corner(phi, q_c=(None if q_fn is None else q_fn(phi)), glitch_at=glitch_at))
+        rows.append(synthetic_corner(phi, q_c=(None if q_fn is None else q_fn(phi)), glitch_at=glitch_at, sampled=False))
     return rows
 
 
@@ -143,6 +160,56 @@ def test_glitched_pulse_is_counted_not_averaged():
     """A second UP pulse in a cycle is reported as two intervals, never merged into one width."""
     r = synthetic_corner(940.0, glitch_at=940.0)
     assert len(r["up_iv"]) == 2 and len(r["dn_iv"]) == 1
+
+
+def test_bulk_synthetic_rows_use_pulse_vertices_and_match_sampled_crossings(monkeypatch):
+    """Bulk grader fixtures feed the ramp vertices and window endpoints to `crossings_from_samples`
+    instead of a 5 ps grid, return fresh rows per caller, and match the 5 ps sampled crossings."""
+    real_crossings = pb.crossings_from_samples
+    sample_counts = []
+
+    def counted_crossings(t, y, level):
+        sample_counts.append(len(t))
+        return real_crossings(t, y, level)
+
+    monkeypatch.setattr(pb, "crossings_from_samples", counted_crossings)
+    rows = synthetic_rows()
+    assert len(sample_counts) == 2 * len(SCHED[gen.WARMUP:])
+    assert sum(sample_counts) == 6 * 2 * len(SCHED[gen.WARMUP:])
+
+    # Focused single-cycle calls retain dense 5 ps sampling.
+    sample_counts.clear()
+    sampled_940 = synthetic_corner(940.0)
+    assert len(sample_counts) == 2 and all(n > 1000 for n in sample_counts)
+    assert len(sampled_940["up_iv"]) == 1 and len(sampled_940["dn_iv"]) == 1
+
+    # Fresh rows per caller so mutations in one grader test never leak to the next.
+    fresh = synthetic_rows()
+    rows[0]["q_c"] = None
+    assert fresh[0]["q_c"] is not None
+
+    # Representative clean and glitched phases match the 5 ps sampled crossings.
+    by_phi = {r["phi_ps"]: r for r in fresh}
+    for phi in (-2000.0, -100.0, 0.0, 100.0, 940.0, 950.0, 2000.0):
+        ref = synthetic_corner(phi)
+        got = by_phi[phi]
+        for (gt, ge), (rt, re_) in zip(got["x"], ref["x"]):
+            assert ge == re_
+            assert len(gt) == len(rt)
+            assert all(abs(a - b) < 1e-21 for a, b in zip(gt, rt))
+        for key in ("up_iv", "dn_iv"):
+            assert len(got[key]) == len(ref[key])
+            assert all(abs(a - b) < 1e-21 for gp, rp in zip(got[key], ref[key]) for a, b in zip(gp, rp))
+        assert got["bad_edges"] == ref["bad_edges"]
+
+    for glitch_phi in (940.0, 950.0):
+        ref = synthetic_corner(glitch_phi, glitch_at=glitch_phi)
+        got = {r["phi_ps"]: r for r in synthetic_rows(glitch_at=glitch_phi)}[glitch_phi]
+        for (gt, ge), (rt, re_) in zip(got["x"], ref["x"]):
+            assert ge == re_
+            assert len(gt) == len(rt)
+            assert all(abs(a - b) < 1e-21 for a, b in zip(gt, rt))
+        assert len(got["up_iv"]) == 2 and len(got["dn_iv"]) == 1
 
 
 def test_crossing_edge_finder_convention():
