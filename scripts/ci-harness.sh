@@ -14,6 +14,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
 bash scripts/test-py-compile.sh
 bash scripts/test-spec-index.sh
+python3 -I scripts/layout_cells_check.py routing "${ROOT}"   # committed routing record per declared routed cell (#350; PDK-free)
 bash scripts/test-lib-expect.sh   # before its consumers: it decides whether their cases count
 bash scripts/test-fetch-vco.sh 2AMLogic/sg13g2-vco fetch-vco.sh design/vco.spice
 bash scripts/test-fetch-vco.sh 2AMLogic/sg13g2-pll fetch-pll.sh design/pfd.sch

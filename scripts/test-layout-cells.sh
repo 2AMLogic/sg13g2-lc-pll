@@ -19,6 +19,11 @@ bad=0
 # one-unit-per-base shape still plans. Pure python + klayout only; runs before the klt parts.
 "${PY}" -I "${ROOT}/scripts/layout_cells_check.py" plan "${ROOT}" || bad=$((bad+1))
 
+# Routing evidence (#350): gen_cells.py --check must refuse a partial fresh routing record even when
+# every compared field matches, and build_block must fail a placement-only compose that exits 3. Both
+# run against a stubbed klt (klayout only, no PDK), before the real regeneration below.
+"${PY}" -I "${ROOT}/scripts/layout_cells_check.py" fresh "${ROOT}" "${T}/fresh" || bad=$((bad+1))
+
 "${PY}" "${ROOT}/layout/gen_cells.py" --out "${T}/cells" --check || { echo "FAIL regenerate vs provenance"; bad=$((bad+1)); }
 [ "${bad}" = 0 ] && echo "PASS regenerated cells match layout/cells.provenance.json"
 

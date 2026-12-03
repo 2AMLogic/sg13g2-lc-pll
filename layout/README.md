@@ -72,7 +72,7 @@ Layer numbers: `$PDK_ROOT/ihp-sg13g2/libs.tech/klayout/tech/sg13g2.lyp` and `sg1
 scripts/test-layout-cells.sh                           # regenerate, compare with provenance, pin-vs-port check
 ```
 
-One table row per block in `layout/gen_cells.py` (`divider`, `charge_pump`, `loop_filter`, `pfd`,
+One table row per block in `layout/cells/routing_contract.py` (`TABLE`, which `gen_cells.py` builds from; `divider`, `charge_pump`, `loop_filter`, `pfd`,
 `lock_detector`: cell name, `.subckt`, netlist file), plus `layout/cells/prescaler.py` (its tank-loading input group
 is placed first), on shared `cells/common.py`: flatten the `.subckt`, group identical (class, W, L) devices
 (`m=` expanded to units), draw each group with `klt gen mos_array|res_array|cap_array|bjt_array`, place groups with
@@ -100,6 +100,18 @@ list, the SG13G2 `*/25` metal text purpose, and the recorded `port_labels` site,
 drawing-purpose (`/0`) negative controls (a set-based name compare let the routed cell's two labels per port
 through in #349, and stamping on `*/0` hid port pins from `sg13g2.lvs` in #416). It is not in
 `scripts/ci-harness.sh` (needs `klayout`, a PDK and klt).
+
+**Routing record check (#350).** A cell declared `ROUTE=True` (`layout/cells/routing_contract.py`, the table
+`gen_cells.py` builds from) must carry complete routing evidence: `routing.status == "routed"` and
+`unrouted_nets == []`. One predicate backs both checks. `scripts/layout_cells_check.py routing` reads the
+committed `layout/cells.provenance.json` against the declaration in `scripts/ci-harness.sh` (PDK-free): a
+declared cell whose record or `routing` field is missing, whose status is not `routed`, or whose `unrouted_nets`
+is missing or non-empty fails naming the cell, and a doctored copy of each defect is a negative control.
+`gen_cells.py --check` applies the same rule to the fresh records of the selected `--blocks`, so a recorded pass
+cannot mask a partial fresh route whose geometry digest still matches. `build_block` tolerates `gen-compose`'s
+partial-success exit (3) only for a requested route, which it records as `partial`; on a placement-only cell,
+which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
+(klayout, no PDK) in `scripts/test-layout-cells.sh`. Placement-only cells carry no routing record.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
