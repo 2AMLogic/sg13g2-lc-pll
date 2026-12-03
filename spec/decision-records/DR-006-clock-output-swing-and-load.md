@@ -1,23 +1,28 @@
 # DR-006: PLL clock output swing and load: a consumer request, stated as not met
 
-- **Status**: proposed. Adopting 0.8 Vpp differential as a ratified target is a decision for the operator; until
-  then row 15 of `spec/target-spec.md` is a request row, not a ratified target.
+- **Status**: proposed. Row 15 records the consumer’s requested lower bound. The operator owns ratification
+  of any interface minimum once a sufficient swing is established.
 - **Date**: 2026-11-10
 - **Decided by**: Builder agent, issue #206. Docs only: no simulation, no design change.
 
 ## Context
 
-A downstream 10 Gb/s half-rate SerDes TX mux (`2AMLogic/sg13g2-serdes`, `spec/decisions/DR-009-mux-clock-swing.md`
-and `spec/clock-requirement.md`, Level / load row; cited via the issue and read at `f72fa11`; the consumer's own grading, not re-verified here)
-needs the 5.0 GHz clock at **≥ 0.4 V per side (0.8 Vpp differential), common mode ≈ 0.6 V**, into a self-biased,
-AC-coupled squarer. In the consumer's pinned bench (`sim/tx/tx_mos_mux2to1_cml.sp` at `f72fa11`, lines 70–71) `ckp` is
-driven 0.4 → 0.8 V and `ckn` 0.8 → 0.4 V (0.4 Vpp per pin, 0.8 Vpp differential, 0.6 V common mode) at the mux's `ckp/ckn`
-input pins, which sit on the external side of the coupling capacitors `XCca/XCcb` (lines 46 and 52, `cap_cmim` 7 µm x 7 µm)
-and connect to the mux instance (line 77). Behind the capacitors a self-biased inverter (feedback `XRfa`, `rppd`) sets its own
-DC level. The receiver is a circuit load: the consumer gives **no scalar** 5 GHz input impedance, but the pinned deck fully
-defines the circuit (coupling capacitors, self-bias resistors, `XMP1/XMN1` gates), so its input impedance at 5 GHz is
-determinable with one `.ac` run on that deck; that run is owed, not done here. The requester reports that at ss / 1.08 V the mux output was not switched with 0.4 V per side, so the
-real need is higher; no higher figure was given. DR-009 is proposed there, not ratified (read at `f72fa11`).
+The downstream 10 Gb/s half-rate SerDes TX mux requests a 5.0 GHz clock with **at least 0.4 Vpp per pin
+(0.8 Vpp differential for complementary, balanced signals)**. Its bench drives `ckp` from 0.4 to 0.8 V
+and `ckn` from 0.8 to 0.4 V, with a common-mode stimulus of 0.6 V. At ss / 1.08 V the consumer reports
+only 4.1 mVpp differential at the mux output at −40 °C and 31 mVpp at 27 °C. The mux failed to switch at
+both points. A sufficient input swing and whether increasing swing alone restores switching remain open.
+[Consumer DR-009 (proposed)](https://github.com/2AMLogic/sg13g2-serdes/blob/f72fa11/spec/decisions/DR-009-mux-clock-swing.md)
+and [clock requirement](https://github.com/2AMLogic/sg13g2-serdes/blob/f72fa11/spec/clock-requirement.md).
+
+The PLL would drive the mux pins `ckp/ckn` on the external side of two 7 × 7 µm `cap_cmim` capacitors
+(`XCca/XCcb`). Each feeds a CMOS squarer whose feedback resistor (`XRfa/XRfb`) sets its DC bias.
+AC coupling separates that bias from the driver's DC level. The allowable driver common-mode range
+still depends on driver headroom and device and coupling-capacitor voltage limits. The consumer
+specifies the receiver circuit and supplies no scalar input impedance or termination value. The sibling
+SG13G2 PLL also leaves its driver common mode open.
+[Pinned receiver and stimulus](https://github.com/2AMLogic/sg13g2-serdes/blob/f72fa11/sim/tx/tx_mos_mux2to1_cml.sp#L35-L77) and
+[sibling DR-011](https://github.com/2AMLogic/sg13g2-pll/blob/c482d474/spec/decision-records/DR-011-clock-output-swing-statement.md).
 
 `spec/target-spec.md` had no row for the clock at an output interface. I6 (VCO row 7) is a **target**: no output buffer
 in v1, swing ≥ 0.40 Vpp differential (0.20 Vpp per side, balanced), current-limited, 204.1 µA tail, at the tank. It is a
@@ -35,50 +40,56 @@ purpose and is not cited for a figure.
 
 ## Decision
 
-1. `spec/target-spec.md` gains **row 15**, a clock-output interface row: node (not yet defined), swing per side and
-   differential, common mode, load (the consumer's self-biased AC-coupled squarer circuit; its **5 GHz input impedance is not given as a scalar; derivation owed**), supply, corner set
-   (C-grid), and method owed (T). The request is recorded as the requester gave it. Figures are the requester's
-   request or the VCO's target; none is simulated or measured here.
-2. **Status: not met / not claimed.** No swing at a 5 GHz output into the squarer is graded, so no pass and no measured
-   failure is claimed. The row must not be read as met. The consumer applies the swing at its mux `ckp/ckn` pins, outside the coupling capacitors, so the
-   ≈ 0.6 V is the **deck's pulse offset, not a receiver need**: the coupling capacitors block DC and the receiver self-biases, so the
-   coupling does not constrain the driver's common mode; it is bounded only by the receiver's device reliability (not derived
-   here), as `sg13g2-pll` DR-011 declines to define a common-mode figure for the same request. **Open:** the future PLL output
-   pins and the swing this block delivers into the mux input; `VOP/VON` are connected only internally
-   (`XVCO` to `XPS`, `design/netlist/pll_top.spice`). The requester's 1.08 V is the receiver's supply in a coupled
-   test, separate from this block's own 2.97–3.63 V grid (§5).
-3. I6 and every other ratified row are **unchanged**. The request is not folded into I6 and I6 is not reworded to fit it.
+1. Row 15 applies over the PLL C-grid, with a PLL supply of 2.97–3.63 V (§5). The 1.08 V rail
+   in the consumer’s slow-corner test supplies the receiver.
+2. **Status: not met / not claimed.** The PLL top connects `VOP/VON` internally between `XVCO` and `XPS`.
+   There is no consumer-facing clock pair or graded 5.0 GHz swing into the mux. The operator's decision
+   on an interface minimum needs a consumer switching criterion and a passing loaded waveform at the weak corner.
+3. I6 continues to specify the internal tank. Row 15 adds no ratified target.
 
 ## Consequences
 
-- **Voltage gain is needed; only the mechanism is open.** The freshest loaded tank swing (above) is at most 0.726 Vpp differential
-  at every graded unit, under the 0.8 Vpp request at all of them (at worst 0.8 / 0.386 = 2.07x short, at 125 °C, approximation).
-  A passive AC-coupled link has |Av| <= 1, so row 15 needs a gain stage (the 0.8 Vpp itself is the requester's figure, not ratified).
-  That stage cannot hang on the tank: after the prescaler's 1.837 fF the §1 budget leaves 0.263 fF (5.0 GHz) / 0.150 fF
-  (5.5 GHz) differential, shared with routing (historical device-level estimates, snapshot caveat below), and a minimum
-  `sg13_lv_nmos` gate is already roughly 0.3–0.4 fF single-ended (estimate, not simulated here), so no realizable 5 GHz gain
-  stage plus interconnect fits. Q1's test (first-stage Cin against 2.1 fF) is therefore already decided against a **second tank
-  tap**. The alternatives, each a decision for the operator and not made here: (a) take the output from a post-prescaler node
-  (not at 5.0 GHz, so it is not the clock the request names unless the consumer accepts another frequency), or (b) move the
-  budget by a record on `sg13g2-vco`. If a buffer is adopted, per Q1 (§6) it is designed here,
-  not in the VCO. It would supersede VCO row
-  7's "no output buffer" statement and re-grades VCO rows 1 and 2 (and G2's swing and startup re-check), so a record on
-  `sg13g2-vco` is required (request R-VCO-3). That issue is a follow-up; this record does not file it on the VCO's behalf
-  and edits no VCO file or `reuse.lock.json`.
-- The **2.1 fF tank-load budget (§1) is unchanged**. The buffer input counts against it together with the prescaler
-  input (DR-005 records 1.837 fF at 5.0 GHz and 1.950 fF at 5.5 GHz, **historical nominal device-level estimates** from
-  Im(Ydiff)/(2πf) at the prescaler's DC operating point on netlist `334d242e…`; the current netlist, `add4d3b3…`, models
-  the input-stage bias resistors. The 0.263 / 0.150 fF left from 2.1 fF is for that snapshot only and is shared by routing
-  and any new input. A fresh simulation is needed before it is used as design margin.)
-- **Provisional grading load: not stated, on purpose.** `sky130-pll` DR-008 ratified a provisional lumped characterization load so
-  its row is gradable. Here the real receiver circuit already exists in the consumer's deck, so a lumped stand-in would be a
-  weaker bench than the circuit itself. Method T for row 15 is owed against that circuit (or its `.ac` impedance, above); whether to
-  ratify a provisional lumped load instead, until the output node exists, is a question for the operator.
-- Whether the ≥ 0.8 Vpp differential is attainable, with which buffer, at what power, is open: a later design and
-  simulation issue, graded over C-grid with the method of §4, including the ss / 1.08 V case the requester names.
-- Q1 and the Gates table get an appended entry in `spec/target-spec.md` ("Appended updates"); G1 and G2 stay open.
+- **Voltage gain at 5.0 GHz remains open.** At the weakest of the 36 prescaler-loaded points
+  (3.670 GHz, SLOW, 2.97 V, Vctrl 3.3 V, 125 °C approximation), the tank delivered 0.3858 Vpp
+  differential. The requested 0.8 Vpp is 2.07× that result. All 36 had less than 0.8 Vpp tank swing
+  and operated below 4.5 GHz.
+  Sizing a 5.0 GHz output stage requires the in-band tank swing and the proposed link's loaded
+  voltage transfer. A transformer or resonant network can step up voltage and change the impedance
+  seen by the tank. [Loaded sweep CSV](../../sim/corner-verification/vco-prescaler-load/records/20261202-ramp125-stage2-corners.csv).
+- **A second tap remains an open Q1 decision.** The §1 ceiling is 2.1 fF differential for the
+  prescaler, any added input and routing together. The probe drives the pins at ±0.5 V and divides
+  the current into one pin by 1 V differential. Two equal shunts of capacitance C to AC ground
+  therefore present C/2 differentially. An illustrative gate estimate of 0.3–0.4 fF per pin
+  contributes 0.15–0.20 fF differential before routing. A candidate circuit needs its own
+  admittance result. [Probe definition](../../sim/prescaler-div89/cin_probe.spice.tmpl).
+- The nominal probe on prescaler snapshot `334d242e` gave 1.837 / 1.950 fF at 5.0 / 5.5 GHz,
+  leaving 0.263 / 0.150 fF before routing. The later 8.0 µm latch variant gave 1.8854 / 1.9948 fF
+  at the same frequencies (TYP, 27 °C, 3.3 V). The 7.8 µm record explicitly leaves input
+  capacitance unprobed. For a tap decision, probe the current `add4d3b3` prescaler with its bias
+  resistors, the candidate and routing on the same differential port at 5.0 and 5.5 GHz across
+  the applicable corners. Report conductance as well as capacitance (§1).
+  [Original probe](../../sim/prescaler-div89/records/20261106-222812-0ffb789-cin.md),
+  [8.0 µm probe](../../sim/prescaler-div89/records/20261110-182-cml-dff-latch-resize.md) and
+  [7.8 µm record](../../sim/prescaler-div89/records/20261110-186-cml-dff-latch-l7p8.md).
+- If a tank buffer is adopted, Q1 assigns its design to this block. R-VCO-3 requires a record
+  on `sg13g2-vco` to supersede row 7's no-buffer statement and re-grade VCO rows 1 and 2.
+  G2 also re-checks swing and startup with the buffer attached. G1 and G2 remain open.
+  A divided clock would require consumer agreement on a different frequency. A tank-budget
+  change would require a VCO decision record.
+- **Interface grading (method T, owed).** Name the PLL output pair and replace the ideal clock
+  sources in the pinned receiver bench with that driver. At 5.0 GHz over C-grid, report per-pin
+  Vpp, differential Vpp and common mode at `ckp/ckn` alongside mux output switching on the same
+  transient. Include ss / 1.08 V at −40 °C and 27 °C on the receiver side. An equivalent receiver
+  model must reproduce the pinned circuit's loading and switching over the requested swing and
+  corners. For the small-signal load characterization, apply a differential AC excitation at
+  `ckp/ckn` and report the 5 GHz input impedance about the DC operating point. The large-signal
+  switching check still requires a transient.
+- The operator may authorize a provisional lumped load for characterization while the PLL output
+  is being designed. The pinned mux provides the reference for validating any such equivalent.
+  The Sky130 sibling authorized a provisional 1 pF load for its own output. Its DR-008 is proposed
+  and its rows 14/15 are draft. [Sky130 DR-008](https://github.com/2AMLogic/sky130-pll/blob/b6e7f081/spec/decision-records/DR-008-clk-output-load-and-buffer-scope.md).
 
 ## Not done
 
-No buffer is designed or simulated. No swing is graded at an output node or into the squarer. The receiver's equivalent 5 GHz input
-impedance is not derived (no scalar from the consumer; determinable from the pinned deck, owed), nor is its sufficient input swing (consumer DR-009 is proposed, pinned `f72fa11`). The consumer's ss / 1.08 V requirement is not quantified. Row 15 is unratified.
+The receiver's differential small-signal impedance, its sufficient input swing, and the PLL's
+delivered waveform are ungraded. Buffer design and simulation are follow-up work.
