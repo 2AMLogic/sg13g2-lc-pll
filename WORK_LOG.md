@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-03
 
+- **PR #207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met
+- **Issue #206** (closed): spec: state clock output swing and load for a downstream TX mux
 - **PR #611**: fix(layout): assert the routing record of declared routed cells and fail placement-only compose exit 3
 - **Issue #350** (closed): Enforce complete routing evidence for declared routed cells and reject placement-only partial exits
 - **PR #607**: chore(loom): resync installed Loom to v0.20.78
