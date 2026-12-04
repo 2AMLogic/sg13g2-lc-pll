@@ -8,12 +8,13 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-03T22:42:58Z (snapshot; compare against live labels)_
+_Generated: 2026-12-04T08:09:33Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
 - **#522**: fix(divider): retime the terminal-count decode and hot M/A counter paths *(held: champion ratification hold)*
+- **#615**: chore(loom): resync installed Loom to v0.20.86 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -68,6 +69,7 @@ _None._
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
 - **#522**: fix(divider): retime the terminal-count decode and hot M/A counter paths *(held: champion ratification hold)*
+- **#615**: chore(loom): resync installed Loom to v0.20.86 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -100,14 +102,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 1 |
+| Operator merge-risk holds | 2 |
 | Very important | 1 |
 | Important | 11 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 6 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 1 |
+| Approved PRs awaiting merge | 2 |
 | Curated | 12 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
