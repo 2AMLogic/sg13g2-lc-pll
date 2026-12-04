@@ -4,6 +4,11 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Entries
 
+### 2026-12-04
+
+- **PR #620**: test: match refusal diagnostics in OSDI preload test
+- **Issue #619** (closed): Use lib-expect in the OSDI preload test so checker crashes fail CI
+
 ### 2026-12-03
 
 - **PR #207**: docs(spec): add clock-output interface row 15 and DR-006, stated as not met
