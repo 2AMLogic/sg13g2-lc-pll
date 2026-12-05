@@ -4,7 +4,7 @@
   "evidence": {
     "1": {
       "file": "manifests/design-sources.attest.json",
-      "content_hash": "sha256:1bfbafb52143cca02df5ace4123a1370c11add1b5cef675dcd1ec318567de050"
+      "content_hash": "sha256:2e59b1c9c18066a0cee3efed1303328394f0b3109f087dda3972dc84797f2a11"
     },
     "2": {
       "file": "manifests/layout.attest.json",
