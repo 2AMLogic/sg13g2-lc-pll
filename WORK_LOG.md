@@ -6,6 +6,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-05
 
+- **PR #626**: fix(divider): restructure M/A counters to pass 687.5 MHz across all 54 corners
+- **Issue #521** (closed): Divider counters: two-gate next-state paths miss setup at SLOW/125C 687.5 MHz; acounter D1 fall misses on 7 -> 6 at TYP/125C 687.5 MHz (A = 7)
 - **PR #624**: chore(loom): resync installed Loom to v0.20.92
 - **PR #623**: docs(design): update QN flop users and A-counter width after retiming
 - **Issue #609** (closed): Update the divider cell inventory after the counter retiming
