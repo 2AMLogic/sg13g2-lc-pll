@@ -2,7 +2,8 @@
 
 Parses the committed netlist (klt netlist output, generated - do not edit by hand) into gate
 networks for the `mcounter` and `acounter` subcircuits and evaluates them as a synchronous
-zero-delay boolean model: every flop (M counter q0-q3, borrow flags b1-b3, registered terminal
+zero-delay boolean model: every flop (M counter q0-q3, borrow flags b2 and b3 - the bit-1
+borrow flag is q0n itself since #199 - registered terminal
 count TC/TCN/TC2; A counter s0-s2 and MC) samples its D network at the same CKL edge. Load
 value, count direction, terminal-count decode and reload behaviour all come from the parsed
 netlist, not from a typed equation list.
@@ -154,7 +155,7 @@ class DividerCounters:
         """The counter state as present during this CKL cycle (before its sampling edge)."""
         return {
             "q": tuple(self.m.state[b] for b in MSB_FIRST),
-            "b": tuple(self.m.state[b] for b in ("b3", "b2", "b1")),
+            "b": tuple(self.m.state[b] for b in ("b3", "b2")),
             "tc": self.m.state["TC"],
             "tc2": self.m.state["TC2"],
             "mc": self.a.state["MC"],
@@ -197,7 +198,7 @@ def decode_sweep(subs=None):
     ext = {"M%d" % i: 0 for i in range(4)}
     for code in range(16):
         m.state = {b: (code >> (3 - i)) & 1 for i, b in enumerate(MSB_FIRST)}
-        m.state.update({k: 0 for k in ("TC", "TCN", "TC2", "b1", "b2", "b3")})
+        m.state.update({k: 0 for k in ("TC", "TCN", "TC2", "b2", "b3")})
         if m.settle(ext)["DT"]:
             hits.append(tuple(m.state[b] for b in MSB_FIRST))
     return hits

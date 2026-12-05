@@ -1,27 +1,30 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: acounter -- swallow counter (state bits s0, s1, s2; SPICE names are case-insensitive, so they must not be a0, a1, a2): 3-bit down counter that holds at 0, loads A[2:0] together with the program counter (TC). MC = (count != 0), a REGISTERED flop output (issue #61): the prescaler divides by 9 in the /2/3 stage (total /9) for A reference cycles after each load, then by 8. N = 9 A + 8 (M - A) = 8 M + A, A in [0, 7] (DR-005, P = 8/9); needs M >= A. Next state (TC low) is a saturating decrement, three gates deep: D0 = (s1|s2)&!s0, D1 = s1&s0 | s2&!s1&!s0, D2 = s2&(s1|s0); next MC = s1|s2 (TC low) or A != 0 (TC high).
+sg13g2-lc-pll :: acounter -- swallow counter (state bits s0, s1, s2; SPICE names are case-insensitive, so they must not be a0, a1, a2): 3-bit down counter that holds at 0, loads A[2:0] together with the program counter (TC). MC = (count != 0), a REGISTERED flop output (issue #61): the prescaler divides by 9 in the /2/3 stage (total /9) for A reference cycles after each load, then by 8. N = 9 A + 8 (M - A) = 8 M + A, A in [0, 7] (DR-005, P = 8/9); needs M >= A. Next state (TC low) is a saturating decrement: D0 = (s1|s2)&!s0, D1 = s1&s0 | s2&!s1&!s0, D2 = s2&(s1|s0); next MC = s1|s2 (TC low) or A != 0 (TC high). Issue #199: the s0n, s1n and s2n outputs come directly from dff_tg_hv_qn flops. During the 7 -> 6 transition TC stays low and s1 and s2 stay high, so za = NOR(TC, s1n) and wb = NOR(TC, s2n) have already settled high. The falling s0 drives D1 through XL1A (NAND2) and XL1Y (NAND3). The NAND3 pull-up has three parallel PMOS devices and its pull-down has three series NMOS devices. The longer path from s0n through XN10, XN10B, XL1B and XL1Y can drive D1 on the 5 -> 4 transition, when s1 stays low and s2 stays high.
 }
 G {}
 K {}
 V {}
 S {}
 E {}
-C {dff_tg_hv.sym} 0 0 0 0 {name=XQ0}
+C {dff_tg_hv_qn.sym} 0 0 0 0 {name=XQ0}
 C {lab_pin.sym} -40 -20 0 0 {name=l1 lab=D0}
 C {lab_pin.sym} -40 20 0 0 {name=l2 lab=CK}
 C {lab_pin.sym} 40 0 2 0 {name=l3 lab=s0}
+C {lab_pin.sym} 40 -30 2 0 {name=l3n lab=s0n}
 C {lab_pin.sym} -20 -80 0 0 {name=l4 lab=VDD}
 C {lab_pin.sym} 20 80 2 0 {name=l5 lab=VSS}
-C {dff_tg_hv.sym} 700 0 0 0 {name=XQ1}
+C {dff_tg_hv_qn.sym} 700 0 0 0 {name=XQ1}
 C {lab_pin.sym} 660 -20 0 0 {name=l6 lab=D1}
 C {lab_pin.sym} 660 20 0 0 {name=l7 lab=CK}
 C {lab_pin.sym} 740 0 2 0 {name=l8 lab=s1}
+C {lab_pin.sym} 740 -30 2 0 {name=l8n lab=s1n}
 C {lab_pin.sym} 680 -80 0 0 {name=l9 lab=VDD}
 C {lab_pin.sym} 720 80 2 0 {name=l10 lab=VSS}
-C {dff_tg_hv.sym} 1400 0 0 0 {name=XQ2}
+C {dff_tg_hv_qn.sym} 1400 0 0 0 {name=XQ2}
 C {lab_pin.sym} 1360 -20 0 0 {name=l11 lab=D2}
 C {lab_pin.sym} 1360 20 0 0 {name=l12 lab=CK}
 C {lab_pin.sym} 1440 0 2 0 {name=l13 lab=s2}
+C {lab_pin.sym} 1440 -30 2 0 {name=l13n lab=s2n}
 C {lab_pin.sym} 1380 -80 0 0 {name=l14 lab=VDD}
 C {lab_pin.sym} 1420 80 2 0 {name=l15 lab=VSS}
 C {dff_tg_hv.sym} 2100 0 0 0 {name=XQM}
@@ -30,11 +33,6 @@ C {lab_pin.sym} 2060 20 0 0 {name=l17 lab=CK}
 C {lab_pin.sym} 2140 0 2 0 {name=l18 lab=MC}
 C {lab_pin.sym} 2080 -80 0 0 {name=l19 lab=VDD}
 C {lab_pin.sym} 2120 80 2 0 {name=l20 lab=VSS}
-C {inv_hv.sym} 2800 0 0 0 {name=XS0}
-C {lab_pin.sym} 2760 0 0 0 {name=l21 lab=s0}
-C {lab_pin.sym} 2840 0 2 0 {name=l22 lab=s0n}
-C {lab_pin.sym} 2780 -40 0 0 {name=l23 lab=VDD}
-C {lab_pin.sym} 2820 40 2 0 {name=l24 lab=VSS}
 C {inv_hv.sym} 3500 0 0 0 {name=XNA0}
 C {lab_pin.sym} 3460 0 0 0 {name=l25 lab=A0}
 C {lab_pin.sym} 3540 0 2 0 {name=l26 lab=A0n}
@@ -57,12 +55,29 @@ C {lab_pin.sym} 1360 440 0 0 {name=l39 lab=A2n}
 C {lab_pin.sym} 1440 400 2 0 {name=l40 lab=anz}
 C {lab_pin.sym} 1380 280 0 0 {name=l41 lab=VDD}
 C {lab_pin.sym} 1420 520 2 0 {name=l42 lab=VSS}
-C {nor2_hv.sym} 2100 400 0 0 {name=XN10}
-C {lab_pin.sym} 2060 380 0 0 {name=l43 lab=s1}
-C {lab_pin.sym} 2060 420 0 0 {name=l44 lab=s0}
-C {lab_pin.sym} 2140 400 2 0 {name=l45 lab=n10}
+C {nand2_hv.sym} 2100 400 0 0 {name=XN10}
+C {lab_pin.sym} 2060 380 0 0 {name=l43 lab=s1n}
+C {lab_pin.sym} 2060 420 0 0 {name=l44 lab=s0n}
+C {lab_pin.sym} 2140 400 2 0 {name=l45 lab=n10n}
 C {lab_pin.sym} 2080 320 0 0 {name=l46 lab=VDD}
 C {lab_pin.sym} 2120 480 2 0 {name=l47 lab=VSS}
+C {inv_hv.sym} 2800 400 0 0 {name=XN10B}
+C {lab_pin.sym} 2760 400 0 0 {name=l252 lab=n10n}
+C {lab_pin.sym} 2840 400 2 0 {name=l253 lab=n10}
+C {lab_pin.sym} 2780 360 0 0 {name=l254 lab=VDD}
+C {lab_pin.sym} 2820 440 2 0 {name=l255 lab=VSS}
+C {nor2_hv.sym} 3500 400 0 0 {name=XZA}
+C {lab_pin.sym} 3460 380 0 0 {name=l256 lab=TC}
+C {lab_pin.sym} 3460 420 0 0 {name=l257 lab=s1n}
+C {lab_pin.sym} 3540 400 2 0 {name=l258 lab=za}
+C {lab_pin.sym} 3480 320 0 0 {name=l259 lab=VDD}
+C {lab_pin.sym} 3520 480 2 0 {name=l260 lab=VSS}
+C {nor2_hv.sym} 0 600 0 0 {name=XWA}
+C {lab_pin.sym} -40 580 0 0 {name=l261 lab=TC}
+C {lab_pin.sym} -40 620 0 0 {name=l262 lab=s2n}
+C {lab_pin.sym} 40 600 2 0 {name=l263 lab=wb}
+C {lab_pin.sym} -20 520 0 0 {name=l264 lab=VDD}
+C {lab_pin.sym} 20 680 2 0 {name=l265 lab=VSS}
 C {nand3_hv.sym} 0 800 0 0 {name=XL0A}
 C {lab_pin.sym} -40 760 0 0 {name=l48 lab=TCN}
 C {lab_pin.sym} -40 800 0 0 {name=l49 lab=s0n}
@@ -90,13 +105,12 @@ C {lab_pin.sym} 2060 840 0 0 {name=l67 lab=l0c}
 C {lab_pin.sym} 2140 800 2 0 {name=l68 lab=D0}
 C {lab_pin.sym} 2080 680 0 0 {name=l69 lab=VDD}
 C {lab_pin.sym} 2120 920 2 0 {name=l70 lab=VSS}
-C {nand3_hv.sym} 0 1200 0 0 {name=XL1A}
-C {lab_pin.sym} -40 1160 0 0 {name=l71 lab=TCN}
-C {lab_pin.sym} -40 1200 0 0 {name=l72 lab=s1}
-C {lab_pin.sym} -40 1240 0 0 {name=l73 lab=s0}
+C {nand2_hv.sym} 0 1200 0 0 {name=XL1A}
+C {lab_pin.sym} -40 1180 0 0 {name=l71 lab=za}
+C {lab_pin.sym} -40 1220 0 0 {name=l73 lab=s0}
 C {lab_pin.sym} 40 1200 2 0 {name=l74 lab=l1a}
-C {lab_pin.sym} -20 1080 0 0 {name=l75 lab=VDD}
-C {lab_pin.sym} 20 1320 2 0 {name=l76 lab=VSS}
+C {lab_pin.sym} -20 1120 0 0 {name=l75 lab=VDD}
+C {lab_pin.sym} 20 1280 2 0 {name=l76 lab=VSS}
 C {nand3_hv.sym} 700 1200 0 0 {name=XL1B}
 C {lab_pin.sym} 660 1160 0 0 {name=l77 lab=TCN}
 C {lab_pin.sym} 660 1200 0 0 {name=l78 lab=s2}
@@ -117,20 +131,18 @@ C {lab_pin.sym} 2060 1240 0 0 {name=l90 lab=l1c}
 C {lab_pin.sym} 2140 1200 2 0 {name=l91 lab=D1}
 C {lab_pin.sym} 2080 1080 0 0 {name=l92 lab=VDD}
 C {lab_pin.sym} 2120 1320 2 0 {name=l93 lab=VSS}
-C {nand3_hv.sym} 0 1600 0 0 {name=XL2A}
-C {lab_pin.sym} -40 1560 0 0 {name=l94 lab=TCN}
-C {lab_pin.sym} -40 1600 0 0 {name=l95 lab=s2}
-C {lab_pin.sym} -40 1640 0 0 {name=l96 lab=s1}
+C {nand2_hv.sym} 0 1600 0 0 {name=XL2A}
+C {lab_pin.sym} -40 1580 0 0 {name=l95 lab=wb}
+C {lab_pin.sym} -40 1620 0 0 {name=l96 lab=s1}
 C {lab_pin.sym} 40 1600 2 0 {name=l97 lab=l2a}
-C {lab_pin.sym} -20 1480 0 0 {name=l98 lab=VDD}
-C {lab_pin.sym} 20 1720 2 0 {name=l99 lab=VSS}
-C {nand3_hv.sym} 700 1600 0 0 {name=XL2B}
-C {lab_pin.sym} 660 1560 0 0 {name=l100 lab=TCN}
-C {lab_pin.sym} 660 1600 0 0 {name=l101 lab=s2}
-C {lab_pin.sym} 660 1640 0 0 {name=l102 lab=s0}
+C {lab_pin.sym} -20 1520 0 0 {name=l98 lab=VDD}
+C {lab_pin.sym} 20 1680 2 0 {name=l99 lab=VSS}
+C {nand2_hv.sym} 700 1600 0 0 {name=XL2B}
+C {lab_pin.sym} 660 1580 0 0 {name=l101 lab=wb}
+C {lab_pin.sym} 660 1620 0 0 {name=l102 lab=s0}
 C {lab_pin.sym} 740 1600 2 0 {name=l103 lab=l2b}
-C {lab_pin.sym} 680 1480 0 0 {name=l104 lab=VDD}
-C {lab_pin.sym} 720 1720 2 0 {name=l105 lab=VSS}
+C {lab_pin.sym} 680 1520 0 0 {name=l104 lab=VDD}
+C {lab_pin.sym} 720 1680 2 0 {name=l105 lab=VSS}
 C {nand2_hv.sym} 1400 1600 0 0 {name=XL2C}
 C {lab_pin.sym} 1360 1580 0 0 {name=l106 lab=A2}
 C {lab_pin.sym} 1360 1620 0 0 {name=l107 lab=TC}
