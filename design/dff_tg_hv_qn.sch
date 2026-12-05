@@ -1,6 +1,6 @@
 v {xschem version=3.4.8RC file_version=1.3
 sg13g2-lc-pll :: dff_tg_hv_qn -- the pinned sg13g2-pll dff_tg_hv (verbatim topology and devices) with the slave inverter output SB brought out as QN (Q-bar), issue #97.
-QN is the node that already drives XBQ; it is a tap, not an added device. Used only by mcounter bit 2, to take q2n directly off the flop instead of through a separate inverter (one inverter delay off the clock -> q2 -> q2n -> a2 -> D2 route). Local variant, not a fork of the pin: the pinned dff_tg_hv is still used for every other flop.
+QN is the node that already drives XBQ; it is a tap, not an added device. Local variant, not a fork of the pin. Used to take a flop complement directly off the flop instead of through a separate inverter: issue #97 did this for mcounter bit 2 (one inverter delay off the clock -> q2 -> q2n -> a2 -> D2 route), and the issue #199 retiming extended it to every count bit of both counters and to the M-counter's remaining borrow flags. Users: mcounter XQ0-XQ3 (q0n-q3n) and XFB2, XFB3 (b2n, b3n); acounter XQ0-XQ2 (s0n-s2n). The pinned dff_tg_hv is still used directly for the other five flops: mcounter XFT, XFTN, XFT2; acounter XQM; divider XFB.
 }
 G {}
 K {}
