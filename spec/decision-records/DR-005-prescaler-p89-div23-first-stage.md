@@ -200,7 +200,7 @@ This follow-up does not close the divider grading. This PR's own divider record,
   sky130-pll rule: the three stalled units are failures, not unknowns, so four of 54 units fail (three stalls,
   one wrong N). The corner record stays as written. One TYP
   case gave a wrong N. All 47 earlier passes retained their N, including all 18 count cases at 100 MHz.
-  The 3 → 50 gain is not attributable to the decode retiming alone. The same change doubled the `CK → CKL`
+  The 47 → 50 gain is not attributable to the decode retiming alone. The same change doubled the `CK → CKL`
   buffer (`inv2x_hv`, 2x CKL drive), which lowers every flop's clock-to-Q, and no run separated the two.
   Batch jobs `klt-sim-5fc6f3610db1` and `klt-sim-dd9f2fd84f0c` gave 50 pass / 1 wrong / 3 ungraded,
   compared with 47 / 0 / 7 before retiming. [Corner record](../../sim/divider-elab/records/20261130-494010f-corners.md)
