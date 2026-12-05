@@ -4,6 +4,13 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Entries
 
+### 2026-12-05
+
+- **PR #624**: chore(loom): resync installed Loom to v0.20.92
+- **PR #623**: docs(design): update QN flop users and A-counter width after retiming
+- **Issue #609** (closed): Update the divider cell inventory after the counter retiming
+- **PR #617**: chore(loom): resync installed Loom to v0.20.87
+
 ### 2026-12-04
 
 - **PR #620**: test: match refusal diagnostics in OSDI preload test
