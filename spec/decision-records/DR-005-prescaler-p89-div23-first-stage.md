@@ -194,8 +194,14 @@ This follow-up does not close the divider grading. This PR's own divider record,
 
   The 160 ns speed and 650 ns count runs at **3.300 V** used the same grader as #197. Electrically, **50 of 54
   cases divided correctly and four failed**, compared with 47 correct and seven stalled before retiming. Three
-  SLOW cases stalled with one feedback edge each, so the four-edge grader reports them as `not-graded`. One TYP
+  SLOW cases stalled with one feedback edge each (q1 never clears, `DT` has no rise in 6 to 60 ns), so this
+  repository's four-edge grader reports them as `not-graded`. That is a divergence from the sky130-pll
+  divider record, which rules too few edges in a complete window a measured FAIL. This note follows the
+  sky130-pll rule: the three stalled units are failures, not unknowns, so four of 54 units fail (three stalls,
+  one wrong N). The corner record stays as written. One TYP
   case gave a wrong N. All 47 earlier passes retained their N, including all 18 count cases at 100 MHz.
+  The 3 → 50 gain is not attributable to the decode retiming alone. The same change doubled the `CK → CKL`
+  buffer (`inv2x_hv`, 2x CKL drive), which lowers every flop's clock-to-Q, and no run separated the two.
   Batch jobs `klt-sim-5fc6f3610db1` and `klt-sim-dd9f2fd84f0c` gave 50 pass / 1 wrong / 3 ungraded,
   compared with 47 / 0 / 7 before retiming. [Corner record](../../sim/divider-elab/records/20261130-494010f-corners.md)
 
@@ -226,3 +232,18 @@ This follow-up does not close the divider grading. This PR's own divider record,
   The two fixed speed probes give no bracketed maximum frequency. The sky130-pll divider study bracketed the
   passing frequency against an adjacent failing probe across a supply sweep. The required 5.0 GHz lock claim still needs closed-loop evidence.
   [Specified corner set](../target-spec.md#corner-set-vco-row-10-dr-004-crossing) · [sky130-pll frequency sweep](https://github.com/2AMLogic/sky130-pll/blob/f81cf17/sim/divider-fmax/records/20261116-065229-beef805.md)
+
+- **Margin statement and speed ceiling (EE review of this PR).** *625 MHz required channel, SLOW/125 °C.* The
+  pass is established only at 3.300 V, and its margin is **not established**. The shortest crossing interval in that
+  trace, `a.dm` at 128 ps, is a `nand3_hv` output into a transmission-gate flop D. The same path class brackets
+  capture in the TYP traces: 105 ps (A = 7) miscaptured and 129 ps (`a.d2`, A = 4) captured. The 128 ps figure sits
+  inside that 105–129 ps bracket, at a slower corner, so a clean setup pass cannot be claimed. *687.5 MHz ceiling.*
+  At SLOW/125 °C the trace gives clock-to-Q of 1.0 ns and a measured two-gate path (`q0` fall to `D1` fall) of 403 ps,
+  1.403 ns of the 1.4545 ns period, leaving about 52 ps for setup. No combinational retiming of the decode reaches
+  687.5 MHz at that corner; closing it needs a faster flop or fewer gates between flops, which is a design change
+  tracked in #521. *Flop characterization.* gf180-pll characterizes the same transmission-gate master-slave flop's
+  setup, hold and clock-to-Q per corner (setup ladder with a 10% clock-to-Q degradation criterion) and joins it to a
+  per-corner retiming margin
+  ([gf180-pll flop record](https://github.com/2AMLogic/gf180-pll/blob/cdce2eb/sim/divider-ratio-dff/records/20261114-080736-f53d562.md)).
+  This repository has no equivalent for `dff_tg_hv` on SG13G2, so setup slack is unestablished. That
+  characterization (setup ladder, hold, clock-to-Q at each stage-2 corner) is the outstanding item and should be adopted from gf180-pll's method.
