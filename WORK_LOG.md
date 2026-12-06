@@ -12,6 +12,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 - **PR #623**: docs(design): update QN flop users and A-counter width after retiming
 - **Issue #609** (closed): Update the divider cell inventory after the counter retiming
 - **PR #617**: chore(loom): resync installed Loom to v0.20.87
+- **PR #522**: fix(divider): retime the terminal-count decode and hot M/A counter paths
+- **Issue #199** (closed): Divider M-counter terminal-count path fails setup at 125C (7 of 54 corner units)
 
 ### 2026-12-04
 
