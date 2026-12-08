@@ -4,6 +4,16 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Entries
 
+### 2026-12-08
+
+- **PR #633**: chore(loom): resync installed Loom to v0.20.112
+
+### 2026-12-07
+
+- **PR #632**: chore(loom): resync installed Loom to v0.20.108
+- **PR #631**: chore(loom): resync installed Loom to v0.20.103
+- **PR #630**: chore(loom): resync installed Loom to v0.20.101
+
 ### 2026-12-05
 
 - **PR #626**: fix(divider): restructure M/A counters to pass 687.5 MHz across all 54 corners
