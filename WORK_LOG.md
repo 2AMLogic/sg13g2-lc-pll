@@ -4,6 +4,19 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Entries
 
+## Archives
+
+- [2026-10](work_log/WORK_LOG_2026-10.md)
+
+### 2026-12-17
+
+- **PR #639**: Bump Repo Skills 0.26.1 -> 0.29.20
+
+### 2026-12-16
+
+- **PR #638**: chore(loom): resync installed Loom to v0.20.144
+- **PR #637**: chore(loom): resync installed Loom to v0.20.136
+
 ### 2026-12-13
 
 - **PR #635**: chore(loom): resync installed Loom to v0.20.125
@@ -613,13 +626,3 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - **PR #11**: fix: wire package.json gate scripts to fetch-vco negative controls
 - **Issue #10** (closed): Replace always-green stub check scripts in package.json with the repo's real checks
-
-### 2026-10-18
-
-- **PR #9**: feat: pin sg13g2-vco with hash-verified fetch and a smoke bench
-
-### 2026-10-17
-
-- **PR #7**: docs(spec): ratify LC-PLL target spec, VCO interface table and DR-001
-- **PR #1**: chore(loom): Install Loom 0.19.1181
-- **Issue #2** (closed): Draft and ratify the target spec
