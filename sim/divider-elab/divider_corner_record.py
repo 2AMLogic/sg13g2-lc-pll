@@ -9,12 +9,20 @@ or that has fewer than 4 FB edges is never a pass: verdict FAIL if any converged
 if any is not graded or the report has no corners, else PASS. The same rule combines the part verdicts into the headline.
 
     divider_corner_record.py --part NAME REPORT REQUEST [--part ...] --out-dir DIR --id ID [--commit SHA]
+                              [--artifacts NAME DIR ...] [--baseline NAME REPORT ...]
 
 Each --part carries the request file alongside its report because the record cites that
 file's sha256 for the requested setup.
+
+--artifacts NAME DIR is the directory klt installed part NAME's kept files into (`-o`, with `options.keep_artifacts`): every corner's rendered
+deck must `pre_osdi` exactly the libraries its request declares, and no corner's ngspice log may hold an ignored model card ("Unknown model type
+... - ignored", the `scripts/lib-record.sh` rule a batch record could not apply while it kept no logs: issue #647). Every kept deck and log is
+archived beside the record as <id>-<name>-artifacts.json.gz. --baseline NAME REPORT compares part NAME row by row with an archived report (JSON or
+.json.gz) of the same grid by process, temperature, input frequency, M and A. A failed audit writes nothing.
 """
 import argparse
 import json
+import re
 import sys
 from bisect import bisect_left, bisect_right
 from math import inf, isfinite
@@ -129,7 +137,168 @@ def grade(report):
     return {"rows": rows, "verdict": _verdict([r["status"] for r in rows])}
 
 
-def render(parts, rec_id, commit):
+IGNORED_MODEL = re.compile(r"Unknown model type .* - ignored")
+
+
+def _lib(entry):
+    """An `options.osdi_preload` entry's library name, whatever directory or `$VAR` prefix it carries (a string, or the `pdk_relative` object form)."""
+    e = entry if isinstance(entry, str) else ((entry or {}).get("pdk_relative") or "")
+    return Path(str(e).replace("\\", "/")).name
+
+
+def _kept(name, files):
+    """The kept file a report corner's `artifacts` entry NAME points at: itself when it is an existing absolute path, else the one file of FILES
+    keyed by its directory and file name; None when klt kept none or the key is ambiguous."""
+    if not name:
+        return None
+    p = Path(str(name))
+    if p.is_absolute():
+        return p if p.is_file() else None
+    hits = files.get((p.parent.name, p.name), [])
+    return hits[0] if len(hits) == 1 else None
+
+
+def kept_files(root):
+    """{(corner directory, file name): [path, ...]} of every file under ROOT. klt installs a corner's kept files into one directory named for the
+    corner, directly under ROOT or one job directory below it, and names them in the report's `artifacts` relative to that directory."""
+    idx = {}
+    for p in sorted(Path(root).rglob("*")):
+        if p.is_file():
+            idx.setdefault((p.parent.name, p.name), []).append(p)
+    return idx
+
+
+def audit_run(c, files):
+    """One report corner's kept deck and log: the sha256, text and `pre_osdi` libraries (by name, deck order) of its rendered deck, and the sha256, text and number of ignored-model-card lines
+    of its ngspice log. A file klt did not keep stays None on every field, never an empty list or 0 lines, so a missing log cannot read as a clean one."""
+    art = c.get("artifacts") or {}
+    row = {"corner_id": c.get("corner_id"), "deck": None, "pre_osdi": None, "log": None, "ignored": None}
+    deck, log = _kept(art.get("deck"), files), _kept(art.get("log"), files)
+    if deck is not None:
+        raw = deck.read_bytes()
+        row["deck"], row["deck_text"] = ru.sha256_bytes(raw), raw.decode()
+        row["pre_osdi"] = [Path(line.split(None, 1)[1].strip()).name for line in row["deck_text"].splitlines() if line.strip().startswith("pre_osdi ")]
+    if log is not None:
+        raw = log.read_bytes()
+        row["log"], row["log_text"] = ru.sha256_bytes(raw), raw.decode()
+        row["ignored"] = sum(1 for line in row["log_text"].splitlines() if IGNORED_MODEL.search(line))
+    return row
+
+
+def audit(report, root, want):
+    """A part's kept artifacts under ROOT, checked against WANT (its request's `options.osdi_preload`, by name): `rows` is audit_run per report
+    corner; `ok` only when every corner kept both files, its deck preloads exactly WANT and its log holds no ignored model card."""
+    files = kept_files(root)
+    rows = [audit_run(c, files) for c in report["corners"]]
+    clean = lambda r: None not in (r["deck"], r["log"]) and sorted(r["pre_osdi"]) == sorted(want) and r["ignored"] == 0   # noqa: E731
+    return {"rows": rows, "ok": all(clean(r) for r in rows)}
+
+
+def audit_faults(a, want):
+    """What keeps an audit from `ok`, one line per offending corner (empty when it is ok): a file klt did not keep, a deck whose preload differs from the request's, a log with ignored cards."""
+    out = []
+    for r in a["rows"]:
+        if r["deck"] is None or r["log"] is None:
+            out.append("%s: klt kept no %s" % (r["corner_id"], " / ".join(k for k in ("deck", "log") if r[k] is None)))
+            continue
+        if sorted(r["pre_osdi"]) != sorted(want):
+            out.append("%s: deck preloads %s, request declares %s" % (r["corner_id"], r["pre_osdi"], want))
+        if r["ignored"]:
+            out.append("%s: %d ignored model card lines in ngspice.log" % (r["corner_id"], r["ignored"]))
+    return out
+
+
+def _audit_line(a, rec_id, name):
+    rows = a["rows"]
+    decks, logs = [r for r in rows if r["deck"] is not None], [r for r in rows if r["log"] is not None]
+    pre = sorted({lib for r in decks for lib in r["pre_osdi"]})
+    return (f"- **Model loading** ({len(decks)} kept decks, {len(logs)} kept ngspice logs, archived in `{rec_id}-{name}-artifacts.json.gz`): "
+            f"every deck preloads {', '.join('`' + p + '`' for p in pre)}; {sum(r['ignored'] for r in logs)} `Unknown model type ... - ignored` lines in all logs.")
+
+
+def _osdi_loaded(rep):
+    """[(name, sha256 or None)] of the OSDI libraries the run loaded, as its report records them: on a batch report the runner's own preload
+    (`environment.remote.runner_osdi_preload`), else the client's `environment.osdi_preload`, else the runner-resolved entries, which older runners name without a digest."""
+    env = rep.get("environment") or {}
+    rem = env.get("remote") if isinstance(env.get("remote"), dict) else {}
+    for src in (rem.get("runner_osdi_preload"), env.get("osdi_preload"), env.get("osdi_preload_runner_resolved")):
+        if src:
+            return [(e.get("name") or Path(str(e.get("entry", "")).replace("\\", "/")).name, e.get("sha256")) for e in src]
+    return []
+
+
+def provenance(rep):
+    """The part's provenance as its report records it: the fleet job(s), client and runner klt, the netlist hashes, the OSDI libraries loaded with the digests the report
+    carries, how many model files were staged with a hash, and whether every recorded hash is the one `sim/pins.json` pins."""
+    env = rep.get("environment") or {}
+    run = ru.run_provenance(rep, {"divider": "design/netlist/divider.spice"})
+    pins = json.loads((ru.SIM / "pins.json").read_text())
+    want = {Path(pins[k]["osdi"]).name: pins[k]["osdi_sha256"] for k in ("psp103", "psp103_nqs", "r3_cmc")}
+    osdi = _osdi_loaded(rep)
+    staged = sum(1 for f in env.get("staged_model_inputs") or [] if f.get("source_sha256"))
+    bad = list(run["pin_mismatches"]) + [(n, want[n], h) for n, h in osdi if h and n in want and h != want[n]]
+    pinned = ("**MISMATCH against `sim/pins.json`: %s.**" % "; ".join("%s pinned %s, ran %s" % b for b in bad) if bad
+              else "Each recorded hash is the one `sim/pins.json` pins." if staged or any(h for _, h in osdi) else "No hash recorded: the pins are unchecked for this run.")
+    return ("- **Provenance**: job%s %s on %s; klt %s (client), %s (runner), %s; top deck sha256 `%s`, `design/netlist/divider.spice` sha256 `%s`; OSDI loaded, as the report "
+            "records: %s; %d model files staged with a hash. %s" % (
+        "s" if len(run["job_ids"]) > 1 else "", ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded", ru.g(run["instance_type"], "%s"),
+        ru.g(run["client_klt_version"], "%s"), ru.g(run["runner_klt_version"], "%s"), ru.g(run["runner_compatibility"], "%s"), ru.g(run["netlist_sha256"], "%s"),
+        ru.g(run["divider"], "%s"), ", ".join("`%s` sha256 `%s`" % (n, h or "not recorded") for n, h in osdi) or "none recorded", staged, pinned))
+
+
+def _key(r):
+    return r["corner"], r["fin_mhz"], r["m"], r["a"]
+
+
+def compare(new, old):
+    """Graded rows of a rerun (NEW) against an archived report's (OLD), matched in order by process, temperature, input frequency, M and A: how many
+    rerun rows matched, how many of those hold the same status and N, the changed rows as (key, archived row, rerun row), and the keys left on either side."""
+    o = {}
+    for r in old:
+        o.setdefault(_key(r), []).append(r)
+    changed, matched, only_new = [], 0, []
+    for r in new:
+        k = _key(r)
+        if not o.get(k):
+            only_new.append(k)
+            continue
+        q = o[k].pop(0)
+        matched += 1
+        if (q["status"], q["n"]) != (r["status"], r["n"]):
+            changed.append((k, q, r))
+    return {"matched": matched, "agree": matched - len(changed), "changed": changed,
+            "only_new": only_new, "only_old": [_key(q) for qs in o.values() for q in qs]}
+
+
+def _comparison_section(parts, baselines):
+    """The comparison section for parts that carry an archived report, BASELINES [(name, path, archived grade)]: a summary line per part, then one row
+    per verdict that moved."""
+    out = ["## Comparison with the archived reports", "",
+           "Rows matched by grid, process, temperature, input frequency, M and A; a verdict is the row's status and N. Archived: "
+           + ", ".join("`%s` (%s)" % (p.name, name) for name, p, _ in baselines) + ".", ""]
+    moved = []
+    for name, p, old in baselines:
+        g = next(g for n, g, _, _ in parts if n == name)
+        c = compare(g["rows"], old["rows"])
+        agree = "%d verdict%s agree%s" % (c["agree"], "" if c["agree"] == 1 else "s", "s" if c["agree"] == 1 else "")
+        out += [f"**{name}: {c['matched']} of {len(g['rows'])} rerun rows matched, {agree}, {len(c['changed'])} changed, "
+                f"{len(c['only_new'])} only in the rerun, {len(c['only_old'])} only in the archive.**", ""]
+        moved += [(name, k, o, r) for k, o, r in c["changed"]]
+    if moved:
+        out += ["| grid | corner | fin (MHz) | M | A | archived | rerun | N archived | N rerun |", "|---|---|---|---|---|---|---|---|---|"]
+        out += ["| %s | %s | %g | %d | %d | %s | %s | %s | %s |" % (name, k[0], k[1], k[2], k[3], o["status"], r["status"], o["n"], r["n"])
+                for name, k, o, r in moved]
+        out.append("")
+    return out
+
+
+def archive(rep, a, want):
+    """What `<id>-<name>-artifacts.json.gz` holds, as JSON: the fleet jobs, the preload the request declares, and `audit`'s rows -- every kept deck and ngspice log with its sha256 and text."""
+    return {"jobs": ru.job_ids(rep), "osdi_preload": want, "corners": a["rows"]}
+
+
+def render(parts, rec_id, commit, audits=None, baselines=None):
+    audits = audits or {}
     out = [f"# divider corner check {rec_id}", ""]
     allrows = [r for _, g, _, _ in parts for r in g["rows"]]
     verdict = _verdict([g["verdict"] for _, g, _, _ in parts])
@@ -140,34 +309,58 @@ def render(parts, rec_id, commit):
             f"- **Commit**: `{commit}` of this repository", ""]
     for name, g, rep, req in parts:
         env, rem = rep["environment"], rep["environment"].get("remote", {})
-        out += [f"## {name}", "", f"Request `{req.name}` sha256 `{ru.sha256_bytes(req.read_bytes())}`; `ngspice-{env.get('engine_version')}`, job `{rem.get('job_id')}`, {rem.get('instance_type')}, {rem.get('lifecycle')}; verdict **{g['verdict']}**.", "",
-                "| corner | fin (MHz) | M | A | FB edges | first window N (start-up, not graded) | CK/window | MC-high | N | expected N | result |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+        out += [f"## {name}", "", f"Request `{req.name}` sha256 `{ru.sha256_bytes(req.read_bytes())}`; `ngspice-{env.get('engine_version')}`, job `{rem.get('job_id')}`, {rem.get('instance_type')}, {rem.get('lifecycle')}; verdict **{g['verdict']}**.",
+                provenance(rep)]
+        if name in audits:
+            out.append(_audit_line(audits[name], rec_id, name))
+        out += ["", "| corner | fin (MHz) | M | A | FB edges | first window N (start-up, not graded) | CK/window | MC-high | N | expected N | result |", "|---|---|---|---|---|---|---|---|---|---|---|"]
         for r in g["rows"]:
             out.append("| %s | %g | %d | %d | %s | %s | %s | %s | %s | %d | %s%s |" % (r["corner"], r["fin_mhz"], r["m"], r["a"], r["fb_edges"], r["first_n"], r["ck"], r["mc_hi"],
                        r["n"], r["want"], r["status"], (": " + r["why"]) if r["why"] else ""))
         out.append("")
+    if baselines:
+        out += _comparison_section(parts, baselines)
     return "\n".join(out)
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--part", action="append", nargs=3, metavar=("NAME", "REPORT", "REQUEST"), required=True)
+    ap.add_argument("--artifacts", action="append", nargs=2, metavar=("NAME", "DIR"), default=[])
+    ap.add_argument("--baseline", action="append", nargs=2, metavar=("NAME", "REPORT"), default=[])
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--id", required=True)
     ap.add_argument("--commit", default="unknown")
     a = ap.parse_args(argv)
+    for flag, pairs in (("--artifacts", a.artifacts), ("--baseline", a.baseline)):
+        unknown = [name for name, _ in pairs if name not in [n for n, _, _ in a.part]]
+        if unknown:
+            ap.error(f"{flag} names no --part: {', '.join(unknown)}")
     rec = Path(a.out_dir) / f"{a.id}-corners.md"
     gzs = [Path(a.out_dir) / f"{a.id}-{name}-klt-report.json.gz" for name, _, _ in a.part]
-    ru.ensure_new(rec, *gzs)
+    arcs = {name: Path(a.out_dir) / f"{a.id}-{name}-artifacts.json.gz" for name, _ in a.artifacts}
+    ru.ensure_new(rec, *gzs, *arcs.values())
     raws = [Path(rep).read_bytes() for _, rep, _ in a.part]
-    parts = []
+    parts, wants = [], {}
     for (name, _, req), raw in zip(a.part, raws):
         r = json.loads(raw)
         parts.append((name, grade(r), r, Path(req)))
+        wants[name] = [_lib(e) for e in (json.loads(Path(req).read_text()).get("options") or {}).get("osdi_preload") or []]
+    by_name = {p[0]: p for p in parts}
+    audits, faults = {}, []
+    for name, root in a.artifacts:
+        audits[name] = audit(by_name[name][2], root, wants[name])
+        faults += [f"{name} {f}" for f in audit_faults(audits[name], wants[name])]
+    if faults:
+        print("model-loading audit failed; nothing written:\n  " + "\n  ".join(faults), file=sys.stderr)
+        return 1
+    baselines = [(name, Path(path), grade(ru.load_report(path))) for name, path in a.baseline]
     Path(a.out_dir).mkdir(parents=True, exist_ok=True)
     for gz, raw in zip(gzs, raws):
         ru.write_report_gz(gz, raw)
-    rec.write_text(render(parts, a.id, a.commit))
+    for name, _ in a.artifacts:
+        ru.write_report_gz(arcs[name], json.dumps(archive(by_name[name][2], audits[name], wants[name]), indent=1, sort_keys=True).encode())
+    rec.write_text(render(parts, a.id, a.commit, audits, baselines))
     print(rec, [g["verdict"] for _, g, _, _ in parts])
     return 0
 

@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 import divider_corner_record as dr
+import record_util as ru
 
 CK60 = [i + 0.5 for i in range(60)]
 NAN, INF = float("nan"), float("inf")
@@ -286,3 +287,113 @@ def test_second_part_collision_leaves_no_partial_write(tmp_path):
                  "--out-dir", str(out), "--id", "t"])
     assert "t-count-klt-report.json.gz" in str(e.value)
     assert sorted(p.name for p in out.iterdir()) == ["t-count-klt-report.json.gz"]
+
+
+# ---- kept artifacts: the model-loading audit (--artifacts) and the comparison with an archived report (--baseline)
+PRELOAD = ["psp103.osdi", "psp103_nqs.osdi", "r3_cmc.osdi"]
+_IGNORED = ("Warning: Model issue on line 1604 :\n  .model xd.1:sg13g2_hv_nmos_psp_rf pspnqs103va type=+1 level=103.60 ...\n"
+            "Unknown model type pspnqs103va - ignored\n")
+
+
+def _kept_corner(root, cid, preload=PRELOAD, ignored=0, job=None):
+    """One corner's kept files as klt installs them under an artifacts root: `corner.cir`, whose control block preloads PRELOAD, and `ngspice.log` with IGNORED
+    ignored-model cards, in a directory named for the corner, directly under ROOT or one JOB directory below it. Returns the report corner that names them."""
+    d = (root / job / cid if job else root / cid)
+    d.mkdir(parents=True)
+    (d / "corner.cir").write_text("* deck\n.control\n" + "".join(f"pre_osdi /opt/pdk/ihp-sg13g2/libs.tech/ngspice/osdi/{p}\n" for p in preload) + "run\n.endc\n")
+    (d / "ngspice.log").write_text("Circuit: deck\n" + _IGNORED * ignored + "ngspice-47 done\n")
+    return _run([0.0, 12.0, 24.0, 36.0], CK60, [8.01, 20.01, 32.01], [12.0, 24.0, 36.0]) | {"corner_id": cid, "artifacts": {"deck": f"{cid}/corner.cir", "log": f"{cid}/ngspice.log"}}
+
+
+def _request(tmp_path, preload=PRELOAD):
+    req = tmp_path / "divider_corner_speed.request.json"
+    req.write_text(json.dumps({"options": {"osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/" + p for p in preload]}}))
+    return req
+
+
+def test_audit_passes_every_corner_that_preloads_the_request_with_a_clean_log(tmp_path):
+    cs = [_kept_corner(tmp_path, "c0"), _kept_corner(tmp_path, "c1", job="klt-sim-job")]   # a single-job and a sharded layout
+    a = dr.audit({"corners": cs}, tmp_path, PRELOAD)
+    assert a["ok"] and [r["ignored"] for r in a["rows"]] == [0, 0] and all(r["pre_osdi"] == PRELOAD for r in a["rows"])
+    assert [r["deck"] for r in a["rows"]] == [ru.sha(tmp_path / "c0" / "corner.cir"), ru.sha(tmp_path / "klt-sim-job" / "c1" / "corner.cir")]
+    assert dr.audit_faults(a, PRELOAD) == []
+
+
+@pytest.mark.parametrize("kwargs, fault", [
+    ({"preload": ["psp103.osdi", "r3_cmc.osdi"]}, "deck preloads ['psp103.osdi', 'r3_cmc.osdi'], request declares"),   # the archived two-library deck
+    ({"preload": PRELOAD + ["extra.osdi"]}, "deck preloads"),
+    ({"ignored": 2632}, "2632 ignored model card lines in ngspice.log"),
+])
+def test_audit_refuses_a_wrong_preload_and_an_ignored_model_card(tmp_path, kwargs, fault):
+    a = dr.audit({"corners": [_kept_corner(tmp_path, "c0", **kwargs)]}, tmp_path, PRELOAD)
+    assert not a["ok"] and fault in dr.audit_faults(a, PRELOAD)[0]
+
+
+def test_audit_refuses_a_corner_whose_files_were_not_kept(tmp_path):
+    c = _kept_corner(tmp_path, "c0")
+    (tmp_path / "c0" / "ngspice.log").unlink()
+    c["artifacts"]["deck"] = None
+    r = dr.audit_run(c, dr.kept_files(tmp_path))
+    assert (r["deck"], r["pre_osdi"], r["log"], r["ignored"]) == (None, None, None, None)   # a missing file never reads as 0 lines
+    assert dr.audit_faults(dr.audit({"corners": [c]}, tmp_path, PRELOAD), PRELOAD) == ["c0: klt kept no deck / log"]
+
+
+def test_artifacts_are_archived_and_a_failed_audit_writes_nothing(tmp_path):
+    cs = [_kept_corner(tmp_path, "c0")]
+    rep = tmp_path / "r.json"
+    rep.write_text(json.dumps({"environment": {"engine_version": "47", "remote": {"job_id": "klt-sim-job"}}, "corners": cs}))
+    args = ["--part", "speed", str(rep), str(_request(tmp_path)), "--artifacts", "speed", str(tmp_path), "--id", "t"]
+    assert dr.main(args + ["--out-dir", str(tmp_path / "out")]) == 0
+    out = tmp_path / "out"
+    assert sorted(p.name for p in out.iterdir()) == ["t-corners.md", "t-speed-artifacts.json.gz", "t-speed-klt-report.json.gz"]
+    arc = json.loads(gzip.decompress((out / "t-speed-artifacts.json.gz").read_bytes()))
+    assert arc["jobs"] == ["klt-sim-job"] and arc["osdi_preload"] == PRELOAD and [r["corner_id"] for r in arc["corners"]] == ["c0"]
+    assert [(r["ignored"], r["pre_osdi"], r["log_text"].count("Unknown model type")) for r in arc["corners"]] == [(0, PRELOAD, 0)]
+    text = (out / "t-corners.md").read_text()
+    assert "- **Model loading** (1 kept decks, 1 kept ngspice logs, archived in `t-speed-artifacts.json.gz`): every deck preloads `psp103.osdi`, `psp103_nqs.osdi`, `r3_cmc.osdi`; 0 `Unknown model type ... - ignored` lines in all logs." in text
+    # the same corner with ignored model cards, or without its log, refuses the record before any write
+    (tmp_path / "c0" / "ngspice.log").write_text(_IGNORED * 1316)
+    for out_dir in ("bad1", "bad2"):
+        assert dr.main(args + ["--out-dir", str(tmp_path / out_dir)]) == 1
+        assert not (tmp_path / out_dir).exists()
+    (tmp_path / "c0" / "ngspice.log").unlink()
+    assert dr.main(args + ["--out-dir", str(tmp_path / "bad3")]) == 1 and not (tmp_path / "bad3").exists()
+
+
+def _row(corner, fin, m, a, status, n):
+    return {"corner": corner, "fin_mhz": fin, "m": m, "a": a, "status": status, "n": n}
+
+
+def test_compare_matches_rows_by_grid_point_and_reports_each_moved_verdict():
+    old = [_row("SLOW/-40C", 625, 12, 4, "pass", 100), _row("SLOW/-40C", 687.5, 12, 7, "FAIL", 105), _row("TYP/125C", 625, 12, 4, "pass", 100), _row("FAST/27C", 100, 11, 2, "not-graded", None),
+           _row("FAST/125C", 687.5, 12, 7, "FAIL", 105), _row("SLOW/125C", 625, 12, 4, "FAIL", None)]
+    new = [_row("SLOW/-40C", 625, 12, 4, "pass", 100), _row("SLOW/-40C", 687.5, 12, 7, "pass", 103), _row("TYP/125C", 625, 12, 4, "not-graded", None), _row("TYP/27C", 100, 12, 4, "pass", 100),
+           _row("FAST/125C", 687.5, 12, 7, "FAIL", 104), _row("SLOW/125C", 625, 12, 4, "not-graded", None)]
+    c = dr.compare(new, old)
+    assert (c["matched"], c["agree"]) == (5, 1)
+    assert [(k, o["status"], r["status"], o["n"], r["n"]) for k, o, r in c["changed"]] == [
+        (("SLOW/-40C", 687.5, 12, 7), "FAIL", "pass", 105, 103), (("TYP/125C", 625, 12, 4), "pass", "not-graded", 100, None),
+        (("FAST/125C", 687.5, 12, 7), "FAIL", "FAIL", 105, 104),      # still wrong, but a different wrong ratio
+        (("SLOW/125C", 625, 12, 4), "FAIL", "not-graded", None, None)]   # status alone moves: an inconsistent window N against an ungraded run
+    assert c["only_new"] == [("TYP/27C", 100, 12, 4)] and c["only_old"] == [("FAST/27C", 100, 11, 2)]
+
+
+def test_record_with_a_baseline_states_how_many_verdicts_agree_and_lists_the_moved_ones(tmp_path):
+    ck = [i + 0.5 for i in range(60)]
+    good = _run([0.0, 12.0, 24.0, 36.0], ck, [8.01, 20.01, 32.01], [12.0, 24.0, 36.0])
+    old, new = tmp_path / "old.json.gz", tmp_path / "new.json"
+    old.write_bytes(gzip.compress(json.dumps({"corners": [_run([0.0, 11.0, 22.0, 33.0], ck, [], []), good]}).encode()))
+    new.write_text(json.dumps({"environment": {}, "corners": [good, good]}))
+    req = tmp_path / "q.request.json"
+    req.write_bytes(b"{}")
+    assert dr.main(["--part", "speed", str(new), str(req), "--baseline", "speed", str(old), "--out-dir", str(tmp_path / "out"), "--id", "t"]) == 0
+    sec = (tmp_path / "out" / "t-corners.md").read_text().split("## Comparison with the archived reports\n")[1]
+    assert "**speed: 2 of 2 rerun rows matched, 1 verdict agrees, 1 changed, 0 only in the rerun, 0 only in the archive.**" in sec
+    assert "| speed | TYP/27C | 625 | 12 | 4 | FAIL | pass | 88 | 100 |" in sec   # the wrong-N archived row, at the same grid point, now passes
+
+
+@pytest.mark.parametrize("path", sorted((Path(__file__).parent / "records").glob("*-klt-report.json.gz")), ids=lambda p: p.name)
+def test_an_archived_report_agrees_with_itself_row_for_row(path):
+    rows = dr.grade(ru.load_report(path))["rows"]
+    c = dr.compare(rows, rows)
+    assert (c["matched"], c["agree"], c["changed"], c["only_new"], c["only_old"]) == (len(rows), len(rows), [], [], [])
