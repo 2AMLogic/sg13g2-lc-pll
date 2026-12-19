@@ -20,6 +20,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 import corner_set  # noqa: E402  (the spec C-grid, defined once in sim/corner_set.py)
+import record_util as ru  # noqa: E402
+
+ROOT = HERE.parents[1]
+REGEN = "python3 -I sim/divider-elab/gen_corner_requests.py"
 
 # The real chain is HBT CML plus HV MOS logic with MIM caps; PDK resistor loading
 # (issue #164) adds cornerRES.lib per process name, the r3_cmc OSDI and
@@ -63,13 +67,10 @@ def build():
     return {"divider_corner_speed.request.json": request("160n", SPEED, 600), "divider_corner_count.request.json": request("650n", COUNT, 900)}
 
 
+def documents():
+    return {HERE / k: json.dumps(v, indent=2) + "\n" for k, v in build().items()}
+
+
 if __name__ == "__main__":
-    out = {k: json.dumps(v, indent=2) + "\n" for k, v in build().items()}
-    if "--check" in sys.argv:
-        bad = [k for k, v in out.items() if not (HERE / k).exists() or (HERE / k).read_text() != v]
-        for k in bad:
-            print("stale:", k, file=sys.stderr)
-        sys.exit(1 if bad else 0)
-    for k, v in out.items():
-        (HERE / k).write_text(v)
-        print("wrote", k)
+    docs = documents()
+    sys.exit(ru.check_generated(docs, ROOT, REGEN) if "--check" in sys.argv else ru.write_generated(docs, ROOT))

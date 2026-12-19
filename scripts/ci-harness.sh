@@ -27,6 +27,7 @@ bash scripts/test-lib-pdk.sh
 python3 sim/prescaler-div89/gen_requests.py --check
 python3 -I sim/pump-noise/gen_requests.py --check
 python3 -I sim/pfd/gen_pfd_corner_request.py --check
+python3 -I sim/divider-elab/gen_corner_requests.py --check
 bash scripts/test-osdi-preload.sh
 bash scripts/test-sim-request-pdk.sh
 PYTHON=python3 bash scripts/test-jitter-negative.sh
