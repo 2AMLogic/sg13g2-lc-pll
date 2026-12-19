@@ -929,6 +929,11 @@
               "status": "stale"
             },
             {
+              "path": "sim/divider-elab/divider_elab.spice.tmpl",
+              "content_hash": "sha256:f22cf3433813b608cc3768f583cdc8badd92a4cd5c2964f65ab55a32decbb368",
+              "status": "stale"
+            },
+            {
               "path": "sim/divider-elab/divider_tran.spice.tmpl",
               "content_hash": "sha256:6a1667ab5b6974e6e76e5c2c650d7460e0350e339f63cd6d4fd24b5fa85d5110",
               "status": "stale"
