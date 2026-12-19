@@ -190,6 +190,15 @@ outcome carried and a `[RAN]` line for every command actually run, writes
 nothing unless the resulting envelope is `status: pass`, and then verifies the
 bytes it wrote reproduce under `--check`.
 
+For item 10 the script also supplies the harness's interpreter. `harness-tests`
+really runs `bash scripts/ci-harness.sh`, whose `python3` must have numpy and
+pytest, and the pinned klt strips its own venv's `bin` from the `PATH` that
+command sees — so the script builds a separate `uvx` environment holding numpy
+and pytest (and no klt) and puts it first on the `PATH`. Item 10 therefore
+re-stamps on a host whose system `python3` has neither (#652). A `[FAILED]`
+check prints the tail of its output, which is where the harness says why it
+stopped.
+
 ### The carry rule
 
 A `local_only` check is not run by `--check`: its **committed outcome is carried
@@ -242,9 +251,13 @@ uvx --from "klayout-tools==0.9.1" klt signoff --attest 1 \
     --inventory manifests/design-sources.inventory.json \
     --check manifests/design-sources.attest.json
 
-# item 10 additionally needs numpy and pytest: its harness-tests check really
-# runs `bash scripts/ci-harness.sh`
-uvx --from "klayout-tools==0.9.1" --with numpy --with pytest klt signoff \
+# item 10's harness-tests check really runs `bash scripts/ci-harness.sh`, whose
+# `python3` must have numpy and pytest. klt 0.9.1 strips its OWN venv's `bin` from
+# the PATH that command sees, so `--with numpy --with pytest` on this invocation
+# never reaches it (#652): lend the harness an interpreter from any other
+# environment, ahead of the call
+uv venv .venv && uv pip install --python .venv/bin/python numpy pytest
+PATH="$PWD/.venv/bin:$PATH" uvx --from "klayout-tools==0.9.1" klt signoff \
     --attest 10 --inventory manifests/repo-hygiene.inventory.json \
     --check manifests/repo-hygiene.attest.json
 ```
