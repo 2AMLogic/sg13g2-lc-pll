@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-19T19:14:09Z (snapshot; compare against live labels)_
+_Generated: 2026-12-19T21:58:55Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -19,7 +19,7 @@ _None._
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#149**: Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host)
+_None._
 
 ## Important
 
@@ -32,8 +32,9 @@ _None._
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
 - **#97**: Divider/prescaler stops dividing at 3.630 V and 125 C corners (row 11 C-grid) *(held)*
-- **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start *(held)*
+- **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
+- **#649**: Load pinned NQS OSDI in divider corner-grid requests
 
 ## Ready
 
@@ -52,13 +53,14 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#88**: G6: measure transient-noise cost versus run length for method T
-- **#149**: Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host)
+- **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start
+- **#649**: Load pinned NQS OSDI in divider corner-grid requests
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#650**: fix(sim): preload the NQS model in divider corner requests
 
 ## Approved (Awaiting Merge)
 
@@ -75,11 +77,12 @@ Issues carrying `loom:curated`.
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(curated)* *(held)*
 - **#88**: G6: measure transient-noise cost versus run length for method T *(curated)*
 - **#97**: Divider/prescaler stops dividing at 3.630 V and 125 C corners (row 11 C-grid) *(curated)* *(held)*
-- **#149**: Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host) *(curated)*
 - **#178**: Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler *(curated)* *(held)*
-- **#237**: Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally) *(curated)* *(held)*
+- **#237**: Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally) *(curated)*
+- **#242**: Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start *(curated)*
 - **#343**: layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4) *(curated)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
+- **#649**: Load pinned NQS OSDI in divider corner-grid requests *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -97,14 +100,14 @@ _None._
 | Bucket | Count |
 |------|-------|
 | Operator merge-risk holds | 0 |
-| Very important | 1 |
-| Important | 9 |
+| Very important | 0 |
+| Important | 10 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 4 |
-| PRs awaiting review | 0 |
+| In Progress (`loom:building`) | 3 |
+| Held, no other bucket | 3 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 10 |
+| Curated | 11 |
 | Architect / Hermit proposals | 4 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
