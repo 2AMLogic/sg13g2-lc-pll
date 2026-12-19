@@ -70,7 +70,7 @@ def build_request(flt, *, n, seed, probe=False, grid="full", label=""):
         "netlist": "cp_mc.spice",
         "engine": "ngspice",
         "backend": "batch",
-        "models": {"pdk": "sg13g2", "lib": corner_set.lib_path("mos")},
+        "models": {"pdk": "ihp-sg13g2", "lib": corner_set.lib_path("mos")},
         "corners": {"units": units(probe, grid)},
         "monte_carlo": {"n": n, "seed": seed, "vary": "mismatch", "quantiles": [1, 50, 99], "k_sigma": 3},
         "analysis_steps": steps,

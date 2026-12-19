@@ -2,7 +2,7 @@
   "netlist": "divider_corner.cir",
   "engine": "ngspice",
   "models": {
-    "pdk": "sg13g2"
+    "pdk": "ihp-sg13g2"
   },
   "analysis": {
     "kind": "tran",
