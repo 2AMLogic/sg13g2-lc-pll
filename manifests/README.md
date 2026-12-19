@@ -190,6 +190,13 @@ outcome carried and a `[RAN]` line for every command actually run, writes
 nothing unless the resulting envelope is `status: pass`, and then verifies the
 bytes it wrote reproduce under `--check`.
 
+For item 10 the script supplies the interpreter that `harness-tests` needs to
+run `bash scripts/ci-harness.sh`. The pinned klt strips its own venv's `bin`
+from the harness's `PATH`, so the script uses `uv` to create a separate
+temporary venv with numpy and pytest. Its `bin` stays first on `PATH` through
+both the re-stamp and verification, including with `UV_NO_CACHE=1`. The script
+removes the venv on exit. A `[FAILED]` check prints the tail of its output.
+
 ### The carry rule
 
 A `local_only` check is not run by `--check`: its **committed outcome is carried
@@ -210,13 +217,15 @@ rather than trusting the caller to remember it:
   and decks, so **any** drifted inventoried file means the committed cold-start
   `pass` cannot be carried: it would assert a bench run that never saw those
   files. The script refuses and writes nothing, and it never runs
-  `scripts/run-benches.sh`. A real cold start belongs on the Spot batch fleet
-  (#242, which waits on #149).
+  `scripts/run-benches.sh`. A real cold start belongs on the Spot batch fleet,
+  never on a dispatch worker.
 
-Because of that last rule, item 9's CI step is **warning-only until #242**: a
-drifted envelope is reported on every run and the job stays green. The envelope
-has been fresh since the 2026-12-19 Spot cold start (issue #149). #242 turns
-that step into an error.
+Item 9's CI step enforces that rule: like the item 1 and item 10 steps, a
+drifted envelope fails the job. Its `::error::` names the only re-stamp route,
+a real cold start on the Spot batch fleet with the pinned `klt` (`klt signoff
+--attest 9 --inventory sim/testbench-inventory.json -o
+manifests/testbenches.attest.json`, which runs `scripts/run-benches.sh` for
+real; PR #648 records how the 2026-12-19 run was submitted).
 
 ### Why a script and not a flag
 
@@ -242,11 +251,21 @@ uvx --from "klayout-tools==0.9.1" klt signoff --attest 1 \
     --inventory manifests/design-sources.inventory.json \
     --check manifests/design-sources.attest.json
 
-# item 10 additionally needs numpy and pytest: its harness-tests check really
-# runs `bash scripts/ci-harness.sh`
-uvx --from "klayout-tools==0.9.1" --with numpy --with pytest klt signoff \
-    --attest 10 --inventory manifests/repo-hygiene.inventory.json \
-    --check manifests/repo-hygiene.attest.json
+# item 10's harness-tests check really runs `bash scripts/ci-harness.sh`, whose
+# `python3` must have numpy and pytest. klt 0.9.1 strips its OWN venv's `bin` from
+# the PATH that command sees, so `--with numpy --with pytest` on this invocation
+# never reaches it (#652). Use a temporary venv so the layout environment in
+# .venv is preserved; the subshell cleans up after verification.
+(
+    set -e
+    harness_venv="$(mktemp -d)"
+    trap 'rm -rf -- "$harness_venv"' EXIT
+    uv venv "$harness_venv"
+    uv pip install --python "$harness_venv/bin/python" numpy pytest
+    PATH="$harness_venv/bin:$PATH" uvx --from "klayout-tools==0.9.1" klt signoff \
+        --attest 10 --inventory manifests/repo-hygiene.inventory.json \
+        --check manifests/repo-hygiene.attest.json
+)
 ```
 
 Swapping `--check <envelope>` for `-o <envelope>` re-attests and writes — but it

@@ -21,6 +21,12 @@
 # does (0.9.1 checked). When the pin is bumped past a release that ships that flag, DELETE
 # this script and call the flag (2AMLogic/klayout-tools#5209 / #5478 / #5480).
 #
+# ITEM 10'S INTERPRETER. Its `harness-tests` check really runs `bash scripts/ci-harness.sh`,
+# which needs numpy and pytest in the `python3` it resolves. The pinned klt runs every
+# declared command with its own venv's `bin` removed from PATH, so `--with numpy --with
+# pytest` on klt's own `uvx` invocation never reaches the harness. The script puts a
+# temporary venv with numpy and pytest first on PATH for both klt invocations.
+#
 # THE CARRY RULE. A `local_only` outcome may be carried from the previous envelope only
 # when no drifted file can affect that command:
 #
@@ -45,23 +51,18 @@ KLT_PIN="klayout-tools==0.9.1"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 usage() {
-  sed -n '2,41p' "${BASH_SOURCE[0]}"
+  sed -n '2,47p' "${BASH_SOURCE[0]}"
 }
 
 ITEM="${1:-}"
 case "${ITEM}" in
   -h|--help) usage; exit 0 ;;
   1)  INVENTORY="manifests/design-sources.inventory.json"
-      ENVELOPE="manifests/design-sources.attest.json"
-      EXTRA=() ;;
+      ENVELOPE="manifests/design-sources.attest.json" ;;
   9)  INVENTORY="sim/testbench-inventory.json"
-      ENVELOPE="manifests/testbenches.attest.json"
-      EXTRA=() ;;
-  # Item 10's `harness-tests` check really runs `bash scripts/ci-harness.sh`, which needs
-  # numpy and pytest in klt's own tool environment.
+      ENVELOPE="manifests/testbenches.attest.json" ;;
   10) INVENTORY="manifests/repo-hygiene.inventory.json"
-      ENVELOPE="manifests/repo-hygiene.attest.json"
-      EXTRA=(--with numpy --with pytest) ;;
+      ENVELOPE="manifests/repo-hygiene.attest.json" ;;
   *)  echo "restamp-attest.sh: expected a T1 item, one of 1, 9 or 10; got '${ITEM}'" >&2
       echo >&2
       usage >&2
@@ -76,9 +77,23 @@ command -v uvx >/dev/null || {
 
 cd "${ROOT}"
 
+# Keep the harness venv alive through the re-stamp and verification, even when uv
+# discards its own tool environments on exit (UV_NO_CACHE=1).
+if [ "${ITEM}" = 10 ]; then
+  HARNESS_VENV="$(mktemp -d)"
+  trap 'rm -rf -- "${HARNESS_VENV}"' EXIT
+  if ! uv venv "${HARNESS_VENV}" ||
+      ! uv pip install --python "${HARNESS_VENV}/bin/python" numpy pytest; then
+    echo "restamp-attest.sh: could not build the environment that gives" >&2
+    echo "  scripts/ci-harness.sh its python3 (numpy and pytest, through uv)" >&2
+    exit 1
+  fi
+  PATH="${HARNESS_VENV}/bin:${PATH}"
+fi
+
 # `python -I` keeps the repo root off sys.path: the program below imports json, and a
 # file named json.py in the tree would otherwise shadow the stdlib module.
-uvx --from "${KLT_PIN}" "${EXTRA[@]}" python -I - "${ITEM}" "${INVENTORY}" "${ENVELOPE}" <<'PY'
+uvx --from "${KLT_PIN}" python -I - "${ITEM}" "${INVENTORY}" "${ENVELOPE}" <<'PY'
 """Re-stamp one attest envelope under the carry rule documented in restamp-attest.sh."""
 
 import json
@@ -206,6 +221,15 @@ if envelope["status"] != "pass":
     for check in envelope["attestation"]["checks"]:
         if not check.get("passed"):
             print("  [FAILED] %s" % json.dumps(check), file=sys.stderr)
+            # Held out of band by the wheel, keyed on (argv, cwd): host-specific output,
+            # so it is never part of the envelope or its content hash.
+            tail = sa.failed_output_tail(check)
+            if tail:
+                print(
+                    "  [FAILED] output tail of %s:" % describe(check), file=sys.stderr
+                )
+                for line in tail.splitlines():
+                    print("    %s" % line, file=sys.stderr)
     refuse(
         "the re-attested envelope is status %r, not 'pass' (the [FAILED] check(s) above). "
         "Fix the failing check and re-run. If a failing envelope is genuinely what you "
@@ -223,7 +247,7 @@ PY
 # envelope just written has to reproduce under the same `--check` CI runs.
 echo "verifying: klt signoff --attest ${ITEM} --check ${ENVELOPE}"
 rc=0
-uvx --from "${KLT_PIN}" "${EXTRA[@]}" klt signoff --attest "${ITEM}" \
+uvx --from "${KLT_PIN}" klt signoff --attest "${ITEM}" \
     --inventory "${INVENTORY}" --check "${ENVELOPE}" || rc=$?
 if [ "${rc}" -ne 0 ]; then
   echo "restamp-attest.sh: the envelope just written does NOT reproduce (--check exited" >&2
