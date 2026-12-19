@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-19
+
+- **Issue #277** (closed): README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet")
+
 ### 2026-12-17
 
 - **PR #639**: Bump Repo Skills 0.26.1 -> 0.29.20
