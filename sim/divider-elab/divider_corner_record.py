@@ -15,7 +15,7 @@ Each --part carries the request file alongside its report because the record cit
 file's sha256 for the requested setup.
 
 --artifacts NAME DIR is the directory klt installed part NAME's kept files into (`-o`, with `options.keep_artifacts`): every corner's rendered
-deck must `pre_osdi` exactly the libraries its request declares, and no corner's ngspice log may hold an ignored model card ("Unknown model type
+deck must `pre_osdi` exactly the libraries its request declares, and each corner must have a nonblank ngspice log free of ignored model cards ("Unknown model type
 ... - ignored", the `scripts/lib-record.sh` rule a batch record could not apply while it kept no logs: issue #647). Every kept deck and log is
 archived beside the record as <id>-<name>-artifacts.json.gz. --baseline NAME REPORT compares part NAME row by row with an archived report (JSON or
 .json.gz) of the same grid by process, temperature, input frequency, M and A. A failed audit writes nothing.
@@ -25,6 +25,7 @@ import json
 import re
 import sys
 from bisect import bisect_left, bisect_right
+from collections import Counter
 from math import inf, isfinite
 from pathlib import Path
 
@@ -147,23 +148,20 @@ def _lib(entry):
 
 
 def _kept(name, files):
-    """The kept file a report corner's `artifacts` entry NAME points at: itself when it is an existing absolute path, else the one file of FILES
-    keyed by its directory and file name; None when klt kept none or the key is ambiguous."""
+    """Look up a report path by corner directory and filename in the supplied artifact index."""
     if not name:
         return None
     p = Path(str(name))
-    if p.is_absolute():
-        return p if p.is_file() else None
     hits = files.get((p.parent.name, p.name), [])
     return hits[0] if len(hits) == 1 else None
 
 
 def kept_files(root):
-    """{(corner directory, file name): [path, ...]} of every file under ROOT. klt installs a corner's kept files into one directory named for the
-    corner, directly under ROOT or one job directory below it, and names them in the report's `artifacts` relative to that directory."""
+    """Index files inside ROOT, including layouts with an intermediate job directory."""
+    root = Path(root).resolve()
     idx = {}
-    for p in sorted(Path(root).rglob("*")):
-        if p.is_file():
+    for p in sorted(root.rglob("*")):
+        if p.is_file() and p.resolve().is_relative_to(root):
             idx.setdefault((p.parent.name, p.name), []).append(p)
     return idx
 
@@ -181,13 +179,14 @@ def audit_run(c, files):
     if log is not None:
         raw = log.read_bytes()
         row["log"], row["log_text"] = ru.sha256_bytes(raw), raw.decode()
-        row["ignored"] = sum(1 for line in row["log_text"].splitlines() if IGNORED_MODEL.search(line))
+        if row["log_text"].strip():
+            row["ignored"] = sum(1 for line in row["log_text"].splitlines() if IGNORED_MODEL.search(line))
     return row
 
 
 def audit(report, root, want):
     """A part's kept artifacts under ROOT, checked against WANT (its request's `options.osdi_preload`, by name): `rows` is audit_run per report
-    corner; `ok` only when every corner kept both files, its deck preloads exactly WANT and its log holds no ignored model card."""
+    corner; `ok` only when every corner kept both files, its deck preloads exactly WANT and its nonblank log holds no ignored model card."""
     files = kept_files(root)
     rows = [audit_run(c, files) for c in report["corners"]]
     clean = lambda r: None not in (r["deck"], r["log"]) and sorted(r["pre_osdi"]) == sorted(want) and r["ignored"] == 0   # noqa: E731
@@ -203,7 +202,9 @@ def audit_faults(a, want):
             continue
         if sorted(r["pre_osdi"]) != sorted(want):
             out.append("%s: deck preloads %s, request declares %s" % (r["corner_id"], r["pre_osdi"], want))
-        if r["ignored"]:
+        if r["ignored"] is None:
+            out.append(f"{r['corner_id']}: empty ngspice.log")
+        elif r["ignored"]:
             out.append("%s: %d ignored model card lines in ngspice.log" % (r["corner_id"], r["ignored"]))
     return out
 
@@ -227,23 +228,39 @@ def _osdi_loaded(rep):
     return []
 
 
-def provenance(rep):
-    """The part's provenance as its report records it: the fleet job(s), client and runner klt, the netlist hashes, the OSDI libraries loaded with the digests the report
-    carries, how many model files were staged with a hash, and whether every recorded hash is the one `sim/pins.json` pins."""
-    env = rep.get("environment") or {}
+def _staged_sources(rep):
+    inputs = (rep.get("environment") or {}).get("staged_model_inputs") or []
+    return [(entry["name"], entry["source_sha256"]) for entry in inputs if entry.get("source_sha256")]
+
+
+def provenance(rep, baseline=None):
+    """Report the run identity, coverage of the model pins, and agreement with the supplied archive."""
     run = ru.run_provenance(rep, {"divider": "design/netlist/divider.spice"})
     pins = json.loads((ru.SIM / "pins.json").read_text())
-    want = {Path(pins[k]["osdi"]).name: pins[k]["osdi_sha256"] for k in ("psp103", "psp103_nqs", "r3_cmc")}
+    osdi_pins = {Path(pins[k]["osdi"]).name: pins[k]["osdi_sha256"] for k in ("psp103", "psp103_nqs", "r3_cmc")}
+    model_pins = pins["pdk"]["model_libs_sha256"]
     osdi = _osdi_loaded(rep)
-    staged = sum(1 for f in env.get("staged_model_inputs") or [] if f.get("source_sha256"))
-    bad = list(run["pin_mismatches"]) + [(n, want[n], h) for n, h in osdi if h and n in want and h != want[n]]
-    pinned = ("**MISMATCH against `sim/pins.json`: %s.**" % "; ".join("%s pinned %s, ran %s" % b for b in bad) if bad
-              else "Each recorded hash is the one `sim/pins.json` pins." if staged or any(h for _, h in osdi) else "No hash recorded: the pins are unchecked for this run.")
+    staged = _staged_sources(rep)
+    matched = sum(model_pins.get(n) == h for n, h in staged)
+    unpinned = sum(n not in model_pins for n, _ in staged)
+    osdi_hashes = [(n, h) for n, h in osdi if h]
+    osdi_matched = sum(osdi_pins.get(n) == h for n, h in osdi_hashes)
+    coverage = [f"{matched} of {len(staged)} staged source hashes match `sim/pins.json` ({unpinned} unpinned)."
+                if staged else "No staged source hashes recorded.",
+                f"{osdi_matched} of {len(osdi_hashes)} OSDI digests match their pins."
+                if osdi_hashes else "No OSDI digests recorded."]
+    if baseline is not None and staged:
+        archived = _staged_sources(baseline)
+        common = sum((Counter(staged) & Counter(archived)).values())
+        coverage.append(f"{common} of {len(staged)} staged source hashes match the archive by name and digest ({len(archived)} archived).")
+    bad = list(run["pin_mismatches"]) + [(n, osdi_pins[n], h) for n, h in osdi_hashes if n in osdi_pins and h != osdi_pins[n]]
+    if bad:
+        coverage.append("**MISMATCH against `sim/pins.json`: %s.**" % "; ".join("%s pinned %s, ran %s" % b for b in bad))
     return ("- **Provenance**: job%s %s on %s; klt %s (client), %s (runner), %s; top deck sha256 `%s`, `design/netlist/divider.spice` sha256 `%s`; OSDI loaded, as the report "
-            "records: %s; %d model files staged with a hash. %s" % (
+            "records: %s. %s" % (
         "s" if len(run["job_ids"]) > 1 else "", ", ".join("`%s`" % j for j in run["job_ids"]) or "none recorded", ru.g(run["instance_type"], "%s"),
         ru.g(run["client_klt_version"], "%s"), ru.g(run["runner_klt_version"], "%s"), ru.g(run["runner_compatibility"], "%s"), ru.g(run["netlist_sha256"], "%s"),
-        ru.g(run["divider"], "%s"), ", ".join("`%s` sha256 `%s`" % (n, h or "not recorded") for n, h in osdi) or "none recorded", staged, pinned))
+        ru.g(run["divider"], "%s"), ", ".join("`%s` sha256 `%s`" % (n, h or "not recorded") for n, h in osdi) or "none recorded", " ".join(coverage)))
 
 
 def _key(r):
@@ -271,7 +288,7 @@ def compare(new, old):
 
 
 def _comparison_section(parts, baselines):
-    """The comparison section for parts that carry an archived report, BASELINES [(name, path, archived grade)]: a summary line per part, then one row
+    """The comparison section for parts that carry an archived report, BASELINES [(name, path, report)]: a summary line per part, then one row
     per verdict that moved."""
     out = ["## Comparison with the archived reports", "",
            "Rows matched by grid, process, temperature, input frequency, M and A; a verdict is the row's status and N. Archived: "
@@ -279,7 +296,7 @@ def _comparison_section(parts, baselines):
     moved = []
     for name, p, old in baselines:
         g = next(g for n, g, _, _ in parts if n == name)
-        c = compare(g["rows"], old["rows"])
+        c = compare(g["rows"], grade(old)["rows"])
         agree = "%d verdict%s agree%s" % (c["agree"], "" if c["agree"] == 1 else "s", "s" if c["agree"] == 1 else "")
         out += [f"**{name}: {c['matched']} of {len(g['rows'])} rerun rows matched, {agree}, {len(c['changed'])} changed, "
                 f"{len(c['only_new'])} only in the rerun, {len(c['only_old'])} only in the archive.**", ""]
@@ -299,6 +316,7 @@ def archive(rep, a, want):
 
 def render(parts, rec_id, commit, audits=None, baselines=None):
     audits = audits or {}
+    archived = {name: rep for name, _, rep in baselines or []}
     out = [f"# divider corner check {rec_id}", ""]
     allrows = [r for _, g, _, _ in parts for r in g["rows"]]
     verdict = _verdict([g["verdict"] for _, g, _, _ in parts])
@@ -310,7 +328,7 @@ def render(parts, rec_id, commit, audits=None, baselines=None):
     for name, g, rep, req in parts:
         env, rem = rep["environment"], rep["environment"].get("remote", {})
         out += [f"## {name}", "", f"Request `{req.name}` sha256 `{ru.sha256_bytes(req.read_bytes())}`; `ngspice-{env.get('engine_version')}`, job `{rem.get('job_id')}`, {rem.get('instance_type')}, {rem.get('lifecycle')}; verdict **{g['verdict']}**.",
-                provenance(rep)]
+                provenance(rep, archived.get(name))]
         if name in audits:
             out.append(_audit_line(audits[name], rec_id, name))
         out += ["", "| corner | fin (MHz) | M | A | FB edges | first window N (start-up, not graded) | CK/window | MC-high | N | expected N | result |", "|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -354,13 +372,14 @@ def main(argv=None):
     if faults:
         print("model-loading audit failed; nothing written:\n  " + "\n  ".join(faults), file=sys.stderr)
         return 1
-    baselines = [(name, Path(path), grade(ru.load_report(path))) for name, path in a.baseline]
+    baselines = [(name, Path(path), ru.load_report(path)) for name, path in a.baseline]
+    record = render(parts, a.id, a.commit, audits, baselines)
     Path(a.out_dir).mkdir(parents=True, exist_ok=True)
     for gz, raw in zip(gzs, raws):
         ru.write_report_gz(gz, raw)
     for name, _ in a.artifacts:
         ru.write_report_gz(arcs[name], json.dumps(archive(by_name[name][2], audits[name], wants[name]), indent=1, sort_keys=True).encode())
-    rec.write_text(render(parts, a.id, a.commit, audits, baselines))
+    rec.write_text(record)
     print(rec, [g["verdict"] for _, g, _, _ in parts])
     return 0
 

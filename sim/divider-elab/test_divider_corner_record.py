@@ -319,6 +319,33 @@ def test_audit_passes_every_corner_that_preloads_the_request_with_a_clean_log(tm
     assert dr.audit_faults(a, PRELOAD) == []
 
 
+def test_absolute_artifact_paths_use_only_the_supplied_root(tmp_path):
+    original = tmp_path / "original"
+    relocated = tmp_path / "relocated"
+    c = _kept_corner(original, "c0", ignored=1)
+    c["artifacts"] = {key: str(original / path) for key, path in c["artifacts"].items()}
+    report = {"corners": [c]}
+    _kept_corner(relocated, "c0", job="job1")
+    assert dr.audit(report, relocated, PRELOAD)["ok"]
+    original_log = Path(c["artifacts"]["log"])
+    original_log.write_text("ngspice-47 done\n")
+    assert not dr.audit(report, tmp_path / "wrong-root", PRELOAD)["ok"]
+
+    original.rename(tmp_path / "offline")
+    assert dr.audit(report, relocated, PRELOAD)["ok"]
+    _kept_corner(relocated, "c0", job="job2")
+    assert not dr.audit(report, relocated, PRELOAD)["ok"]
+
+
+def test_log_outside_artifact_root_is_not_evidence(tmp_path):
+    root = tmp_path / "artifacts"
+    c = _kept_corner(root, "c0")
+    log = root / c["artifacts"]["log"]
+    outside = log.rename(tmp_path / "elsewhere.log")
+    log.symlink_to(outside)
+    assert not dr.audit({"corners": [c]}, root, PRELOAD)["ok"]
+
+
 @pytest.mark.parametrize("kwargs, fault", [
     ({"preload": ["psp103.osdi", "r3_cmc.osdi"]}, "deck preloads ['psp103.osdi', 'r3_cmc.osdi'], request declares"),   # the archived two-library deck
     ({"preload": PRELOAD + ["extra.osdi"]}, "deck preloads"),
@@ -358,6 +385,37 @@ def test_artifacts_are_archived_and_a_failed_audit_writes_nothing(tmp_path):
         assert not (tmp_path / out_dir).exists()
     (tmp_path / "c0" / "ngspice.log").unlink()
     assert dr.main(args + ["--out-dir", str(tmp_path / "bad3")]) == 1 and not (tmp_path / "bad3").exists()
+
+
+@pytest.mark.parametrize("contents", [b"", b" \n\t\r\n"])
+def test_empty_simulator_log_refuses_record(tmp_path, contents, capsys):
+    c = _kept_corner(tmp_path, "c0")
+    (tmp_path / c["artifacts"]["log"]).write_bytes(contents)
+    rep = _write_report(tmp_path, [c], "r.json")
+    out = tmp_path / "out"
+    assert dr.main(["--part", "speed", str(rep), str(_request(tmp_path)),
+                    "--artifacts", "speed", str(tmp_path), "--out-dir", str(out), "--id", "t"]) == 1
+    assert "empty ngspice.log" in capsys.readouterr().err
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("archive_hash, matches", [("a" * 64, 2), ("b" * 64, 1)])
+def test_record_distinguishes_pdk_pins_from_archived_source_hashes(tmp_path, archive_hash, matches):
+    pins = json.loads((ru.SIM / "pins.json").read_text())
+    pinned = {"name": "cornerMOShv.lib", "source_sha256": pins["pdk"]["model_libs_sha256"]["cornerMOShv.lib"]}
+    unpinned = {"name": "sg13g2_moshv_parm.lib", "source_sha256": "a" * 64}
+    osdi = {"name": "psp103_nqs.osdi", "sha256": pins["psp103_nqs"]["osdi_sha256"]}
+    rep = {"environment": {"staged_model_inputs": [pinned, unpinned], "remote": {"runner_osdi_preload": [osdi]}}, "corners": []}
+    archived = {"environment": {"staged_model_inputs": [dict(unpinned, source_sha256=archive_hash), pinned]}, "corners": []}
+    new, old = tmp_path / "rerun.json", tmp_path / "archive.json"
+    new.write_text(json.dumps(rep))
+    old.write_text(json.dumps(archived))
+    assert dr.main(["--part", "speed", str(new), str(_request(tmp_path)), "--baseline", "speed", str(old),
+                    "--out-dir", str(tmp_path), "--id", "t"]) == 0
+    line = next(s for s in (tmp_path / "t-corners.md").read_text().splitlines() if s.startswith("- **Provenance**"))
+    assert "1 of 2 staged source hashes match `sim/pins.json` (1 unpinned)" in line
+    assert "1 of 1 OSDI digests match their pins" in line
+    assert f"{matches} of 2 staged source hashes match the archive by name and digest" in line
 
 
 def _row(corner, fin, m, a, status, n):
