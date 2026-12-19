@@ -10,6 +10,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-19
 
+- **PR #645**: fix(sim): ramp-start the divider elaboration and speed decks
+- **Issue #643** (closed): Divider bench fails on main since 494010f: elaboration deck has no operating point, N = 100 real-chain speed check grades inconsistent
+- **Issue #495** (closed): create-issue.sh and six other .loom scripts fail with "Argument list too long": the private-defaults config tier exceeds MAX_ARG_STRLEN
 - **Issue #277** (closed): README status line and ladder position contradict the signoff record (still says "Nothing is designed or simulated yet")
 
 ### 2026-12-17
