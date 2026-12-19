@@ -312,10 +312,14 @@ def test_ramped_later_wrong_window_fails(tmp_path):
 def test_ramped_needs_two_graded_windows(tmp_path):
     """Four FB edges are the floor under RAMPED: three leave one graded window, which is not enough however right it is."""
     ctrl = _plan_file(tmp_path / "speedC.data", (SETTLED_N100, SETTLED_N100))[0]
-    real = _plan_file(tmp_path / "speed.data", (((15, 4), (12, 4)),) * 2)[0]
-    rc, out = _run(real, ctrl, "RAMPED")
-    assert rc == 1, out
-    assert [r[0:3] for r in _rows(out)[:2]] == [["real-625", "3", "no-toggle"], ["real-687.5", "3", "no-toggle"]], out
+    for window_count in (1, 2):
+        real = _plan_file(tmp_path / "speed.data", (RAMPED_N100[:window_count],) * 2)[0]
+        rc, out = _run(real, ctrl, "RAMPED")
+        assert rc == 1, out
+        assert _rows(out)[:2] == [
+            [name, str(window_count + 1), "insufficient-windows", "-", "-", "100", "124", "0.475"]
+            for name in ("real-625", "real-687.5")
+        ], out
     real = _plan_file(tmp_path / "speed.data", (RAMPED_N100[:3],) * 2)[0]   # 4 edges: one start-up window, two graded
     rc, out = _run(real, ctrl, "RAMPED")
     assert rc == 0, out
@@ -377,14 +381,17 @@ def _verdict(out):
 
 def test_reached_requires_the_endpoint(tmp_path):
     """REACHED passes only a transient that ran to STOP; data that stopped early is INCOMPLETE."""
-    path, stop = _plan_file(tmp_path / "elab.data", (SETTLED_N100,))
-    rc, out = _run(path, "REACHED", repr(stop))
+    path, stop = tmp_path / "elab.data", 33e-9
+    signals = [_levels([])] * 10  # CK and MC for each of the five ties
+    _write(path, signals, stop)
+    rc, out = _run(path, "REACHED", repr(stop), 10)
     assert (rc, _verdict(out)) == (0, "all values finite: reached"), out
     assert f"last time {stop:.6e} s of {stop:.6e} s" in out
-    rc, out = _run(path, "REACHED", f"{stop * 1e9:.9f}n")
+    rc, out = _run(path, "REACHED", f"{stop * 1e9:.9f}n", 10)
     assert rc == 0, out
-    early, early_stop = _plan_file(tmp_path / "early.data", (SETTLED_N100,), stop=stop / 2)
-    rc, out = _run(early, "REACHED", repr(stop))
+    early, early_stop = tmp_path / "early.data", stop / 2
+    _write(early, signals, early_stop)
+    rc, out = _run(early, "REACHED", repr(stop), 10)
     assert (rc, _verdict(out)) == (1, "all values finite: INCOMPLETE"), out
     assert f"last time {early_stop:.6e} s" in out
 
@@ -397,12 +404,33 @@ def test_reached_refuses_non_finite_data(tmp_path):
     cells[1] = "nan"
     lines[len(lines) // 2] = " ".join(cells)
     path.write_text("\n".join(lines) + "\n")
-    rc, out = _run(path, "REACHED", repr(stop))
+    rc, out = _run(path, "REACHED", repr(stop), 3)
     assert (rc, _verdict(out)) == (1, "non-finite value: INCOMPLETE"), out
 
 
-def test_reached_rejects_a_bad_stop(tmp_path):
+@pytest.mark.parametrize(
+    "widths", [(20, 20, 19), (20, 20, 18), (18, 18, 18), (20, 18, 20), (1, 1, 1)],
+    ids=["missing-final-voltage", "missing-final-pair", "missing-channel", "short-interior-row", "timestamps-only"],
+)
+def test_reached_requires_all_ten_elaboration_signals(tmp_path, widths):
+    path = tmp_path / "elab.data"
+    with path.open("w") as output:
+        for time, width in zip(("0", "16e-9", "33e-9"), widths):
+            cells = [time, "1.2"] * 10
+            print(*cells[:width], file=output)
+    rc, out = _run(path, "REACHED", "33n", 10)
+    assert rc == 1 and "INCOMPLETE" in out, out
+
+
+def test_reached_checks_each_signal_at_the_endpoint(tmp_path):
+    path = tmp_path / "elab.data"
+    path.write_text("0 0 0 0\n33e-9 1.2 30e-9 2.1\n")
+    rc, out = _run(path, "REACHED", "33n", 2)
+    assert rc == 1 and "INCOMPLETE" in out, out
+
+
+def test_reached_rejects_a_bad_stop_or_signal_count(tmp_path):
     path, stop = _plan_file(tmp_path / "elab.data", (SETTLED_N100,))
-    for args in (("REACHED", "soon"), ("REACHED",), ("REACHED", repr(stop), "33n")):
-        rc, _ = _run(path, *args)
+    for args in (("soon", 3), ("inf", 3), (), (repr(stop),), (repr(stop), "33n"), (repr(stop), 0)):
+        rc, _ = _run(path, "REACHED", *args)
         assert rc != 0, args

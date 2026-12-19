@@ -11,7 +11,7 @@
 # at the trivial all-zero operating point instead of a DC solve of the biased chain; their first full FB window is start-up and
 # is reported, not graded (RAMPED). divider_tran and divider_speedC keep their settled DC start and are graded on every full
 # window. A transient counts only if ngspice did not abort it, no model card was ignored, and its data reaches the stop time
-# with finite values (REACHED); nothing is graded before all five did.
+# with a finite time/voltage pair per expected signal in every row (REACHED); nothing is graded before all five did.
 #   scripts/run-divider-elab.sh
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,20 +34,23 @@ record_stamp
 REC="${REC_DIR}/${ID}.md"
 assert_new_record "${REC}"
 RUNTIMES=""; REACHED=(); REACHED_TXT=""
-run_deck() {   # run_deck NAME DATA STOP DIE-MESSAGE: one local ngspice -b, sequential; its transient must reach STOP with finite data
-  local t0 t1 verdict; t0="$(date +%s)"
-  ( cd "${WORK}" && HOME="${WORK}" "${NGSPICE}" -b "divider_$1.spice" ) > "${WORK}/$1.log" 2>&1 || die "$4; see ${WORK}/$1.log"
-  t1="$(date +%s)"; RUNTIMES="${RUNTIMES}${RUNTIMES:+, }\`divider_$1\` $((t1 - t0)) s"
-  grep -qE 'simulation\(s\) aborted|Timestep too small|Transient op failed|could not be simulated' "${WORK}/$1.log" && die "divider_$1: ngspice stopped the transient before ${3} (see ${WORK}/$1.log)"
-  check_no_ignored_models "${WORK}/$1.log"
-  verdict="$(python3 -I "${GRADER}" "${WORK}/$2" REACHED "$3")" || die "divider_$1 did not run to ${3} with finite data: ${verdict:-no data} (see ${WORK}/$1.log)"
+run_deck() {
+  local name=$1 data=$2 stop=$3 signals=$4 failure=$5
+  local t0 t1 verdict log="${WORK}/${name}.log"
+  t0="$(date +%s)"
+  ( cd "${WORK}" && HOME="${WORK}" "${NGSPICE}" -b "divider_${name}.spice" ) > "${log}" 2>&1 || die "${failure}; see ${log}"
+  t1="$(date +%s)"; RUNTIMES="${RUNTIMES}${RUNTIMES:+, }\`divider_${name}\` $((t1 - t0)) s"
+  grep -qE 'simulation\(s\) aborted|Timestep too small|Transient op failed|could not be simulated' "${log}" && die "divider_${name}: ngspice stopped the transient before ${stop} (see ${log})"
+  check_no_ignored_models "${log}"
+  verdict="$(python3 -I "${GRADER}" "${WORK}/${data}" REACHED "${stop}" "${signals}")" || die "divider_${name} did not run to ${stop} with complete finite data: ${verdict:-no data} (see ${log})"
   REACHED+=("${verdict}"); REACHED_TXT="${REACHED_TXT:+${REACHED_TXT}; }${verdict}"
 }
-run_deck elab elab.data 33n "elaboration run failed"
-run_deck tran div.data 640n "transient run failed"
-run_deck speed speed.data 150n "speed run failed"
-run_deck speedC speedC.data 150n "ideal-clock control speed run failed"
-run_deck speedA speedA.data 150n "A-code speed run failed"
+# Expected time/voltage pairs per row, in the order of each deck's wrdata card.
+run_deck elab elab.data 33n 10 "elaboration run failed"
+run_deck tran div.data 640n 5 "transient run failed"
+run_deck speed speed.data 150n 6 "speed run failed"
+run_deck speedC speedC.data 150n 6 "ideal-clock control speed run failed"
+run_deck speedA speedA.data 150n 12 "A-code speed run failed"
 SPEED_RC=0; SPEED="$(python3 -I "${GRADER}" "${WORK}/speed.data" "${WORK}/speedC.data" RAMPED)" || SPEED_RC=$?
 [ -n "${SPEED}" ] || die "speed check produced no output"
 SPEEDA_RC=0; SPEEDA="$(python3 -I "${GRADER}" "${WORK}/speedA.data" A RAMPED)" || SPEEDA_RC=$?

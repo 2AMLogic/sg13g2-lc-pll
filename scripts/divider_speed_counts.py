@@ -7,8 +7,8 @@ usage: divider_speed_counts.py REAL CTRL [RAMPED]     (speed decks: real-625 / r
        divider_speed_counts.py DATA A [RAMPED]        (A-code deck divider_speedA: ck mc fb x 4 cases in one file)
        divider_speed_counts.py DATA COUNT [RAMPED]    (relaxed-clock count deck divider_tran, issue #236: one SHARED ck column, then
        mc fb for N = 100 and N = 90, so the column map is per case and not 3 x case)
-       divider_speed_counts.py DATA REACHED STOP      (no grading: exit 0 only if the transient behind the wrdata file DATA ran to
-       STOP, an ngspice time such as 33n, and every value in the file is finite)
+       divider_speed_counts.py DATA REACHED STOP SIGNALS   (require SIGNALS finite time/voltage pairs in every wrdata row
+       and a final sample at STOP, an ngspice time such as 33n, for each signal)
 
 N = 8 x clocks + mc_high (prescaler P = 8/9, issue #158) over an FB window, where a window is the interval between
 consecutive rising FB edges, clocks are the rising CK edges in it, and mc_high counts those clocks where MC was high
@@ -35,7 +35,8 @@ Speed modes print one line per case, over the LAST graded full window:
         record shows next to the window counts)
 COUNT mode prints one line per full window, so the record keeps its per-window table:
   CASE FBWINDOW_NS CK_PER_WINDOW MC_HIGH N WANT [start-up, not graded]
-A case with too few FB rises prints "CASE FB_RISES no-toggle - - WANT" in place of the per-window numbers, and fails.
+A case with too few FB rises fails. If a ramped case has a full start-up window, it reports
+"CASE FB_RISES insufficient-windows - - WANT FIRST FB0". Otherwise it reports "CASE FB_RISES no-toggle - - WANT".
 
 Exit 0 only if every case divides to its expected N on every graded full window; exit 1 otherwise (the output is still
 printed, for the record). Expected N: at M = 12, 100 at A = 4, 96 at A = 0, 103 at A = 7; 90 at M = 11, A = 2.
@@ -131,14 +132,20 @@ def parse_time(text):
     return float(m.group(1)) * scale[m.group(2)]
 
 
-def reached(path, stop):
-    """Exit status and one line for the transient behind a wrdata file: 0 only if it ran to STOP with every value finite."""
+def reached(path, stop, signals):
+    """Require complete, finite wrdata rows and an endpoint sample for every expected signal."""
     rows = load(path)
+    for number, row in enumerate(rows, 1):
+        if len(row) != 2 * signals:
+            print(f"{Path(path).name}: row {number} has {len(row)} fields, expected {2 * signals} "
+                  f"for {signals} time/voltage pairs: INCOMPLETE")
+            return 1
     finite = all(math.isfinite(x) for r in rows for x in r)
-    last = rows[-1][0]
-    done = finite and math.isfinite(last) and abs(last - stop) <= 1e-6 * stop
+    # Report the signal furthest from STOP if the endpoint timestamps disagree.
+    last = max(rows[-1][::2], key=lambda t: abs(t - stop))
+    done = finite and abs(last - stop) <= 1e-6 * stop
     state = "all values finite" if finite else "non-finite value"
-    print(f"{Path(path).name}: {len(rows)} rows, last time {last:.6e} s of {stop:.6e} s, {state}: "
+    print(f"{Path(path).name}: {len(rows)} rows, {signals} signals, last time {last:.6e} s of {stop:.6e} s, {state}: "
           f"{'reached' if done else 'INCOMPLETE'}")
     return 0 if done else 1
 
@@ -152,13 +159,16 @@ def main(argv=None):
         return __doc__
     data, mode, *rest = argv
     if mode == "REACHED":
-        if len(rest) != 1:
+        if len(rest) != 2:
             return __doc__
         try:
             stop = parse_time(rest[0])
+            signals = int(rest[1])
         except ValueError:
             return __doc__
-        return reached(data, stop)
+        if not math.isfinite(stop) or stop <= 0 or signals <= 0:
+            return __doc__
+        return reached(data, stop, signals)
     per_window = mode == "COUNT"
     if per_window:
         groups = ((data, COUNT, ramped),)
@@ -173,11 +183,14 @@ def main(argv=None):
         t = [r[0] for r in rows]
         for name, want, (ick, imc, ifb) in cases:
             f = rises(t, col(rows, ifb))
+            w = windows(t, col(rows, ick), col(rows, imc), f)
             if len(f) < (MIN_FB_RAMPED if is_ramped else MIN_FB):
-                print(f"{name} {len(f)} no-toggle - - {want}")
+                if is_ramped and w:
+                    print(f"{name} {len(f)} insufficient-windows - - {want} {w[0][4]} {f[0] * 1e9:.3f}")
+                else:
+                    print(f"{name} {len(f)} no-toggle - - {want}")
                 ok = False
                 continue
-            w = windows(t, col(rows, ick), col(rows, imc), f)
             graded = w[1:] if is_ramped else w
             ok &= all(n == want for *_, n in graded)
             if per_window:
