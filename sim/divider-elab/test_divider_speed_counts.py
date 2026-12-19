@@ -5,6 +5,10 @@ The direct tests compare its window counts to the original linear scans. The poi
 that the relaxed-clock count check can now FAIL: before #236 the 100 MHz count was printed by a
 separate script whose exit status the bench ignored, so a divider that counted 99 produced a
 record that looked the same apart from one table cell.
+
+The start-up controls (issue #643) pin the per-deck window policy: RAMPED sets aside the FIRST full window
+whatever its N, needs two graded windows behind it, and never applies to a deck the runner did not declare
+ramped; the REACHED controls pin the transient-completion check the runner makes before it grades anything.
 """
 import subprocess
 import sys
@@ -93,6 +97,32 @@ def _speed_file(path, cases, windows=3):
                 _levels(_fb_edges(m, windows))]
     _write(path, sig, stop)
     return path
+
+
+def _wave(plan):
+    """(ck, mc, fb) of one case whose full window j holds plan[j] = (CK rises, MC-high CK rises); window 0 opens at 0.5 ns."""
+    starts = [sum(c for c, _ in plan[:j]) for j in range(len(plan))]
+    ck = _levels(_ck_edges(starts[-1] + plan[-1][0] + 2))
+    mc = _levels([e for s, (_, hi) in zip(starts, plan) if hi > 0
+                  for e in ((0.6e-9 + s * TCK, HI), (0.8e-9 + (s + hi - 1) * TCK, LO))])
+    edges = [0.5e-9 + s * TCK for s in starts + [starts[-1] + plan[-1][0]]]
+    fb = _levels([e for x in edges for e in ((x, HI), (x + TCK / 2, LO))])
+    return ck, mc, fb
+
+
+def _plan_file(path, plans, shared_ck=False, stop=None):
+    """A wrdata file with one case per plan: the speed layout (ck mc fb per case), or the divider_tran layout when
+    shared_ck. Returns (path, last sample time)."""
+    sig = []
+    if shared_ck:
+        sig.append(_wave(plans[0])[0])
+        sig += [s for p in plans for s in _wave(p)[1:]]
+    else:
+        sig += [s for p in plans for s in _wave(p)]
+    if stop is None:
+        stop = (max(sum(c for c, _ in p) for p in plans) + 2) * TCK
+    _write(path, sig, stop)
+    return path, stop
 
 
 def _run(*args):
@@ -221,7 +251,8 @@ def test_speed_mode_wrong_n_fails(tmp_path):
     ctrl = _speed_file(tmp_path / "speedC.data", ((12, 4), (12, 4)))
     rc, out = _run(real, ctrl)
     assert rc == 1, out
-    assert _rows(out)[1][4:] == ["96", "100"], out
+    assert _rows(out)[1][4:6] == ["96", "100"], out
+    assert _rows(out)[1][6:8] == ["graded", "0.475"], out
 
 
 def test_a_code_mode_grades_four_cases(tmp_path):
@@ -234,3 +265,144 @@ def test_a_code_mode_grades_four_cases(tmp_path):
 def test_bad_usage_exits_nonzero(tmp_path):
     rc, _ = _run(_count_file(tmp_path / "div.data", ((12, 4), (11, 2))))
     assert rc != 0
+
+
+# --------------------------------------------------------------------------- start-up policy (issue #643)
+# window 0 of a ramp-started real chain: 15 CK rises and 4 MC-high, N = 124 where 100 is programmed.
+
+RAMPED_N100 = ((15, 4), (12, 4), (12, 4), (12, 4))
+SETTLED_N100 = ((12, 4),) * 4
+
+
+def test_ramped_startup_window_is_reported_not_graded(tmp_path):
+    """RAMPED: the first full window is start-up whatever its N, and the two graded windows behind it divide to 100."""
+    real = _plan_file(tmp_path / "speed.data", (RAMPED_N100, RAMPED_N100))[0]
+    ctrl = _plan_file(tmp_path / "speedC.data", (SETTLED_N100, SETTLED_N100))[0]
+    rc, out = _run(real, ctrl, "RAMPED")
+    rows = _rows(out)
+    assert rc == 0, out
+    assert [r[0] for r in rows] == ["real-625", "real-687.5", "ideal-clk-625", "ideal-clk-687.5"]
+    # FB rises, CK, MC-high, N, want, then the start-up window's own N
+    assert [r[1:7] for r in rows[:2]] == [["5", "12", "4", "100", "100", "124"]] * 2, out
+    # the last column is the first FB edge: every synthetic edge sits 0.5 ns in, sampled onto the 50 ps grid
+    assert [r[7] for r in rows] == ["0.475"] * 4, out
+    # RAMPED names the real-chain deck only: the ideal-clock control is graded on every full window
+    assert [r[1:7] for r in rows[2:]] == [["5", "12", "4", "100", "100", "graded"]] * 2, out
+
+
+def test_settled_start_with_wrong_first_full_window_fails(tmp_path):
+    """The same data under the settled rule: window 0 is graded and its N = 124 fails the case."""
+    real = _plan_file(tmp_path / "speed.data", (RAMPED_N100, RAMPED_N100))[0]
+    ctrl = _plan_file(tmp_path / "speedC.data", (SETTLED_N100, SETTLED_N100))[0]
+    rc, out = _run(real, ctrl)
+    assert rc == 1, out
+    assert [r[4:7] for r in _rows(out)[:2]] == [["inconsistent", "100", "graded"]] * 2, out
+
+
+def test_ramped_later_wrong_window_fails(tmp_path):
+    """The exemption is the first window's position, never its N: one wrong window behind it still fails."""
+    plan = ((15, 4), (12, 4), (12, 3), (12, 4))
+    real = _plan_file(tmp_path / "speed.data", (plan, plan))[0]
+    ctrl = _plan_file(tmp_path / "speedC.data", (SETTLED_N100, SETTLED_N100))[0]
+    rc, out = _run(real, ctrl, "RAMPED")
+    assert rc == 1, out
+    assert [r[4] for r in _rows(out)[:2]] == ["inconsistent", "inconsistent"], out
+
+
+def test_ramped_needs_two_graded_windows(tmp_path):
+    """Four FB edges are the floor under RAMPED: three leave one graded window, which is not enough however right it is."""
+    ctrl = _plan_file(tmp_path / "speedC.data", (SETTLED_N100, SETTLED_N100))[0]
+    real = _plan_file(tmp_path / "speed.data", (((15, 4), (12, 4)),) * 2)[0]
+    rc, out = _run(real, ctrl, "RAMPED")
+    assert rc == 1, out
+    assert [r[0:3] for r in _rows(out)[:2]] == [["real-625", "3", "no-toggle"], ["real-687.5", "3", "no-toggle"]], out
+    real = _plan_file(tmp_path / "speed.data", (RAMPED_N100[:3],) * 2)[0]   # 4 edges: one start-up window, two graded
+    rc, out = _run(real, ctrl, "RAMPED")
+    assert rc == 0, out
+    assert [r[1] for r in _rows(out)[:2]] == ["4", "4"], out
+
+
+def test_a_code_ramped_mode(tmp_path):
+    """The A-code deck under RAMPED: the start-up N is reported per case and the graded windows give 96 / 103."""
+    a0 = ((15, 0), (12, 0), (12, 0), (12, 0))
+    a7 = ((15, 7), (12, 7), (12, 7), (12, 7))
+    data = _plan_file(tmp_path / "speedA.data", (a0, a0, a7, a7))[0]
+    rc, out = _run(data, "A", "RAMPED")
+    assert rc == 0, out
+    assert [r[4:7] for r in _rows(out)] == [["96", "96", "120"]] * 2 + [["103", "103", "127"]] * 2, out
+    rc, out = _run(data, "A")
+    assert rc == 1, out
+
+
+def test_count_ramped_tags_the_startup_window(tmp_path):
+    """COUNT keeps its per-window table; under RAMPED the first line of each code is tagged start-up and not graded."""
+    plans = (RAMPED_N100, ((14, 2), (11, 2), (11, 2), (11, 2)))
+    data = _plan_file(tmp_path / "div.data", plans, shared_ck=True)[0]
+    rc, out = _run(data, "COUNT", "RAMPED")
+    rows = _rows(out)
+    assert rc == 0, out
+    assert [r[0] for r in rows] == ["N100"] * 4 + ["N90"] * 4
+    assert rows[0][4:] == ["124", "100", "start-up,", "not", "graded"], out
+    assert rows[4][4:] == ["114", "90", "start-up,", "not", "graded"], out
+    assert [r[4:6] for r in rows[1:4] + rows[5:]] == [["100", "100"]] * 3 + [["90", "90"]] * 3, out
+    assert all(len(r) == 6 for r in rows[1:4] + rows[5:]), out
+    rc, out = _run(data, "COUNT")
+    assert rc == 1, out
+
+
+def test_count_wrong_first_full_window_fails(tmp_path):
+    """A settled-start deck is graded on its first full window too: one CK cycle lost there fails."""
+    data = _count_file(tmp_path / "div.data", ((12, 4), (11, 2)), drop={5})
+    rc, out = _run(data, "COUNT")
+    assert rc == 1, out
+    assert [r[4] for r in _rows(out) if r[0] == "N100"] == ["92", "100", "100"], out
+
+
+# --------------------------------------------------------------------------- transient completion (issue #643)
+
+@pytest.mark.parametrize(("text", "seconds"), [("33n", 33e-9), ("640n", 640e-9), ("1.5u", 1.5e-6), ("150e-9", 150e-9), ("100p", 1e-10)])
+def test_parse_time(text, seconds):
+    assert grader.parse_time(text) == pytest.approx(seconds)
+
+
+@pytest.mark.parametrize("text", ["soon", "3 x", "", "33ns"])
+def test_parse_time_rejects(text):
+    with pytest.raises(ValueError):
+        grader.parse_time(text)
+
+
+def _verdict(out):
+    return out.strip().rsplit(", ", 1)[-1]
+
+
+def test_reached_requires_the_endpoint(tmp_path):
+    """REACHED passes only a transient that ran to STOP; data that stopped early is INCOMPLETE."""
+    path, stop = _plan_file(tmp_path / "elab.data", (SETTLED_N100,))
+    rc, out = _run(path, "REACHED", repr(stop))
+    assert (rc, _verdict(out)) == (0, "all values finite: reached"), out
+    assert f"last time {stop:.6e} s of {stop:.6e} s" in out
+    rc, out = _run(path, "REACHED", f"{stop * 1e9:.9f}n")
+    assert rc == 0, out
+    early, early_stop = _plan_file(tmp_path / "early.data", (SETTLED_N100,), stop=stop / 2)
+    rc, out = _run(early, "REACHED", repr(stop))
+    assert (rc, _verdict(out)) == (1, "all values finite: INCOMPLETE"), out
+    assert f"last time {early_stop:.6e} s" in out
+
+
+def test_reached_refuses_non_finite_data(tmp_path):
+    """A transient that reached its stop with a NaN in it did not elaborate anything."""
+    path, stop = _plan_file(tmp_path / "elab.data", (SETTLED_N100,))
+    lines = path.read_text().splitlines()
+    cells = lines[len(lines) // 2].split()
+    cells[1] = "nan"
+    lines[len(lines) // 2] = " ".join(cells)
+    path.write_text("\n".join(lines) + "\n")
+    rc, out = _run(path, "REACHED", repr(stop))
+    assert (rc, _verdict(out)) == (1, "non-finite value: INCOMPLETE"), out
+
+
+def test_reached_rejects_a_bad_stop(tmp_path):
+    path, stop = _plan_file(tmp_path / "elab.data", (SETTLED_N100,))
+    for args in (("REACHED", "soon"), ("REACHED",), ("REACHED", repr(stop), "33n")):
+        rc, _ = _run(path, *args)
+        assert rc != 0, args
