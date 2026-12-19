@@ -15,10 +15,11 @@ record.
   Item 6 cites the `klt yield` report of the
   charge-pump Monte Carlo, `sim/cp-mc/records/`, graded `unmet` / `check_failed`:
   the campaign fails the row-7 mismatch target; `spec_rows."6"` declares the two
-  rows' unevidenceable parts as gaps. Item 9's envelope is `unmet` /
-  `stale_evidence` at the 0.9.1 pin (see **Current verdict**); every other T1
-  item is `unmet` / `no_evidence`. Evidence is added one item at a time, each
-  citation pinning the `content_hash` of the artifact it cites.
+  rows' unevidenceable parts as gaps. Item 9's envelope is `met` at the 0.9.1
+  pin, from the Spot batch fleet cold start of 2026-12-19 (see **Current
+  verdict**); every other T1 item is `unmet` / `no_evidence`. Evidence is added
+  one item at a time, each citation pinning the `content_hash` of the artifact
+  it cites.
 - **The tier checklist** (T1-T4) is not vendored. The pinned
   `klayout-tools==0.9.1` wheel bundles it and `klt signoff` selects it on its
   own; there is no `--tiers-doc` override. Read it at the pinned tag:
@@ -28,8 +29,8 @@ record.
   the operator ruling on #223; see DR-008.)
 - **`sg13g2-lc-pll.signoff.json`**: **the verdict of record**, the committed
   output of the command below. Never hand-edit it. Besides the 11 T1 items
-  (items 1, 2, 3 and 10 `met`, the rest `unmet` / `partial_coverage`, `check_failed`,
-  `stale_evidence` or `no_evidence`), `klt` 0.9.1 also lists 3 non-T1 rows
+  (items 1, 2, 3, 9 and 10 `met`, the rest `unmet` / `partial_coverage`, `check_failed`
+  or `no_evidence`), `klt` 0.9.1 also lists 3 non-T1 rows
   (`tier_not_supported`); these are part of its output, not a design claim.
 
 ## Regenerate (cold start)
@@ -72,15 +73,17 @@ run on `push` to `main` and not only on pull requests.
 
 ## Current verdict
 
-**Not-T1, 4 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
+**Not-T1, 5 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
 for covered layers, see [`layout/README.md`](../layout/README.md) for the coverage the verdict
-excludes — item 10 repo hygiene). Item 9 testbenches reads `unmet` / `stale_evidence` at the
-0.9.1 pin: its envelope was already stale on `main` before the bump (member files such as
-`scripts/run-benches.sh` and `scripts/lib-pdk.sh` drifted after the committed cold start),
-but `klt` 0.8.0 did not detect member-level drift and graded it `met`; 0.9.1 does. The
-honest re-stamp needs a real `scripts/run-benches.sh` cold start on the Spot batch fleet
-(#242, which waits on #149) — `scripts/restamp-attest.sh 9` refuses by design, and the
-envelope was not faked to hold the tally at 5.
+excludes — item 9 testbenches, item 10 repo hygiene). Item 9 is `met` at the 0.9.1 pin since
+2026-12-19: `manifests/testbenches.attest.json` is the envelope a real `scripts/run-benches.sh`
+cold start produced on the Spot batch fleet (issue #149), so every inventoried file matches its
+pinned hash and the cold start's committed outcome is that run's `pass`. Before that the
+envelope was stale on `main`: member files such as `scripts/run-benches.sh` and
+`scripts/lib-pdk.sh` drifted after an earlier cold start, `klt` 0.8.0 did not detect
+member-level drift and graded it `met`, and 0.9.1 graded it `unmet` / `stale_evidence`.
+`scripts/restamp-attest.sh 9` refuses by design: the next drift in an inventoried file needs
+another real cold start, never a carried one.
 
 ## Attest envelopes (T1 items 1, 2, 9 and 10)
 
@@ -210,10 +213,10 @@ rather than trusting the caller to remember it:
   `scripts/run-benches.sh`. A real cold start belongs on the Spot batch fleet
   (#242, which waits on #149).
 
-Because of that last rule, item 9's CI step is **warning-only until #242**: its
-envelope is stale on `main` today, the drift is reported on every run, and the
-job stays green. #242 turns that step into an error once a real passing cold
-start is recorded.
+Because of that last rule, item 9's CI step is **warning-only until #242**: a
+drifted envelope is reported on every run and the job stays green. The envelope
+has been fresh since the 2026-12-19 Spot cold start (issue #149). #242 turns
+that step into an error.
 
 ### Why a script and not a flag
 
