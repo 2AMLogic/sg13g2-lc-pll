@@ -254,12 +254,18 @@ uvx --from "klayout-tools==0.9.1" klt signoff --attest 1 \
 # item 10's harness-tests check really runs `bash scripts/ci-harness.sh`, whose
 # `python3` must have numpy and pytest. klt 0.9.1 strips its OWN venv's `bin` from
 # the PATH that command sees, so `--with numpy --with pytest` on this invocation
-# never reaches it (#652): lend the harness an interpreter from any other
-# environment, ahead of the call
-uv venv .venv && uv pip install --python .venv/bin/python numpy pytest
-PATH="$PWD/.venv/bin:$PATH" uvx --from "klayout-tools==0.9.1" klt signoff \
-    --attest 10 --inventory manifests/repo-hygiene.inventory.json \
-    --check manifests/repo-hygiene.attest.json
+# never reaches it (#652). Use a temporary venv so the layout environment in
+# .venv is preserved; the subshell cleans up after verification.
+(
+    set -e
+    harness_venv="$(mktemp -d)"
+    trap 'rm -rf -- "$harness_venv"' EXIT
+    uv venv "$harness_venv"
+    uv pip install --python "$harness_venv/bin/python" numpy pytest
+    PATH="$harness_venv/bin:$PATH" uvx --from "klayout-tools==0.9.1" klt signoff \
+        --attest 10 --inventory manifests/repo-hygiene.inventory.json \
+        --check manifests/repo-hygiene.attest.json
+)
 ```
 
 Swapping `--check <envelope>` for `-o <envelope>` re-attests and writes — but it
