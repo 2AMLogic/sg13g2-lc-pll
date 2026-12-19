@@ -25,7 +25,6 @@ import corner_set  # noqa: E402  (the spec C-grid, defined once in sim/corner_se
 # (issue #164) adds cornerRES.lib per process name, the r3_cmc OSDI and
 # ngbehavior=hsa as sim/prescaler-div89.
 FAMILIES = ("hbt", "mos", "mim", "res")
-OSDI = "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/"
 V = 3.3
 # case: (fin, M, A, expected N)
 SPEED = [("N100-625", 625e6, 12, 4), ("N100-687.5", 687.5e6, 12, 4), ("A0-687.5", 687.5e6, 12, 0), ("A7-687.5", 687.5e6, 12, 7)]
@@ -54,7 +53,7 @@ def request(stop, cases, timeout_s):
             "temperature_c": list(corner_set.TEMPS),
             "params": params(cases),
         },
-        "options": {"osdi_preload": [OSDI + "psp103.osdi", OSDI + "r3_cmc.osdi"], "stage_model_inputs": True, "timeout_s": timeout_s,
+        "options": {"osdi_preload": corner_set.osdi_preload("r3_cmc.osdi"), "stage_model_inputs": True, "timeout_s": timeout_s,
                     "ngspice_init": ["set ngbehavior=hsa"]},
         "measurements": [{"name": n, "unit": "s", "crossings": {"signal": s, "level": 1.65, "edge": e, "from": "0", "max": 200}} for n, s, e in xs],
     }
