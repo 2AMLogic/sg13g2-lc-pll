@@ -1,7 +1,7 @@
 {
   "netlist": "cp_icp.cir",
   "engine": "ngspice",
-  "models": {"pdk": "sg13g2"},
+  "models": {"pdk": "ihp-sg13g2"},
   "analysis": {"kind": "op", "args": ""},
   "corners": {
     "process": [

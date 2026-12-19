@@ -37,7 +37,7 @@ def request(netlist, stop, t_from, params):
     return {
         "netlist": netlist,
         "engine": "ngspice",
-        "models": {"pdk": "sg13g2"},
+        "models": {"pdk": "ihp-sg13g2"},
         "analysis": {"kind": "tran", "args": f"1p {stop} 0 2p"},
         "corners": {
             "process": [{"name": b, "sections": corner_set.bundle_sections(b, FAMILIES)}

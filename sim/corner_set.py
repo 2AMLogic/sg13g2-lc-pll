@@ -10,12 +10,15 @@ name each device family uses.
 A generator states only which device families its circuit contains — the charge
 pump holds HV MOS alone, the prescaler chain HBT plus poly resistors, the
 loop-power body MOS + MIM + HBT — and keeps its own `models.pdk` string, lib
-path prefix, shards, measurements and options. Two shared pieces do live here
-because every generator that uses them must stay in lockstep: the MOS-only
-V_ctrl-variant grid both DR-007 section 3 benches (sim/pfd, sim/pump-noise)
-sweep (`mos_vctrl_corners`), and the PSP103 OSDI preload pair every HV-MOS
-request generator needs (`OSDI_PSP103` / `osdi_preload`, so `psp103.osdi` and
-`psp103_nqs.osdi` cannot drift apart).
+path prefix, shards, measurements and options. That string is the variant
+directory name `ihp-sg13g2`, never the family alias `sg13g2`, which the batch
+fleet refuses at submit while `klt sim --dry-run` reports it valid (#656);
+`scripts/check_sim_request_pdk.py` guards the request files. Two shared
+pieces do live here because every generator that uses them must stay in
+lockstep: the MOS-only V_ctrl-variant grid both DR-007 section 3 benches
+(sim/pfd, sim/pump-noise) sweep (`mos_vctrl_corners`), and the PSP103 OSDI
+preload pair every HV-MOS request generator needs (`OSDI_PSP103` /
+`osdi_preload`, so `psp103.osdi` and `psp103_nqs.osdi` cannot drift apart).
 
 Several generators run under `python3 -I`, which does not put the script's own
 directory on `sys.path`, so import this with an explicit entry (the pattern of

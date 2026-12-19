@@ -80,7 +80,7 @@ def test_options_preload_both_osdi_models_and_pin_one_thread():
     assert options["timeout_s"] == 5
     assert options["ngspice_init"] == ["set ngbehavior=hsa", "set num_threads=1"]
     assert (req["netlist"], req["engine"], req["backend"]) == ("cp_mc.spice", "ngspice", "batch")
-    assert req["models"]["pdk"] == "sg13g2"
+    assert req["models"]["pdk"] == "ihp-sg13g2"
     assert "cornerMOShv.lib" in req["models"]["lib"]
 
 

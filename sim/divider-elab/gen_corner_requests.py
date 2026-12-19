@@ -45,7 +45,7 @@ def request(stop, cases, timeout_s):
     return {
         "netlist": "divider_corner.cir",
         "engine": "ngspice",
-        "models": {"pdk": "sg13g2"},
+        "models": {"pdk": "ihp-sg13g2"},
         "analysis": {"kind": "tran", "args": f"20p {stop} 0 20p"},
         "corners": {
             "process": [{"name": b, "sections": corner_set.bundle_sections(b, FAMILIES)}

@@ -3,7 +3,7 @@
   "_bveceo_min_v": 2.2,
   "netlist": "prescaler_vce.cir",
   "engine": "ngspice",
-  "models": {"pdk": "sg13g2"},
+  "models": {"pdk": "ihp-sg13g2"},
   "analysis": {"kind": "tran", "args": "1p 24n 10n 2p"},
   "corners": {
     "process": [
