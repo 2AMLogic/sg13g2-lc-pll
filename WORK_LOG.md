@@ -10,6 +10,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-19
 
+- **PR #648**: test(sim): re-stamp item-9 attest envelope from the Spot cold start
+- **Issue #149** (closed): Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host)
+- **Issue #329** (closed): A closes-graph note in a WORK_PLAN commit body auto-closed a still-open issue (#197)
+- **Issue #494** (closed): Ratification-key reviews post truncated bodies, so their findings are unreadable on the forge
 - **PR #645**: fix(sim): ramp-start the divider elaboration and speed decks
 - **Issue #643** (closed): Divider bench fails on main since 494010f: elaboration deck has no operating point, N = 100 real-chain speed check grades inconsistent
 - **Issue #495** (closed): create-issue.sh and six other .loom scripts fail with "Argument list too long": the private-defaults config tier exceeds MAX_ARG_STRLEN
