@@ -219,13 +219,15 @@ rather than trusting the caller to remember it:
   and decks, so **any** drifted inventoried file means the committed cold-start
   `pass` cannot be carried: it would assert a bench run that never saw those
   files. The script refuses and writes nothing, and it never runs
-  `scripts/run-benches.sh`. A real cold start belongs on the Spot batch fleet
-  (#242, which waits on #149).
+  `scripts/run-benches.sh`. A real cold start belongs on the Spot batch fleet,
+  never on a dispatch worker.
 
-Because of that last rule, item 9's CI step is **warning-only until #242**: a
-drifted envelope is reported on every run and the job stays green. The envelope
-has been fresh since the 2026-12-19 Spot cold start (issue #149). #242 turns
-that step into an error.
+Item 9's CI step enforces that rule: like the item 1 and item 10 steps, a
+drifted envelope fails the job. Its `::error::` names the only re-stamp route,
+a real cold start on the Spot batch fleet with the pinned `klt` (`klt signoff
+--attest 9 --inventory sim/testbench-inventory.json -o
+manifests/testbenches.attest.json`, which runs `scripts/run-benches.sh` for
+real; PR #648 records how the 2026-12-19 run was submitted).
 
 ### Why a script and not a flag
 

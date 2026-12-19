@@ -128,14 +128,7 @@ jobs:
           echo "Run it AFTER your last edit to either workflow file - the inventory pins their bytes too. See manifests/README.md."
           exit 1
 
-      - name: Attest envelope drift - item 9 (testbenches, warning-only until #242)
-        # Warning, not error, on purpose. Item 9's envelope is stale on `main`
-        # today and its only honest fix is a real `scripts/run-benches.sh` cold
-        # start on the Spot batch fleet (#242, which waits on #149). Re-stamping
-        # it here would carry a committed `pass` forward next to fresh hashes of
-        # files that bench run never saw. So the drift is reported on every run
-        # and blocks nothing; #242 turns this step into an error. `!cancelled()`
-        # keeps it visible even when the two steps above fail.
+      - name: Attest envelope is fresh - item 9 (testbenches)
         if: ${{ !cancelled() }}
         run: |
           set -uo pipefail
@@ -151,5 +144,5 @@ jobs:
             echo "::error::klt signoff --attest 9 --check exited $rc (expected 0 or 3): sim/testbench-inventory.json or manifests/testbenches.attest.json is unreadable or malformed"
             exit 1
           fi
-          echo "::warning::manifests/testbenches.attest.json is stale: an inventoried testbench script or deck changed without the envelope being re-stamped (the drifted hashes are listed above). This is NOT failing the job: item 9's envelope carries a local_only cold start (bash scripts/run-benches.sh) that executes those files, so it can only be re-stamped from a real cold start on the Spot batch fleet - tracked in #242, which waits on #149. 'scripts/restamp-attest.sh 9' deliberately refuses while any inventoried file drifts."
-          exit 0
+          echo "::error::manifests/testbenches.attest.json is stale: an inventoried testbench script or deck changed without the envelope being re-stamped (the drifted hashes are listed above). Item 9's envelope carries a local_only cold start (bash scripts/run-benches.sh) that executes those files, so it can only be re-stamped from a real cold start in this same PR, on the Spot batch fleet with the pinned klt and never on a dispatch worker: klt signoff --attest 9 --inventory sim/testbench-inventory.json -o manifests/testbenches.attest.json. 'scripts/restamp-attest.sh 9' deliberately refuses while any inventoried file drifts. See manifests/README.md."
+          exit 1
