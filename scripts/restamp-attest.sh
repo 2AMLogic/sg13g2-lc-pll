@@ -24,8 +24,8 @@
 # ITEM 10'S INTERPRETER. Its `harness-tests` check really runs `bash scripts/ci-harness.sh`,
 # which needs numpy and pytest in the `python3` it resolves. The pinned klt runs every
 # declared command with its own venv's `bin` removed from PATH, so `--with numpy --with
-# pytest` on klt's own `uvx` invocation never reaches the harness; the script puts a second
-# environment (numpy and pytest, no klt) first on the PATH those commands see instead.
+# pytest` on klt's own `uvx` invocation never reaches the harness. The script puts a
+# temporary venv with numpy and pytest first on PATH for both klt invocations.
 #
 # THE CARRY RULE. A `local_only` outcome may be carried from the previous envelope only
 # when no drifted file can affect that command:
@@ -77,19 +77,18 @@ command -v uvx >/dev/null || {
 
 cd "${ROOT}"
 
-# Item 10's `harness-tests` check runs `bash scripts/ci-harness.sh` for real, under a PATH
-# that klt 0.9.1 has stripped of the `bin` of the venv klt itself runs in
-# (`signoff_attest._command_env()`). So numpy and pytest must come from a DIFFERENT
-# environment, put first on PATH here: one holding them and no klt, so which klt the tree
-# sees is unchanged. Items 1 and 9 declare no such command and keep the caller's PATH.
+# Keep the harness venv alive through the re-stamp and verification, even when uv
+# discards its own tool environments on exit (UV_NO_CACHE=1).
 if [ "${ITEM}" = 10 ]; then
-  HARNESS_BIN="$(uvx --from numpy --with pytest python -I -c \
-    'import os, sys; print(os.path.dirname(sys.executable))')" || {
+  HARNESS_VENV="$(mktemp -d)"
+  trap 'rm -rf -- "${HARNESS_VENV}"' EXIT
+  if ! uv venv "${HARNESS_VENV}" ||
+      ! uv pip install --python "${HARNESS_VENV}/bin/python" numpy pytest; then
     echo "restamp-attest.sh: could not build the environment that gives" >&2
-    echo "  scripts/ci-harness.sh its python3 (numpy and pytest, through uvx)" >&2
+    echo "  scripts/ci-harness.sh its python3 (numpy and pytest, through uv)" >&2
     exit 1
-  }
-  PATH="${HARNESS_BIN}:${PATH}"
+  fi
+  PATH="${HARNESS_VENV}/bin:${PATH}"
 fi
 
 # `python -I` keeps the repo root off sys.path: the program below imports json, and a

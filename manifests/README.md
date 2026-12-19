@@ -190,14 +190,12 @@ outcome carried and a `[RAN]` line for every command actually run, writes
 nothing unless the resulting envelope is `status: pass`, and then verifies the
 bytes it wrote reproduce under `--check`.
 
-For item 10 the script also supplies the harness's interpreter. `harness-tests`
-really runs `bash scripts/ci-harness.sh`, whose `python3` must have numpy and
-pytest, and the pinned klt strips its own venv's `bin` from the `PATH` that
-command sees — so the script builds a separate `uvx` environment holding numpy
-and pytest (and no klt) and puts it first on the `PATH`. Item 10 therefore
-re-stamps on a host whose system `python3` has neither (#652). A `[FAILED]`
-check prints the tail of its output, which is where the harness says why it
-stopped.
+For item 10 the script supplies the interpreter that `harness-tests` needs to
+run `bash scripts/ci-harness.sh`. The pinned klt strips its own venv's `bin`
+from the harness's `PATH`, so the script uses `uv` to create a separate
+temporary venv with numpy and pytest. Its `bin` stays first on `PATH` through
+both the re-stamp and verification, including with `UV_NO_CACHE=1`. The script
+removes the venv on exit. A `[FAILED]` check prints the tail of its output.
 
 ### The carry rule
 
