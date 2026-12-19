@@ -36,8 +36,8 @@ reached). Each bench keeps its own `parse_corner` readings, `grade_corner` check
                                           # the DR-007 section 5 run record both benches write: header, method, corners
     ru.g(x, fmt), ru.ua(x, fmt), ru.volts(x), ru.sha(path), ru.pins_line(run)
 
-Their request generators (sim/pfd/gen_pfd_corner_request.py, sim/pump-noise/gen_requests.py) share
-the write / `--check` of the files they render:
+The request generators (sim/pfd/gen_pfd_corner_request.py, sim/pump-noise/gen_requests.py,
+sim/divider-elab/gen_corner_requests.py) share the write / `--check` of the files they render:
 
     docs = gen.documents()                # {path: text}
     ru.write_generated(docs, ROOT)        # 0

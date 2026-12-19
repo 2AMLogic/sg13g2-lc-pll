@@ -27,6 +27,7 @@ bash scripts/test-lib-pdk.sh
 python3 sim/prescaler-div89/gen_requests.py --check
 python3 -I sim/pump-noise/gen_requests.py --check
 python3 -I sim/pfd/gen_pfd_corner_request.py --check
+python3 -I sim/divider-elab/gen_corner_requests.py --check
 bash scripts/test-osdi-preload.sh
 PYTHON=python3 bash scripts/test-jitter-negative.sh
 python3 -m pytest -q -p no:cacheprovider sim/test_corner_set.py sim/test_ngpin.py sim/test_record_util.py sim/cp-dc sim/loop-model sim/prescaler-g1 sim/prescaler-div89 sim/divider-elab sim/cp-mc sim/pump-noise sim/corner-verification/loop-power sim/corner-verification/vco-prescaler-load scripts/test_pfd_durations.py
