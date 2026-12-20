@@ -40,18 +40,13 @@ expect "NEG edited VCO cell detected"   "refuse:^status: different" klt diff "${
 expect "NEG keep-out intruder detected" "refuse:^status: violated" klt keepout-check "${T}/intruder.gds" --forbidden "${FORB}" --margin 20 --cells vco
 expect "NEG cut guard ring detected"    "refuse:^status: broken" klt ring-check "${T}/cut_ring.gds" --layers '[[1,0]]' --region "${RING}" --ignore-enclosed
 
-# Tamper with the fetched stream (scratch copy of the lock + stream): verify and generator refuse.
-mkdir -p "${T}/s/scripts" "${T}/s/.fetched/sg13g2-vco/layout"
-cp "${ROOT}/scripts/fetch-vco.sh" "${T}/s/scripts/"; cp "${ROOT}/reuse.lock.json" "${T}/s/"
-cp "${VCO}" "${T}/s/.fetched/sg13g2-vco/layout/vco.gds"
-printf 'X' | dd of="${T}/s/.fetched/sg13g2-vco/layout/vco.gds" bs=1 seek=100 conv=notrunc 2>/dev/null
-# fetch-vco.sh:66's own refusal (the on-disk hash differs from the lock; #283 pins the same
-# pattern for this case in test-fetch-vco.sh).
-expect "NEG tampered stream: fetch-vco --verify" \
-  "refuse:fetch-vco: MISMATCH .*: lock [0-9a-f]{64}, on disk [0-9a-f]{64}" \
-  "${T}/s/scripts/fetch-vco.sh" --verify
+# Tamper with a scratch copy of the fetched stream: the generator refuses. The fetch verifier's
+# refusal of a tampered GDS is scripts/test-fetch-vco.sh's case, which scripts/ci-harness.sh runs
+# on layout/vco.gds against a complete import (#641).
+cp "${VCO}" "${T}/vco_tampered.gds"
+printf 'X' | dd of="${T}/vco_tampered.gds" bs=1 seek=100 conv=notrunc 2>/dev/null
 # Must carry gen_top.py's own sha256 refusal, not merely exit non-zero: see scripts/lib-expect.sh.
 expect "NEG tampered stream: generator refuses"  "refuse:${REFUSAL}" \
-  "${PY}" "${ROOT}/layout/gen_top.py" --vco "${T}/s/.fetched/sg13g2-vco/layout/vco.gds" --out "${T}/x.gds"
+  "${PY}" "${ROOT}/layout/gen_top.py" --vco "${T}/vco_tampered.gds" --out "${T}/x.gds"
 
 expect_summary || exit 1
