@@ -10,6 +10,18 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-19
 
+- **PR #659**: refactor: reuse shared generated-file helpers for divider requests
+- **Issue #654** (closed): Reuse the shared generated-file check for divider corner requests
+- **PR #658**: fix(sim): name the ihp-sg13g2 variant in sim requests and guard it
+- **Issue #656** (closed): sim: request generators still name models.pdk sg13g2, which the batch preflight refuses
+- **PR #657**: test(sim): re-run divider corner grids with the NQS preload audited
+- **Issue #647** (closed): Divider corner records ran without psp103_nqs.osdi: all 1,316 HV MOS model cards ignored; re-run the C-grid
+- **PR #655**: fix: give the item-10 re-stamp a python3 that has numpy and pytest
+- **Issue #652** (closed): scripts/restamp-attest.sh 10 refuses on a dispatch worker: the harness never sees numpy or pytest
+- **PR #653**: ci: fail the item-9 attest check on a drifted testbenches envelope
+- **Issue #242** (closed): Enforce the item-9 attest check in CI once testbenches.attest.json comes from a real cold start
+- **PR #650**: fix(sim): preload the NQS model in divider corner requests
+- **Issue #649** (closed): Load pinned NQS OSDI in divider corner-grid requests
 - **PR #648**: test(sim): re-stamp item-9 attest envelope from the Spot cold start
 - **Issue #149** (closed): Divider speed decks use PSP RF models but never load psp103_nqs.osdi (attest 9 fails on a clean host)
 - **Issue #329** (closed): A closes-graph note in a WORK_PLAN commit body auto-closed a still-open issue (#197)
