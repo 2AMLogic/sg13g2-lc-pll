@@ -749,6 +749,41 @@ def _with_undrawn(drawn, failed):
     return drawn + [(L["net"], None) for L in failed]
 
 
+def _pin_model(blocks):
+    """Seed both routing planes with every terminal landing before drawing any leg."""
+    metal = _Metal()
+    pins_of = collections.defaultdict(list)
+    for block in blocks.values():
+        for pin in block.pins:
+            pins_of[pin["net"]].append(pin)
+            for plane in (H_ROLE, V_ROLE):
+                metal.add(plane, pin["net"], [_pad(pin)])
+    return metal, pins_of
+
+
+def channel_plan(blocks, y_top):
+    """Route single-row arrays with distinct Metal3 escape columns to Metal2 tracks.
+
+    Chain a net's pins west to east along one track above the devices. The port's
+    facing stub separates the source and drain columns from their gate. Validate
+    each complete leg against the same pad and metal model as the block planner.
+    """
+    metal, pins_of = _pin_model(blocks)
+    conn = {}
+    for index, (net, pins) in enumerate(sorted(pins_of.items())):
+        y = y_top + TRUNK_MARGIN_UM + index * TRACK_UM
+        pins.sort(key=lambda pin: pin["x"])
+        legs = []
+        for a, b in zip(pins, pins[1:]):
+            x1, x2 = (_stub_end(p, W_PAD_UM)[0] for p in (a, b))
+            leg = _leg(metal, net, a, b, [(x1, y, H_ROLE), (x2, y, V_ROLE)], W_PAD_UM, V_ROLE)
+            if leg is None:
+                raise PlanError(f"{net}: channel blocked between {_ref(a)} and {_ref(b)}")
+            legs.append(leg)
+        conn[net] = {"pins": [_ref(p) for p in pins], "legs": legs}
+    return conn, [], metal
+
+
 def plan(blocks, order, rails, y_top):
     """The connectivity plan of a routed cell.
 
@@ -756,16 +791,8 @@ def plan(blocks, order, rails, y_top):
     stars (the tap rings' nets); y_top: the tallest block top. Returns
     ({net: {"pins", "legs"}} in gen-compose's shape, [nets with a leg the model rejected],
     the rectangle model itself -- callers use it to place port labels on clear ground)."""
-    metal = _Metal()
-    pins_of = collections.defaultdict(list)
-    device_nets = set()
-    for b in blocks.values():
-        for p in b.pins:
-            metal.add(H_ROLE, p["net"], [_pad(p)])
-            metal.add(V_ROLE, p["net"], [_pad(p)])
-            pins_of[p["net"]].append(p)
-            if not _is_tap(p):
-                device_nets.add(p["net"])
+    metal, pins_of = _pin_model(blocks)
+    device_nets = {net for net, pins in pins_of.items() if any(not _is_tap(p) for p in pins)}
     conn = {n: {"pins": [_ref(p) for p in ps], "legs": []} for n, ps in pins_of.items()}
     for bid in order:
         for net, leg in intra(metal, blocks[bid], rails, device_nets):

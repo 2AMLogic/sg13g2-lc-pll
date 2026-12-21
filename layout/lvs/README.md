@@ -1,7 +1,9 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `3828d127…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 17 nets, 70 devices and 5 pins matched out of 2877 / 1058 / 20 layout and 514 / 1033 / 9 reference.**
-The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (#343, below); a per-cell match is not a top-level verdict. Latest top-level run: the last section ("VCO pin bump and ground tie", 2026-12-21), where the VCO's `TE` and `RE` resistors pair and the layout-only pin `0` is gone; the tool gaps `2AMLogic/klayout-tools#7855` and `#7856` are closed and read as fixed in the section before it, and what is left is layout: the four placement-only cells (#665) and top-level connections. Nothing here is a top-level `match`.
+**Item 4 remains `unmet`.** On the shipped stream `3115dce0…`, the subcircuit-call runset comparison
+pairs 175 devices, 70 nets and eight pins. Both top-level reports return `mismatch`. The PFD, charge pump
+and loop filter each match their own design subcircuit. The lock detector pairs 39 of 40 devices.
+The remaining resistor-body discrepancy is tracked in [#677](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677).
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -512,3 +514,42 @@ envelope for all ten: `lcpll_cp.flatten` and `lcpll_loopfilter` (`curated sg13g2
 Item 4 stays `unmet`; `manifests/sg13g2-lc-pll.signoff.json` is regenerated for items 2 and 3 only. What a `match`
 still needs: the four cells routed (#665), the `DN` / `FB` conductor separated, and the VCO-internal pairs around
 `TE` / `RE`.
+
+## PFD and lock-detector channel routing (#665, 2026-12-21)
+
+All 14 LVS envelopes refer to the shipped stream `3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea`.
+From each cell directory, `klt lvs request.flatten.json --format json -o <cell>.flatten.lvs.json`
+selects the named subcircuit in the committed `design/netlist/pll_top.spice`. The generator and
+curated comparison used `klt 0.9.3.dev5517+g9fff520e45e2`, Python KLayout 0.30.13 and IHP Open PDK
+v0.3.0 (`5cccb161`). Counts below are layout / reference / paired.
+
+| Flattened reference | Verdict | Devices | Nets | Pins |
+|---|---|---|---|---|
+| `pfd` | match | 66 / 66 / 66 | 37 / 37 / 37 | 6 / 6 / 6 |
+| `lock_detector` | mismatch | 40 / 40 / 39 | 23 / 24 / 20 | 5 / 5 / 5 |
+
+The PFD pairs 33 nMOS and 33 pMOS. The lock detector pairs all 19 nMOS, 18 pMOS and two
+`cap_cmim`. Both comparisons verify the MOS bodies and compare W and L. Diffusion areas and
+perimeters are secondary parameters. The lock-detector passive comparison excludes placeholder
+C/R values and secondary capacitor A/P and resistor L/W/A/P. The hierarchical requests for
+these two cells still return `mismatch`. The PFD negative control moves the gate of the single
+4 µm `XMN` in `inv2x_hv` from A to VSS in a scratch copy. The same request then returns `mismatch`.
+
+The lock-detector envelope reports `device.unmatched` for `PU` and `net.merged` for `SUB!`.
+Running `klt extract layout/top.gds --top lcpll_lockdet --deck sg13g2` gives the 500 × 0.5 µm
+`rhigh` a VSS bulk. Its schematic card reads `XRPU VDD VWIN sub! rhigh`. The p-substrate is shared
+with the nMOS VSS taps, so wiring a separate tap island cannot give the resistor an independent body.
+The authoritative SG13G2 source needs a substrate-net decision before a matching comparison and a
+positive-to-negative control can be recorded. The SG13CMOS5L sibling corrected this terminal in
+its schematic. [SG13G2 dependency](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677) · [Sibling source correction](https://github.com/2AMLogic/sg13g2-pll/pull/138)
+
+The charge-pump flattened comparison and the loop-filter curated comparison still match, with
+63 and 16 paired devices respectively. All three matching requests turn to mismatches in
+`scripts/test-lvs-cells-negative.sh`. The loop-filter native runset still mismatches. The divider
+and prescaler remain placement-only, with zero and 25 devices paired in their flattened curated
+comparisons. Those comparisons omit HBT extraction.
+
+Both top-level requests ran with `klt 0.10.10.dev175+g9d5339f659a0` and native KLayout 0.30.12.
+`top.subckt.lvs.json` records 1058 / 1033 / 175 devices, 2620 / 514 / 70 nets and 21 / 9 / 8 pins.
+The preceding stream paired 70 devices, 17 nets and five pins. The raw-card runset pairs zero.
+Every envelope passed `klt lvs --check` from its report directory.

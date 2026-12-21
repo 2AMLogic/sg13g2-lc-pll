@@ -1548,32 +1548,32 @@
    "undrawn_only_ports": []
   },
   {
-   "area_um2": 1333.0,
+   "area_um2": 12579.0,
    "bbox_um": [
-    -1.25,
-    -1.25,
-    48.58,
-    25.5
+    -1.49,
+    -1.79,
+    277.61,
+    43.28
    ],
    "cell": "lcpll_pfd",
    "commands": [
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 8, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 4, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_pfd_nfet_w2_l0p5 -o lcpll_pfd_nfet_w2_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 1, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 4.0}\" --cell-name lcpll_pfd_nfet_w4_l0p5 -o lcpll_pfd_nfet_w4_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 1, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_pfd_pfet_w10_l0p5 -o lcpll_pfd_pfet_w10_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 8, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 4, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_pfd_pfet_w5_l0p5 -o lcpll_pfd_pfet_w5_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 32, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_pfd_nfet_w2_l0p5 -o lcpll_pfd_nfet_w2_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 1, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 4.0}\" --cell-name lcpll_pfd_nfet_w4_l0p5 -o lcpll_pfd_nfet_w4_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 1, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_pfd_pfet_w10_l0p5 -o lcpll_pfd_pfet_w10_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 32, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_pfd_pfet_w5_l0p5 -o lcpll_pfd_pfet_w5_l0p5.gds --format json",
     "klt gen-compose lcpll_pfd.compose.json --format json"
    ],
    "device_units": 66,
    "gds": "layout/build/cells/lcpll_pfd.gds",
    "generator": "python layout/gen_cells.py --blocks lcpll_pfd",
-   "geometry_sha256": "4b07c50b7746bb2882c983b27c6d8d0edf5cf01974ec7bd4b9929b89691f8304",
+   "geometry_sha256": "01a708093fb3957975f87aed49f62ef2817ac325cda965c34032e0ccecd48505",
    "groups": [
     {
      "bbox_um": [
       -1.25,
       -1.25,
-      14.77,
-      14.13
+      118.53,
+      4.17
      ],
      "generator": "mos_array",
      "id": "lcpll_pfd_nfet_w2_l0p5",
@@ -1584,13 +1584,14 @@
      },
      "params": {
       "add_guard_ring": true,
-      "cols": 8,
+      "cols": 32,
       "dummy": 0,
       "fingers": 1,
       "flavor": "nfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
-      "rows": 4,
+      "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 2.0
@@ -1609,7 +1610,7 @@
      "id": "lcpll_pfd_nfet_w4_l0p5",
      "klass": "nfet",
      "origin_um": {
-      "x": 20.02,
+      "x": 129.78,
       "y": 0.0
      },
      "params": {
@@ -1619,6 +1620,7 @@
       "fingers": 1,
       "flavor": "nfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
       "rows": 1,
       "topology": "array",
@@ -1630,58 +1632,64 @@
     },
     {
      "bbox_um": [
-      -0.62,
-      -0.62,
-      1.96,
-      11.540000000000001
+      -1.79,
+      -1.79,
+      3.13,
+      12.71
      ],
      "generator": "mos_array",
      "id": "lcpll_pfd_pfet_w10_l0p5",
      "klass": "pfet",
      "origin_um": {
-      "x": 27.86,
+      "x": 143.62,
       "y": 0.0
      },
      "params": {
+      "add_guard_ring": true,
       "cols": 1,
       "dummy": 0,
       "fingers": 1,
       "flavor": "pfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
       "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 10.0
      },
+     "tap_net": "VDD",
      "units": 1
     },
     {
      "bbox_um": [
-      -0.62,
-      -0.62,
-      14.14,
-      25.5
+      -1.79,
+      -1.79,
+      119.07000000000001,
+      7.71
      ],
      "generator": "mos_array",
      "id": "lcpll_pfd_pfet_w5_l0p5",
      "klass": "pfet",
      "origin_um": {
-      "x": 34.44,
+      "x": 158.54,
       "y": 0.0
      },
      "params": {
-      "cols": 8,
+      "add_guard_ring": true,
+      "cols": 32,
       "dummy": 0,
       "fingers": 1,
       "flavor": "pfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
-      "rows": 4,
+      "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 5.0
      },
+     "tap_net": "VDD",
      "units": 32
     }
    ],
@@ -1690,13 +1698,13 @@
    "port_labels": {
     "DN": {
      "layer": "8/25",
-     "x_um": 1.13,
-     "y_um": 10.96
+     "x_um": 90.89,
+     "y_um": 1.0
     },
     "FB": {
      "layer": "8/25",
-     "x_um": 0.67,
-     "y_um": 6.03
+     "x_um": 49.29,
+     "y_um": 2.71
     },
     "REF": {
      "layer": "8/25",
@@ -1705,18 +1713,18 @@
     },
     "UP": {
      "layer": "8/25",
-     "x_um": 4.61,
-     "y_um": 7.64
+     "x_um": 68.45,
+     "y_um": 1.0
     },
     "VDD": {
      "layer": "8/25",
-     "x_um": 28.07,
-     "y_um": 5.0
+     "x_um": 157.21,
+     "y_um": 2.96
     },
     "VSS": {
      "layer": "8/25",
-     "x_um": 0.21,
-     "y_um": 1.0
+     "x_um": 128.92,
+     "y_um": 2.46
     }
    },
    "ports": [
@@ -1728,34 +1736,352 @@
     "VSS"
    ],
    "ports_unlabelled": [],
+   "routing": {
+    "group_gap_um": 10.0,
+    "interior_channel_um": 2.0,
+    "legs": {
+     "DN": 6,
+     "FB": 3,
+     "REF": 3,
+     "UP": 6,
+     "VDD": 34,
+     "VSS": 27,
+     "XED_DN.XD5": 3,
+     "XED_DN.XN1.mid1": 1,
+     "XED_DN.d1": 3,
+     "XED_DN.d2": 3,
+     "XED_DN.d3": 3,
+     "XED_DN.d4": 3,
+     "XED_DN.ntmp": 4,
+     "XED_UP.XD5": 3,
+     "XED_UP.XN1.mid1": 1,
+     "XED_UP.d1": 3,
+     "XED_UP.d2": 3,
+     "XED_UP.d3": 3,
+     "XED_UP.d4": 3,
+     "XED_UP.ntmp": 4,
+     "XLD.RB": 3,
+     "XLD.SB": 3,
+     "XLD.XNQ.mid1": 1,
+     "XLD.XNQB.mid1": 1,
+     "XLU.RB": 3,
+     "XLU.SB": 3,
+     "XLU.XNQ.mid1": 1,
+     "XLU.XNQB.mid1": 1,
+     "XNR.mid1": 1,
+     "net1": 4,
+     "net2": 4,
+     "reset": 5,
+     "reset_d1": 3,
+     "reset_d2": 3,
+     "reset_raw": 4,
+     "set_dn": 3,
+     "set_up": 3
+    },
+    "nets": [
+     {
+      "landed_on_block": true,
+      "length_um": 306.41,
+      "net": "DN",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 354.27000000000004,
+      "net": "UP",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 533.6,
+      "net": "reset",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 334.15,
+      "net": "XED_DN.ntmp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 379.51000000000005,
+      "net": "XED_UP.ntmp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 444.57000000000005,
+      "net": "net1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 451.0500000000001,
+      "net": "net2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 476.7100000000001,
+      "net": "reset_raw",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 240.3000000000001,
+      "net": "FB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 245.16000000000003,
+      "net": "REF",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 261.89,
+      "net": "XED_DN.XD5",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 267.87000000000006,
+      "net": "XED_DN.d1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 272.7300000000001,
+      "net": "XED_DN.d2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 277.59000000000003,
+      "net": "XED_DN.d3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 282.45,
+      "net": "XED_DN.d4",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 295.91,
+      "net": "XED_UP.XD5",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 301.89,
+      "net": "XED_UP.d1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 306.75000000000006,
+      "net": "XED_UP.d2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 311.61,
+      "net": "XED_UP.d3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 316.47,
+      "net": "XED_UP.d4",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 333.6700000000001,
+      "net": "XLD.RB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 334.79,
+      "net": "XLD.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 353.11,
+      "net": "XLU.RB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 354.23,
+      "net": "XLU.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 384.51,
+      "net": "reset_d1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 368.88,
+      "net": "reset_d2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 421.5300000000001,
+      "net": "set_dn",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 433.87000000000006,
+      "net": "set_up",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 43.5,
+      "net": "XED_DN.XN1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 54.84,
+      "net": "XED_UP.XN1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 67.80000000000001,
+      "net": "XLD.XNQ.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 69.42,
+      "net": "XLD.XNQB.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 74.28,
+      "net": "XLU.XNQ.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 75.9,
+      "net": "XLU.XNQB.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 77.52000000000002,
+      "net": "XNR.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1148.28,
+      "net": "VDD",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1064.99,
+      "net": "VSS",
+      "routed": true,
+      "status": "routed"
+     }
+    ],
+    "planes": {
+     "horizontal": "metal2",
+     "vertical": "metal3"
+    },
+    "planner": "layout/cells/routing.py",
+    "rails": [
+     "VDD",
+     "VSS"
+    ],
+    "requested": true,
+    "single_pin_nets": [],
+    "status": "routed",
+    "unrouted_nets": []
+   },
    "status": "drawn",
    "subckt": "pfd",
    "undrawn_devices": [],
    "undrawn_only_ports": []
   },
   {
-   "area_um2": 27090.4,
+   "area_um2": 42391.3,
    "bbox_um": [
-    0.0,
-    -1.25,
-    500.84,
-    52.84
+    -0.63,
+    -1.79,
+    524.86,
+    78.88
    ],
    "cell": "lcpll_lockdet",
    "commands": [
     "klt gen cap_array --pdk ihp-sg13g2 --params \"{\\\"num\\\": 2, \\\"plate_h_um\\\": 45.0, \\\"plate_w_um\\\": 45.0}\" --cell-name lcpll_lockdet_cmim_w45_l45 -o lcpll_lockdet_cmim_w45_l45.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 1, \\\"dogbone_terminals\\\": true, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 12.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 0.25}\" --cell-name lcpll_lockdet_nfet_w0p25_l12 -o lcpll_lockdet_nfet_w0p25_l12.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 5, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 3, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_lockdet_nfet_w2_l0p5 -o lcpll_lockdet_nfet_w2_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 2.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_lockdet_nfet_w2_l2 -o lcpll_lockdet_nfet_w2_l2.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 5, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 3, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l0p5 -o lcpll_lockdet_pfet_w5_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 2.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l2 -o lcpll_lockdet_pfet_w5_l2.gds --format json",
-    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 500.0, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_lockdet_resrhigh_w0p5_l500 -o lcpll_lockdet_resrhigh_w0p5_l500.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 1, \\\"dogbone_terminals\\\": true, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 12.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 0.25}\" --cell-name lcpll_lockdet_nfet_w0p25_l12 -o lcpll_lockdet_nfet_w0p25_l12.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 15, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_lockdet_nfet_w2_l0p5 -o lcpll_lockdet_nfet_w2_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 2.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_lockdet_nfet_w2_l2 -o lcpll_lockdet_nfet_w2_l2.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 15, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l0p5 -o lcpll_lockdet_pfet_w5_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 2.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l2 -o lcpll_lockdet_pfet_w5_l2.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 500.0, \\\"num\\\": 1, \\\"rows\\\": 2, \\\"width_um\\\": 0.5}\" --cell-name lcpll_lockdet_resrhigh_w0p5_l500 -o lcpll_lockdet_resrhigh_w0p5_l500.gds --format json",
+    "klt gen guard_ring --pdk ihp-sg13g2 --params \"{\\\"add_well\\\": false, \\\"contacts_per_side\\\": 2, \\\"inner_height_um\\\": 2.0, \\\"inner_width_um\\\": 3.0, \\\"ring_width_um\\\": 0.42}\" --cell-name lcpll_lockdet_subtap -o lcpll_lockdet_subtap.gds --format json",
     "klt gen-compose lcpll_lockdet.compose.json --format json"
    ],
    "device_units": 40,
    "gds": "layout/build/cells/lcpll_lockdet.gds",
    "generator": "python layout/gen_cells.py --blocks lcpll_lockdet",
-   "geometry_sha256": "8efc570a5b7763763c4ebe2ce69b7d7347c65d0f3fcf247d8afea9336dc131df",
+   "geometry_sha256": "3df1e5ac1b06367796ed02b5dd52eda32f34795b98d44049bcfea822faac9738",
    "groups": [
     {
      "bbox_um": [
@@ -1789,7 +2115,7 @@
      "id": "lcpll_lockdet_nfet_w0p25_l12",
      "klass": "nfet",
      "origin_um": {
-      "x": 96.9,
+      "x": 102.9,
       "y": 0.0
      },
      "params": {
@@ -1800,6 +2126,7 @@
       "fingers": 1,
       "flavor": "nfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 12.0,
       "rows": 1,
       "topology": "array",
@@ -1813,25 +2140,26 @@
      "bbox_um": [
       -1.25,
       -1.25,
-      9.55,
-      10.81
+      54.95,
+      4.17
      ],
      "generator": "mos_array",
      "id": "lcpll_lockdet_nfet_w2_l0p5",
      "klass": "nfet",
      "origin_um": {
-      "x": 116.44,
+      "x": 128.44,
       "y": 0.0
      },
      "params": {
       "add_guard_ring": true,
-      "cols": 5,
+      "cols": 15,
       "dummy": 0,
       "fingers": 1,
       "flavor": "nfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
-      "rows": 3,
+      "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 2.0
@@ -1843,14 +2171,14 @@
      "bbox_um": [
       -1.25,
       -1.25,
-      10.57,
+      14.57,
       4.17
      ],
      "generator": "mos_array",
      "id": "lcpll_lockdet_nfet_w2_l2",
      "klass": "nfet",
      "origin_um": {
-      "x": 131.24,
+      "x": 194.64,
       "y": 0.0
      },
      "params": {
@@ -1860,6 +2188,7 @@
       "fingers": 1,
       "flavor": "nfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 2.0,
       "rows": 1,
       "topology": "array",
@@ -1871,58 +2200,64 @@
     },
     {
      "bbox_um": [
-      -0.62,
-      -0.62,
-      8.92,
-      19.18
+      -1.79,
+      -1.79,
+      55.49,
+      7.71
      ],
      "generator": "mos_array",
      "id": "lcpll_lockdet_pfet_w5_l0p5",
      "klass": "pfet",
      "origin_um": {
-      "x": 147.06,
+      "x": 220.46,
       "y": 0.0
      },
      "params": {
-      "cols": 5,
+      "add_guard_ring": true,
+      "cols": 15,
       "dummy": 0,
       "fingers": 1,
       "flavor": "pfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 0.5,
-      "rows": 3,
+      "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 5.0
      },
+     "tap_net": "VDD",
      "units": 15
     },
     {
      "bbox_um": [
-      -0.62,
-      -0.62,
-      9.94,
-      6.54
+      -1.79,
+      -1.79,
+      15.11,
+      7.71
      ],
      "generator": "mos_array",
      "id": "lcpll_lockdet_pfet_w5_l2",
      "klass": "pfet",
      "origin_um": {
-      "x": 160.6,
+      "x": 287.74,
       "y": 0.0
      },
      "params": {
+      "add_guard_ring": true,
       "cols": 3,
       "dummy": 0,
       "fingers": 1,
       "flavor": "pfet",
       "gate_contact": true,
+      "interior_channel_um": 2.0,
       "l_um": 2.0,
       "rows": 1,
       "topology": "array",
       "voltage_flavor": "hv",
       "w_um": 5.0
      },
+     "tap_net": "VDD",
      "units": 3
     },
     {
@@ -1936,18 +2271,42 @@
      "id": "lcpll_lockdet_resrhigh_w0p5_l500",
      "klass": "rhigh",
      "origin_um": {
-      "x": 0.0,
-      "y": 52.34
+      "x": 10.0,
+      "y": 58.34
      },
      "params": {
       "dummy": 0,
       "flavor": "rhigh",
       "length_um": 500.0,
       "num": 1,
-      "rows": 1,
+      "rows": 2,
       "width_um": 0.5
      },
      "units": 1
+    },
+    {
+     "bbox_um": [
+      -0.18,
+      -0.18,
+      4.0200000000000005,
+      3.02
+     ],
+     "generator": "guard_ring",
+     "id": "lcpll_lockdet_subtap",
+     "klass": "ptap",
+     "origin_um": {
+      "x": 520.84,
+      "y": 0.0
+     },
+     "params": {
+      "add_well": false,
+      "contacts_per_side": 2,
+      "inner_height_um": 2.0,
+      "inner_width_um": 3.0,
+      "ring_width_um": 0.42
+     },
+     "tap_net": "sub!",
+     "units": 0
     }
    ],
    "netlist": "design/netlist/pll_top.spice",
@@ -1955,28 +2314,28 @@
    "port_labels": {
     "DN": {
      "layer": "8/25",
-     "x_um": 118.85,
+     "x_um": 132.85,
      "y_um": 2.71
     },
     "LOCK": {
      "layer": "8/25",
-     "x_um": 133.87,
-     "y_um": 1.0
+     "x_um": 295.61,
+     "y_um": 2.5
     },
     "UP": {
      "layer": "8/25",
-     "x_um": 117.11,
+     "x_um": 136.59,
      "y_um": 2.71
     },
     "VDD": {
      "layer": "8/25",
-     "x_um": 140.35,
-     "y_um": 1.0
+     "x_um": 286.41,
+     "y_um": 2.96
     },
     "VSS": {
-     "layer": "67/25",
-     "x_um": 0.0,
-     "y_um": 23.1
+     "layer": "8/25",
+     "x_um": 193.78,
+     "y_um": 1.46
     }
    },
    "ports": [
@@ -1987,6 +2346,220 @@
     "VSS"
    ],
    "ports_unlabelled": [],
+   "routing": {
+    "group_gap_um": 10.0,
+    "interior_channel_um": 2.0,
+    "legs": {
+     "DN": 3,
+     "ERR": 6,
+     "ERRD": 4,
+     "LOCK": 3,
+     "UP": 3,
+     "VDD": 19,
+     "VSS": 17,
+     "VWIN": 6,
+     "WIDE": 2,
+     "XDW.d1": 3,
+     "XDW.d2": 3,
+     "XDW.d3": 3,
+     "XNW.mid1": 1,
+     "XSCH.nn": 2,
+     "XSCH.np": 2,
+     "XXOR.XN1.mid1": 1,
+     "XXOR.XN2.mid1": 1,
+     "XXOR.XN3.mid1": 1,
+     "XXOR.XN4.mid1": 1,
+     "XXOR.n1": 6,
+     "XXOR.n2": 4,
+     "XXOR.n3": 4,
+     "nwide": 4,
+     "sub!": 1
+    },
+    "nets": [
+     {
+      "landed_on_block": true,
+      "length_um": 806.91,
+      "net": "ERR",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1090.8200000000004,
+      "net": "VWIN",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 978.1300000000003,
+      "net": "XXOR.n1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 675.96,
+      "net": "ERRD",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 695.99,
+      "net": "XXOR.n2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 698.7299999999999,
+      "net": "XXOR.n3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 701.4700000000001,
+      "net": "nwide",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 438.21999999999997,
+      "net": "DN",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 460.9,
+      "net": "LOCK",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 453.91999999999996,
+      "net": "UP",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 482.99,
+      "net": "XDW.d1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 487.84999999999997,
+      "net": "XDW.d2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 492.71000000000004,
+      "net": "XDW.d3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 426.35999999999996,
+      "net": "WIDE",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 290.43999999999994,
+      "net": "XSCH.nn",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 284.42,
+      "net": "XSCH.np",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 143.86,
+      "net": "XNW.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 148.72,
+      "net": "XXOR.XN1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 150.34,
+      "net": "XXOR.XN2.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 151.96,
+      "net": "XXOR.XN3.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 153.58,
+      "net": "XXOR.XN4.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 2579.1900000000005,
+      "net": "VDD",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 2420.87,
+      "net": "VSS",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 155.8400000000001,
+      "net": "sub!",
+      "routed": true,
+      "status": "routed"
+     }
+    ],
+    "planes": {
+     "horizontal": "metal2",
+     "vertical": "metal3"
+    },
+    "planner": "layout/cells/routing.py",
+    "rails": [
+     "VDD",
+     "VSS",
+     "sub!"
+    ],
+    "requested": true,
+    "single_pin_nets": [],
+    "status": "routed",
+    "unrouted_nets": []
+   },
    "status": "drawn",
    "subckt": "lock_detector",
    "undrawn_devices": [],
