@@ -61,6 +61,8 @@ LVS_STREAM_SHA="$(sha256sum "${G}" | cut -d' ' -f1)"
 lvs_fresh_check() {
   "${PY}" -I "${ROOT}/scripts/lvs_fresh_check.py" "$@"
 }
+expect "PSN, PSP, VCP and VSS each connect on separate conductors" ok \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${G}"
 expect "committed LVS envelopes pin the shipped stream" ok lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}"
 
 # layout/gen_integrated.py's digest() is billed as writer-independent, so a KLayout read->write->read

@@ -76,7 +76,8 @@ One table row per block in `layout/cells/routing_contract.py` (`TABLE`, which `g
 `lock_detector`: cell name, `.subckt`, netlist file), plus `layout/cells/prescaler.py` (its tank-loading input group
 is placed first), on shared `cells/common.py`: flatten the `.subckt`, group identical (class, W, L) devices
 (`m=` expanded to units), draw each group with `klt gen mos_array|res_array|cap_array|bjt_array`, place groups with
-`klt gen-compose` (placement only; routing is #35), and put one text label per `.subckt` port on a drawn
+`klt gen-compose` (placement only for four cells; the charge pump and the loop filter are also wired intra-cell by
+`layout/cells/routing.py`'s explicit-leg plan, #343), and put one text label per `.subckt` port on a drawn
 terminal of that net — stamped on the SG13G2 metal text purpose `<layer>/25` (`8/25`, `67/25`, `126/25` across
 these six cells), which both the PDK `sg13g2.lvs` runset and `klt`'s curated `sg13g2` `EXTRACTION_DECK.metal_labels`
 read as pin/net text (#416; drawing-purpose `*/0` texts are ignored by `sg13g2.lvs`). `layout/cells.provenance.json` holds the cell list, area (bbox), generator command, klt
@@ -165,24 +166,28 @@ in the netlists (#164, PR #169), so the resistors are drawn with `klt gen res_ar
   `layout/cells.provenance.json`; scratch `build_block(..., route=True)` trials, `klt 0.9.3.dev2575+g6bd18bbc8637`; evidence —
   the compose request and routing report per trial — under [`layout/routing/cells/`](routing/cells/)):
 
-  | Cell | Intra-cell routing | Per-cell `klt lvs` |
+  | Cell | Intra-cell routing | Per-cell `klt lvs` (curated `sg13g2` unless named) |
   |---|---|---|
-  | `lcpll_loopfilter` | routed by `klt gen-compose` (metal2 + metal3 planes), 4 of 4 nets, guard rings tied; the two `rppd` are folded onto 2 rows so the router can escape | `mismatch` (0 of 16 devices, 0 nets paired though the class census is equal), `2AMLogic/klayout-tools#6960` |
-  | `lcpll_cp` | **not routed**: tried routed (#347, re-verified by #346: 7 of 18 nets routed, 11 unrouted — `ICN, ICP, XLEGN.sw, XLEGP.sw, VDUMP, DNB, UPB, VOUT, XBIAS.nx, VSS, VDD`, `crosses already-routed net`), so the cell stays placement-only, `pfet` groups still ringless, `2AMLogic/klayout-tools#6961` | `mismatch` (layout 63 flat devices vs 4 in the reference hierarchy), not a meaningful compare while unrouted |
+  | `lcpll_loopfilter` | **routed** (#343): `layout/cells/routing.py` plans one explicit leg per connection and `klt gen-compose` draws them on the metal2/metal3 plane pair, 4 of 4 nets; no MOS, so a `guard_ring` substrate-tie island on `VSS` covers the `rppd` bodies; the two `rppd` are folded onto 2 rows | **`match`** (16 of 16 devices — 14 `cap_cmim`, 2 `rppd` — 4 of 4 nets, 3 of 3 pins; passive values are placeholder-excluded, see `layout/lvs/README.md`) |
+  | `lcpll_cp` | **routed** (#343, 2026-12-21; the #346 trial with the automatic router left 11 of 18 nets unrouted): same explicit-leg plan, 18 of 18 nets, `nfet` rings on `VSS` and `pfet` rings / n-wells on `VDD` | **`match`** against the flattened reference (`request.flatten.json`, `options.flatten_reference`): 63 of 63 devices — `nfet` 35, `pfet` 28 — 18 of 18 nets, 6 of 6 pins. The hierarchical request stays `mismatch` (`topology.hierarchy_mismatch`) |
   | `lcpll_pfd` | **not routed**: trial left 4 of 37 nets routed, 33 unrouted (`crosses already-routed net`; `VDD` and `VSS` both partial) — stays placement-only, `2AMLogic/klayout-tools#6961` | `mismatch` (66 layout devices, 0 paired; flat layout vs 6-circuit reference hierarchy) |
   | `lcpll_lockdet` | **not routed**: trial left 5 of 23 nets routed, 18 unrouted (crosses; `VDD` partial, `VSS` unrouted; 0.21 um `metal2.space.1` spacing diagnostics on `DN`, `XXOR.XN1.mid1`, `XXOR.XN2.mid1`) — stays placement-only | `mismatch` (40 layout devices, 0 paired; hierarchy mismatch) |
-  | `lcpll_divider` | **not routed**: trial left 36 of 288 nets routed, 252 unrouted (crosses; `IREF`, `VDD`, `VSS` all partial; single-pin `INP`/`INN` kept out of the request) — stays placement-only | `mismatch` (617 layout devices — the 4 HBT units are not a curated-deck class — 0 paired; hierarchy mismatch) |
+  | `lcpll_divider` | **not routed**: trial left 36 of 288 nets routed, 252 unrouted (crosses; `IREF`, `VDD`, `VSS` all partial; single-pin `INP`/`INN` kept out of the request) — stays placement-only | `mismatch` (667 layout devices since the 2026-12-21 regeneration, 617 at the trial — the 4 HBT units are not a curated-deck class — 0 paired; hierarchy mismatch) |
   | `lcpll_prescaler` | **not routed**: trial left 3 of 138 nets routed, 135 unrouted (`IREF` and `VDD` routed, `VSS` partial; other nets report crossing `IREF` or `VDD`; single-pin `INP`/`INN`/`MC` kept out) — stays placement-only | `mismatch` (80 layout devices — the 129 HBT units are not a curated-deck class — 0 paired; 29 reference `NPN13G2V` calls unresolved) |
 
-  None of the five trials fully routes, so no shipped generator entry changed and the integrated stream is untouched; those
-  cells stay placement-only in `layout/top.gds` and the bulk/tie criterion is moot for them. Rail verdicts as recorded:
+  None of #346's five trials fully routes with the automatic router, so they changed no shipped generator entry.
+  The charge pump has been routed since 2026-12-21 by the explicit-leg planner (#343); the other four cells stay
+  placement-only in `layout/top.gds`, where the bulk/tie criterion is moot. Rail verdicts as recorded for the trials:
   charge pump `IREF` routed, `VDD`/`VSS` partial; pfd `VDD`/`VSS` partial; lock detector `VDD` partial, `VSS` unrouted;
-  divider `IREF`/`VDD`/`VSS` partial; prescaler `IREF`/`VDD` routed, `VSS` partial. No cell is LVS-matched; item 4 stays `unmet` with #37 and nothing here is claimed from
-  per-cell results.
+  divider `IREF`/`VDD`/`VSS` partial; prescaler `IREF`/`VDD` routed, `VSS` partial. The charge pump and the loop filter
+  are LVS-matched against their own `.subckt` (per cell, `layout/lvs/README.md`), each `match` flipping to `mismatch`
+  under a swapped-net negative control (`scripts/test-lvs-cells-negative.sh`); the other four cells are not matched.
+  Item 4 (top-level LVS) stays `unmet` with #37 and nothing here is claimed from per-cell results.
   Since #202 every `nfet` `mos_array` group carries a `mos_array add_guard_ring` pSD substrate tap ring on
-  net `VSS` (see "LU.b substrate taps"); in placement-only cells it is not tied by a route and `pfet` groups have
-  no ring. Areas are bounding boxes. The loop-filter cell is 133686 um2 because the schematic's `cap_cmim`
-  units (12 x 70.9 um square) are drawn as specified.
+  net `VSS` (see "LU.b substrate taps"); in placement-only cells it is not tied by a route. The two routed cells
+  also ring their `pfet` groups and tie those rings and their n-wells to the cards' bulk net. Areas are bounding
+  boxes. The loop-filter cell is 166407 um2: the schematic's `cap_cmim` units (12 x 70.9 um square) are drawn as
+  specified and dominate it.
 
 ## Integrated top (#35)
 
@@ -274,23 +279,17 @@ needs item 4's LVS supply pairing (#37).
   pin-access stack (Metal3/4/5 at the VCO's Metal3-only VCTRL pin, about 57 um inside the bbox). Tank routes are on TopMetal1,
   outside the forbidden set. VCO change requested: sg13g2-vco#314 (landed upstream as `54b72f8c`, not yet in the pinned
   `17e49a8`; a lock bump also clears these 3, see #279); tank pins requested in sg13g2-vco#420; tool gap: klayout-tools#5198.
-- **Route collisions:** `provenance.json` `collisions_total` = **8** overlapping polygons with foreign (unlabelled)
-  geometry. Of the 13 recorded at `0b5b107` (UP 6, DN 6, FB 1) plus the VCP 2 / VCTRL 2 that #343's loop-filter work
-  added (17 on the pre-#344 `main`), 12 were the second star leg's identical base-pin stack overlapping the first
-  leg's -- same net, drawn twice; #344's same-net exclusion removes them, a more honest count, not a relaxation. The 8
-  that remain are cell-internal conductors the generator cannot net-classify, each listed per net for #37: FB 1 (pin
-  stack vs the PFD's gate-strap Metal4 at the pin), REF 2 (pin stack and Metal5 approach vs the PFD's REF gate
-  straps), VCP 2 and VCTRL 2 (pre-existing, at the loop-filter VIN and VCO VCTRL pin access), VSS 1 (an unlabelled
-  piece of the loop-filter's internal VSS Metal5 rail). None is silently accepted or reclassified.
-- **Every Metal1 via-stack pad still covers its own Via1.** `provenance.json` `metal1_pad_trim`: 45 endpoint pads (19
-  signal + the supply/external landings and pin stacks #344 adds), 1
-  trimmed back from foreign Metal1 for native M1.b, 0 left below their Via1. The trim is bounded by construction rather
-  than by luck -- Metal1 that *touches* a pad is the pad's own landing polygon and never trims it, so a non-touching
-  polygon trims from at best the pad edge and reaches 0.170 um from the pad centre, against the Via1's 0.095 um
-  half-width: `via_cover_margin_um` 0.075. The guard is the regression gate on that margin and arms if the pad shrinks,
-  the via grows, or M1.b widens; `scripts/test-layout-top.sh` exercises it in both directions. A pad found below its via
-  is recorded in `below_via` (with position and uncovered area), never dropped -- dropping it would change geometry to
-  hide an open that DRC (#36) and LVS (#37) must see.
+- **Route collisions.** The generator records 32 overlapping polygons in `provenance.json`
+  under `routes.<net>.collisions`. These include routed-cell pin towers landing on existing
+  metal. The overlap count alone cannot establish electrical isolation.
+  `scripts/check-top-connectivity.py` extracts metal and via connectivity from the shipped stream
+  and probes the labelled pins of PSN, PSP, VCP and VSS.
+- **Via1 coverage after Metal1 trimming.** The generator subtracts Metal1 within 0.18 um of a
+  foreign polygon, then compares the surviving pad with the Via1 cut drawn by the stack.
+  `provenance.json` records each uncovered cut's center and area under `metal1_pad_trim.below_via`.
+  Standard 0.70 um square pads have a worst-case trim margin of 0.075 um (`via_cover_margin_um`).
+  Routed-cell pads extend north of the cut, so their short side can expose Via1 at the same trim
+  distance. `scripts/trimguard.py` exercises both pad geometries.
 - Placeholder fill near placed geometry is removed (583 squares; signal routes, supply routes *and* the prescaler cell,
   which the #345 floorplan moved up into the fill band, where native `M1Fil.c`/`M2Fil.c` want
   0.42 um filler-to-metal); density sign-off is #36.
@@ -425,3 +424,49 @@ klayout 0.30.13 (venv).
   cells the per-layer merged-polygon and label record set of the regenerated cell is identical to that of the
   same cell inside the committed `layout/top.gds`. On this host `gen_cells.py --check` mismatched four of the
   six committed digests *before* the fix, with every other field matching — the bug on `main`, not drift.
+
+## Charge-pump routing and per-cell LVS matches (#343, 2026-12-21)
+
+Redo of PR #404 on current `main` (closed stale on 2026-12-20 after conflicting with regenerated
+evidence). Its layout changes are re-landed here with the review finding on the planner fixed.
+
+**Layout changed.** `lcpll_cp` joins `lcpll_loopfilter` as a routed cell, and the loop filter is
+re-routed by the same planner: `layout/cells/routing.py` plans one explicit leg per connection (Metal3
+column chains, Metal2 strips and between-block trunks, plane changes at via ladders) against a
+rectangle model that keeps same-layer spacing to every other net before the router sees the request,
+and `klt gen-compose` draws exactly those legs. Routed cells give `mos_array` a 2.0 um interior channel
+(`ROUTE_INTERIOR_CHANNEL_UM`) and 10 um group gaps (`ROUTE_GROUP_SPACING_UM`) so the 0.46 um S-G-D
+terminal pitch can hold the via-pad fan-out. The charge pump is 18 of 18 nets routed, `nfet` rings on
+`VSS`, `pfet` rings and n-wells on `VDD`, area 2332.3 -> 11002.9 um2; the loop filter is 4 of 4 nets,
+area 133686.0 -> 166407.4 um2. `lcpll_lockdet` moves 65 um east (`PLACE`, x -250 -> -185) to clear
+the wider cell. Each endpoint uses its own cell's pad geometry. On the UP star, both legs use a
+0.70 µm square Metal2 pad at the PFD, and the charge-pump endpoint uses a 0.42 × 0.84 µm pad.
+The charge pump's VSS approach runs horizontally to clear VOUT on the same column. PSN enters
+the divider from the east on Metal5 to clear both the M0 ground tie and the INP tower.
+
+- **Planner fix from the #404 review.** `finish()` returns a `(net, None)` entry for every between-block
+  leg no end pair could draw, so `plan()` names the net and `build_block` refuses the cell; #404 dropped
+  such a leg silently. With the guard live the charge pump failed to plan: `UPB`'s leg out of the input
+  pair has six end pairs and lost its two escape strips to legs drawn earlier in net order that had
+  dozens of other ways out. Legs are now drawn most constrained first (fewest end pairs).
+  `scripts/layout_cells_check.py legs` pins both halves and fails on the #404 planner.
+- **The regeneration also refreshed the placement-only cells from their current netlists** — staleness
+  that pre-existed on `main`, not an intent of this change. With the recorded klt build,
+  `gen_cells.py --check` at `9183811` mismatched `lcpll_divider` (geometry, area 18795.7 -> 16086.7 um2,
+  621 -> 671 units) and the `netlist_sha256` of `lcpll_pfd` and `lcpll_lockdet`: `design/netlist/
+  divider.spice` and `pll_top.spice` changed on 2026-11-30 and 2026-12-05 after the last cell
+  regeneration (2026-11-25). The divider drawn in `layout/top.gds` now follows the current netlist.
+- `scripts/test-layout-cells.sh`: OK (45 PASS). `scripts/test-layout-top.sh`: 46 passed, 0 failed.
+  `scripts/test-lvs-cells-negative.sh`: 2 passed, 0 failed.
+- `layout/cells.provenance.json`, `layout/provenance.json` and `layout/top.gds` (sha256 `0abf2a03…`,
+  was `abf1a394…`) regenerated with the recorded klt build `0.9.3.dev5517+g9fff520e45e2`.
+  The conductor check verifies continuity from prescaler OUTN to divider INN, OUTP to INP,
+  charge-pump VOUT to loop-filter VIN, and the VSS landing to divider M0 and charge-pump VSS.
+  All four are separate conductors.
+- Pins re-stamped to the new stream: `manifests/layout.attest.json` (`klt signoff --attest 2`),
+  `layout/drc/top.drc.json`, `layout/drc/top.crosscheck.json`, `layout/erc/top.erc.json`, every LVS
+  envelope under `layout/lvs/`, `manifests/sg13g2-lc-pll.json` (`evidence.2` / `evidence.3`) and the
+  signoff record (`klayout-tools==0.9.1`): items 2 and 3 `met`, item 4 `unmet`.
+- Per-cell LVS: both routed cells read `status: match` (`lvs/README.md` for the envelopes, the
+  `flatten_reference` treatment of `cp`'s hierarchy, the `pfet` census answer and the swapped-net
+  negative controls).

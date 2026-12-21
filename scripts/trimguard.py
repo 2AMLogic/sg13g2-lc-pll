@@ -22,7 +22,7 @@ def run(foreign_boxes, sp_um):
     for b in foreign_boxes:
         base.insert(b)
     base = base.merged()
-    keep, trimmed, unc = g.trim_pad(dbu, pad, base, round(sp_um / dbu))
+    keep, trimmed, unc = g.trim_pad(pad, g.box(dbu, 0, 0, VIA, VIA), base, round(sp_um / dbu))
     return trimmed, not unc.is_empty()
 
 
@@ -57,4 +57,12 @@ for name, foreign, sp_um, want_trim, want_below in cases:
         bad += 1
     else:
         print("  ok   %-24s sp=%.2f trimmed=%-5s below_via=%s" % (name, sp_um, trimmed, below))
+tower = g.stack(dbu, (0, 0), 0, 4, cell_pin=True)
+pad, via = tower[8][0], tower[g.VIAS[0]][0]
+keep, trimmed, uncovered = g.trim_pad(pad, via, db.Region(db.Box(-100, -520, 100, -220)), round(SP / dbu))
+if not trimmed or uncovered.area() != 10450 or not (uncovered ^ (db.Region(via) - keep)).is_empty():
+    print(f"  FAIL asymmetric routed-cell pad: uncovered {uncovered.area()} dbu², want 10450")
+    bad += 1
+else:
+    print("  ok   asymmetric routed-cell pad: 10450 dbu² of actual Via1 uncovered")
 sys.exit(1 if bad else 0)

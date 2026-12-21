@@ -19,6 +19,10 @@ bad=0
 # one-unit-per-base shape still plans. Pure python + klayout only; runs before the klt parts.
 "${PY}" -I "${ROOT}/scripts/layout_cells_check.py" plan "${ROOT}" || bad=$((bad+1))
 
+# Planner give-up path (#343): a between-block leg layout/cells/routing.py could not draw comes
+# back as (net, None), so plan() names the net instead of dropping the leg. Pure python.
+"${PY}" -I "${ROOT}/scripts/layout_cells_check.py" legs "${ROOT}" || bad=$((bad+1))
+
 # Routing evidence (#350): gen_cells.py --check must refuse a partial fresh routing record even when
 # every compared field matches, and build_block must fail a placement-only compose that exits 3. Both
 # run against a stubbed klt (klayout only, no PDK), before the real regeneration below.

@@ -6,14 +6,16 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
   roundtrip <root> <cells_dir> <rt_dir> per-cell GDS round-trip digest check + negative control (#263, #379)
   labels    <root> <cells_dir> <neg_dir> per-cell port-label check + negative controls (#349, #416)
   routing   <root>                      committed routing record of every declared routed cell + doctored
-                                        copies (#350); the one subcommand that needs no klayout, so
-                                        scripts/ci-harness.sh runs it on the PDK-free PR runner
+                                        copies (#350); needs no klayout, so scripts/ci-harness.sh runs
+                                        it on the PDK-free PR runner
+  legs      <root>                      routing.finish() / plan() report a between-block leg no end
+                                        pair could draw (#343); pure python, no klayout, PDK or klt
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
                                         a partial fresh routing record is refused, a placement-only
                                         compose exit 3 fails; needs klayout, no PDK or klt
 
 Run as `python -I scripts/layout_cells_check.py <subcommand> ...`; every subcommand but `routing`
-needs `klayout` (layout/cells/common.py imports it).
+and `legs` needs `klayout` (layout/cells/common.py imports it).
 """
 import collections
 import json
@@ -374,10 +376,12 @@ def cmd_fresh(root, scratch):
     group = {"id": "blk_res_rppd_w1_l1", "generator": "res_array", "klass": "rppd", "count": 2,
              "params": {"length_um": 1.0, "width_um": 1.0, "num": 2, "dummy": 0, "rows": 1, "flavor": "rppd"},
              "terminals": [{"port": "R0_A", "net": "A", "unit": "x.r0"}, {"port": "R0_B", "net": "B", "unit": "x.r0"},
-                           {"port": "R1_A", "net": "B", "unit": "x.r1"}, {"port": "R1_B", "net": "A", "unit": "x.r1"}]}
-    gen_report = {"bbox_um": {"x0": 0.0, "y0": 0.0, "x1": 4.0, "y1": 2.0}, "device_count": 2,
-                  "ports": [{"name": n, "x_um": x, "y_um": 1.0, "layer": {"layer": 67, "datatype": 0}}
-                            for n, x in (("R0_A", 0.5), ("R0_B", 1.5), ("R1_A", 2.5), ("R1_B", 3.5))]}
+                           {"port": "R1_A", "net": "B", "unit": "x.r1"}, {"port": "R1_B", "net": "A", "unit": "x.r1"},
+                           {"port": "PIN", "net": "INPUT", "unit": "x.r2"}]}
+    gen_report = {"bbox_um": {"x0": 0.0, "y0": 0.0, "x1": 9.0, "y1": 2.0}, "device_count": 2,
+                  "ports": [{"name": n, "x_um": x, "y_um": 1.0, "direction_deg": 90,
+                             "layer": {"layer": 67, "datatype": 0}}
+                            for n, x in (("R0_A", 0.5), ("R0_B", 1.5), ("R1_A", 2.5), ("R1_B", 5.5), ("PIN", 8.5))]}
 
     def stub_klt(compose_rc, compose_rep):
         def klt(args, cwd):
@@ -385,7 +389,7 @@ def cmd_fresh(root, scratch):
                 return 0, copy.deepcopy(gen_report)
             name = os.path.basename(args[1])[:-len(".compose.json")]
             ly = db.Layout()
-            ly.create_cell(name).shapes(ly.layer(67, 0)).insert(db.Box(0, 0, 4000, 2000))
+            ly.create_cell(name).shapes(ly.layer(67, 0)).insert(db.Box(0, 0, 9000, 2000))
             ly.write(os.path.join(cwd, name + ".raw.gds"))
             return compose_rc, copy.deepcopy(compose_rep)
         return klt
@@ -400,9 +404,9 @@ def cmd_fresh(root, scratch):
         name = cell if route else placement_only
         nl = os.path.join(scratch, name + ".spice")
         with open(nl, "w") as f:
-            f.write(".subckt blk A B\n.ends\n")
+            f.write(".subckt blk A B INPUT\n.ends\n")
         with mock.patch.object(cc, "klt", stub_klt(*canned)), \
-                mock.patch.object(cc, "read_subckts", lambda path: {"blk": {"ports": ["A", "B"]}}), \
+                mock.patch.object(cc, "read_subckts", lambda path: {"blk": {"ports": ["A", "B", "INPUT"]}}), \
                 mock.patch.object(cc, "flatten", lambda *a, **k: []), \
                 mock.patch.object(cc, "plan", lambda *a, **k: [copy.deepcopy(group)]):
             try:
@@ -423,6 +427,16 @@ def cmd_fresh(root, scratch):
         if not isinstance(plain, dict) or "routing" in plain:
             print(f"FAIL fresh compose exit 0 on a placement-only request: got {plain}")
             return 1
+        with open(os.path.join(scratch, cell + ".compose.json")) as f:
+            requested = [n["net"] for n in json.load(f)["connectivity"]]
+        if (base["routing"]["single_pin_nets"] != ["INPUT"] or "INPUT" in requested
+                or "INPUT" not in base["port_labels"]):
+            print("FAIL fresh single-pin port must be labelled, recorded and omitted from connectivity")
+            return 1
+        if (base["port_labels"]["A"]["x_um"], plain["port_labels"]["A"]["x_um"]) != (5.5, 0.5):
+            print("FAIL fresh port A must use the clearest routed site and first placement-only site")
+            return 1
+        print("PASS fresh single-pin port and routed label clearance")
         code, out = run({cell: base, placement_only: plain}, "--write")
         if code != 0:
             print(f"FAIL fresh baseline --write exited {code}: {out.strip()}")
@@ -503,8 +517,65 @@ def cmd_fresh(root, scratch):
     return 1 if fail else 0
 
 
+def cmd_legs(root):
+    """The intra-cell planner's give-up path (#343): routing.finish() must return a (net, None)
+    entry for every between-block leg no end pair could draw, so plan() names the net and
+    build_block refuses the cell. Pure python; needs neither klayout nor a PDK."""
+    _setup(root)
+    from unittest import mock
+    from cells import routing as R
+
+    def pin(block, port, net, x):
+        return {"block": block, "port": port, "net": net, "x": x, "y": 1.0, "dir": 90}
+
+    blocks = {"w": R.Block("w", (0.0, 0.0, 4.0, 2.0), [pin("w", "P0", "N", 1.0), pin("w", "Q0", "M", 3.0)]),
+              "e": R.Block("e", (10.0, 0.0, 14.0, 2.0), [pin("e", "P1", "N", 11.0), pin("e", "Q1", "M", 13.0)])}
+    order, y_top = ["w", "e"], 2.0
+    fail = 0
+
+    def model():
+        """Pins on both planes, as plan() seeds them; returns the legs inter() plans."""
+        metal, pins_of = R._Metal(), collections.defaultdict(list)
+        for b in blocks.values():
+            for p in b.pins:
+                metal.add(R.H_ROLE, p["net"], [R._pad(p)])
+                metal.add(R.V_ROLE, p["net"], [R._pad(p)])
+                pins_of[p["net"]].append(p)
+        return metal, R.inter(metal, blocks, order, pins_of, set())
+
+    def undrawn(*a, **k):
+        return None                      # every leg fails to draw
+
+    metal, legs = model()
+    out = R.finish(metal, blocks, order, legs, y_top)
+    ok = len(out) == 2 and all(leg is not None for _, leg in out)
+    print(("PASS" if ok else "FAIL") + f" legs: finish() draws both between-block legs: {len(out)} planned")
+    fail += 0 if ok else 1
+
+    metal, legs = model()
+    with mock.patch.object(R, "_leg", undrawn):
+        out = R.finish(metal, blocks, order, legs, y_top)
+    ok = out == [("M", None), ("N", None)]
+    print(("PASS" if ok else "FAIL") + f" NEG legs: finish() reports each leg it could not draw: {out}")
+    fail += 0 if ok else 1
+
+    conn, rejected, _ = R.plan(blocks, order, set(), y_top)
+    ok = rejected == [] and all(conn[n]["legs"] for n in ("M", "N"))
+    print(("PASS" if ok else "FAIL") + f" legs: plan() with both legs drawn rejects {rejected}")
+    fail += 0 if ok else 1
+
+    # plan() calls _cover() after finish(); with nothing drawn it would raise first, so it is
+    # silenced here to observe the rejected list build_block acts on.
+    with mock.patch.object(R, "_leg", undrawn), mock.patch.object(R, "_cover", lambda *a, **k: None):
+        conn, rejected, _ = R.plan(blocks, order, set(), y_top)
+    ok = rejected == ["M", "N"]
+    print(("PASS" if ok else "FAIL") + f" NEG legs: plan() names the nets of the undrawn legs: {rejected}")
+    fail += 0 if ok else 1
+    return 1 if fail else 0
+
+
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),
-            "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2)}
+            "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1)}
 
 
 def main(argv):
