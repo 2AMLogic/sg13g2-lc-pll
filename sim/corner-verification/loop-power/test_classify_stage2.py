@@ -5,6 +5,7 @@ short of the window: these tests pin the `fbr` series as the evidence that tells
 import importlib.util
 import json
 import os
+import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -47,7 +48,14 @@ def test_three_rises_20_ns_apart_is_short_of_the_grade_not_a_failure():
     """The fourth edge fell after 120 ns: the window ended too early to call it either way."""
     r = cs.classify(_corner([78 * N, 98 * N, 118 * N], tfb=None))
     assert r["outcome"] == "divides_partial"
-    assert "fourth falls after 120 ns" in r["reason"]
+    assert "window ends before another expected rise" in r["reason"]
+
+
+@pytest.mark.parametrize("times", [[42, 62], [42, 62, 82]])
+def test_incomplete_sequence_with_time_for_another_rise_is_missing_division(times):
+    r = cs.classify(_corner([t * N for t in times], tfb=None))
+    assert r["outcome"] == "missing_division"
+    assert "time for another" in r["reason"]
 
 
 def test_44_ns_spacing_is_wrong_division_with_only_two_rises():
@@ -87,9 +95,10 @@ def test_no_rise_is_missing_division():
     assert r["outcome"] == "missing_division" and r["edges"] == []
 
 
-def test_one_rise_then_stuck_high_is_missing_division():
+def test_one_rise_then_no_further_rise_is_missing_division():
     r = cs.classify(_corner([45 * N], tfb=None))
     assert r["outcome"] == "missing_division"
+    assert "no further rise" in r["reason"]
 
 
 def test_one_rise_just_before_the_window_end_is_inconclusive():
@@ -124,13 +133,21 @@ def test_non_dividing_corner_keeps_its_rail_power_but_has_no_row_11_sum():
     assert rows[3]["pp"] is None and rows[3]["sum"] is None
 
 
-def test_without_the_edge_series_tfb_decides_and_is_flagged():
-    c = _corner([47 * N, 67 * N, 87 * N, 107 * N])
+@pytest.mark.parametrize("tfb", [60 * N, 59.4 * N, 60.6 * N, None])
+def test_without_the_edge_series_tfb_is_inconclusive(tfb):
+    c = _corner([47 * N, 67 * N, 87 * N, 107 * N], tfb=tfb)
     for m in c["measurements"]:
         if m["name"] == "fbr":
             m.pop("crossings")
     r = cs.classify(c)
-    assert r["outcome"] == "divides" and r["reason"] == "no FB edge series; tfb only"
+    assert r["outcome"] == "inconclusive"
+    assert "tfb cannot establish N" in r["reason"]
+
+
+def test_truncated_edge_series_is_inconclusive():
+    c = _corner([47 * N, 67 * N, 87 * N, 107 * N])
+    c["measurements"][-1]["crossings"]["truncated"] = True
+    assert cs.classify(c)["outcome"] == "inconclusive"
 
 
 def test_report_jobs_and_versions_are_collected_from_the_fleet_blocks():

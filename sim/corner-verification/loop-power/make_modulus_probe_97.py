@@ -9,8 +9,10 @@ the modulus control (mc), the divider clock (xdiv.ckl), the main-counter termina
 prescaler's differential output (psp - psn), and a waveform of the counter state nodes, so a wrong divide
 ratio can be read as the number of swallowed (divide-by-9) prescaler periods per FB period and the
 modulus-control edge times against the clock that launches them. One corner per --corner, as PROC:T:VDD.
+Selected tuples must form a complete Cartesian grid; use separate requests for other selections.
 """
 import argparse
+import itertools
 import json
 import os
 
@@ -35,8 +37,8 @@ STATE = ["v(fb)", "v(mc)", "v(psp)", "v(psn)", "v(inp)", "v(inn)", "v(xdiv.ck)",
 
 def probe(corners):
     d = json.load(open(BASE))
+    procs = {p["name"]: p for p in d["corners"]["process"]}
     d["corners"] = {"process": [], "temperature_c": [], "params": {"vddv": []}}
-    procs = {p["name"]: p for p in json.load(open(BASE))["corners"]["process"]}
     for proc, t, v in corners:
         if proc not in procs:
             raise SystemExit("unknown process %s" % proc)
@@ -46,6 +48,13 @@ def probe(corners):
             d["corners"]["temperature_c"].append(t)
         if v not in d["corners"]["params"]["vddv"]:
             d["corners"]["params"]["vddv"].append(v)
+    grid = set(itertools.product(
+        (p["name"] for p in d["corners"]["process"]),
+        d["corners"]["temperature_c"],
+        d["corners"]["params"]["vddv"],
+    ))
+    if grid != set(corners):
+        raise SystemExit("requested corners do not form a complete Cartesian grid; generate separate requests")
     d["_comment"] = d["_comment"][:4] + [
         "Issue #97 modulus-control probe: %s. Same bench, ramp, transient and rail measurements as the stage-2 grid; "
         "adds crossing series on mc, xdiv.ckl, xdiv.tc and psp - psn and a waveform of the counter state, to read the "
@@ -63,7 +72,8 @@ if __name__ == "__main__":
     ap.add_argument("--corner", action="append", required=True, help="PROC:T:VDD, e.g. SLOW:125:3.63 (repeatable)")
     a = ap.parse_args()
     corners = [(c.split(":")[0], int(c.split(":")[1]), float(c.split(":")[2])) for c in a.corner]
+    request = probe(corners)
     with open(OUT, "w") as f:
-        json.dump(probe(corners), f, indent=1)
+        json.dump(request, f, indent=1)
         f.write("\n")
     print(OUT)

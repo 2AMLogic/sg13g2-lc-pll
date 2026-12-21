@@ -2,7 +2,12 @@
 """The modulus-control probe's cycle arithmetic: N, the swallowed count and the MC timing chain, from
 crossing series shaped like the SLOW 3.63 V corners of the 2026-12-21 probe."""
 import importlib.util
+import json
 import os
+from pathlib import Path
+import sys
+
+import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NS = 1e-9
@@ -19,12 +24,15 @@ ap = _load_module()
 
 
 def _corner(edges, mcr, mcf, tc, fb, ckl_delay):
-    def xing(ts):
-        return {"times": [t * NS for t in ts], "edges": ["rise"] * len(ts)}
+    def xing(ts, edge="rise"):
+        return {"times": [t * NS for t in ts], "edges": [edge] * len(ts)}
+    ps = [(t, "rise") for t in edges]
+    ps += [((a + b) / 2, "fall") for a, b in zip(edges, edges[1:])]
+    ps.sort()
     return {"measurements": [
-        {"name": "fbr", "crossings": xing(fb)}, {"name": "mcr", "crossings": xing(mcr)}, {"name": "mcf", "crossings": xing(mcf)},
+        {"name": "fbr", "crossings": xing(fb)}, {"name": "mcr", "crossings": xing(mcr)}, {"name": "mcf", "crossings": xing(mcf, "fall")},
         {"name": "tcr", "crossings": xing(tc)}, {"name": "ckr", "crossings": xing([e + ckl_delay for e in edges])},
-        {"name": "psx", "crossings": {"times": [t * NS for t in edges], "edges": ["fall", "rise"] * len(edges)}},
+        {"name": "psx", "crossings": {"times": [t * NS for t, _ in ps], "edges": [edge for _, edge in ps]}},
     ]}
 
 
@@ -56,3 +64,62 @@ def test_rising_edges_come_from_the_recorded_polarity_not_the_list_position():
     m = {"p": {"crossings": {"times": [1e-9, 2e-9, 3e-9, 4e-9], "edges": ["rise", "fall", "rise", "fall"]}}}
     assert ap.series(m, "p", "rise") == [1e-9, 3e-9]
     assert ap.series(m, "p") == [1e-9, 2e-9, 3e-9, 4e-9]
+
+
+def _archived_report():
+    return ap.read_report(Path(HERE) / "records/20261221-45e9833-modulus-probe-klt-report.json.gz")
+
+
+def test_archived_cycles_have_twelve_observed_prescaler_periods():
+    for c in _archived_report()["corners"]:
+        _, rows = ap.cycles(c)
+        assert len(rows) == 3
+        assert all(len(row["periods_ns"]) == 12 for row in rows)
+        assert {row["n"] for row in rows} == ({99} if c["temperature_c"] == 125 else {100})
+
+
+def test_missed_mc_and_fb_pulse_is_flagged_as_twenty_four_periods():
+    c = next(c for c in _archived_report()["corners"] if c["temperature_c"] == 125)
+    for m in c["measurements"]:
+        if m["name"] in ("fbr", "mcr", "mcf"):
+            del m["crossings"]["times"][1]
+            del m["crossings"]["edges"][1]
+    with pytest.raises(ValueError, match="observed 24 prescaler periods, expected 12"):
+        ap.cycles(c)
+
+
+def test_missed_fb_pulse_is_flagged_even_with_twelve_prescaler_periods():
+    c = next(c for c in _archived_report()["corners"] if c["temperature_c"] == 125)
+    fb = next(m["crossings"] for m in c["measurements"] if m["name"] == "fbr")
+    del fb["times"][1]
+    del fb["edges"][1]
+    with pytest.raises(ValueError, match="FB interval inconsistent"):
+        ap.cycles(c)
+
+
+def test_wave_export_requires_every_corner_before_creating_outputs(tmp_path, monkeypatch, capsys):
+    report = _archived_report()
+    raw = tmp_path / "waveform.json"
+    raw.write_text(json.dumps({
+        "variables": [{"name": "time"}] + [{"name": s} for s in ap.WAVE_SIGNALS],
+        "points": [[t * NS] + [0] * len(ap.WAVE_SIGNALS) for t in range(121)],
+    }))
+    # First corner is readable; the second input is unavailable.
+    report["corners"][0]["artifacts"]["waveform"] = str(raw)
+    report["corners"][1]["artifacts"]["waveform"] = str(tmp_path / "missing.json")
+    report_path = tmp_path / "report.json"
+    report_path.write_text(json.dumps(report))
+    record, waves = tmp_path / "record.md", tmp_path / "waves.json.gz"
+    monkeypatch.setattr(sys, "argv", ["analyze", "--report", str(report_path), "--out", str(record), "--waves", str(waves)])
+    with pytest.raises(SystemExit) as exc:
+        ap.main()
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert report["corners"][1]["corner_id"] in err and "missing.json" in err
+    assert not record.exists() and not waves.exists()
+
+    report["corners"][1]["artifacts"]["waveform"] = str(raw)
+    report_path.write_text(json.dumps(report))
+    ap.main()
+    assert set(ap.read_report(waves)) == {"SLOW_125C_3.63V", "SLOW_27C_3.63V"}
+    assert record.exists()

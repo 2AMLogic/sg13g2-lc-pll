@@ -8,19 +8,19 @@ The report is the merged envelope of `klt sim request-stage2-res.json --backend 
 input, SLOW/TYP/FAST x -40/27/125 C x 2.970/3.630 V. Each corner gets one outcome:
 
   divides          the engine finished, FB rose through 1.65 V at least four times after 40 ns
-                   and each of the first three periods is the 20.00 ns of N = 100 from the 5.0 GHz
-                   drive (within 0.25 %; the stage-2 window itself is 19.5-20.5 ns, tfb 58.5-61.5 ns).
-  divides_partial  the engine finished and two or three FB rises are 20.00 ns apart, but the fourth
-                   never came before 120 ns: the divider runs at 50 MHz as far as the window shows,
-                   which is one period short of the graded check. Not a graded divide.
+                   and each observed period is the 20.00 ns of N = 100 from the 5.0 GHz drive
+                   (within 0.25 %; the stage-2 window itself is 19.5-20.5 ns, tfb 58.5-61.5 ns),
+                   with no missing subsequent rise inside the window.
+  divides_partial  the engine finished and two or three FB rises are 20.00 ns apart, but the
+                   window ends before another expected rise. Not a graded divide.
   wrong_division   the engine finished and FB rises, but the spacing between consecutive rises is not
                    20.00 ns: either outside the stage-2 window, or inside it at another modulus
                    (19.80 ns is N = 99, 20.20 ns is N = 101), which the window alone cannot see.
-  missing_division the engine finished and FB did not rise through 1.65 V after 40 ns, or rose once
-                   and stayed high for more than a period.
+  missing_division the engine finished and FB did not rise through 1.65 V after 40 ns, or stopped
+                   rising despite enough time for another expected FB rise.
   inconclusive     the engine did not finish the transient (timeout, signal, non-zero exit, an
                    error-severity diagnostic), or the window left fewer than 20 ns after the
-                   first FB rise.
+                   first FB rise, or the FB edge series is unavailable or incomplete.
 
 The FB rise times come from the `fbr` crossing series the request carries; `tfb` alone cannot
 separate a divider that is not dividing from one whose fourth edge falls after the window, nor
@@ -46,6 +46,7 @@ TFB_LO, TFB_HI = 58.5e-9, 61.5e-9
 W0, TSTOP = 40e-9, 120e-9
 PFD_CP_BIAS_MW = 1.71  # sim/loop-power/records/20261103-065025-67d1431-dirty.md, nominal corner only
 INPUT_PERIOD, N_TARGET, MODULUS_TOL = 0.2e-9, 100, 0.0025  # 5.0 GHz ideal drive; N = 100 within 0.25 % (N +- 1 is 1 % away)
+TARGET_PERIOD_HI = INPUT_PERIOD * N_TARGET * (1 + MODULUS_TOL)
 
 DIVIDES, PARTIAL, WRONG, MISSING, INCONCLUSIVE = "divides", "divides_partial", "wrong_division", "missing_division", "inconclusive"
 
@@ -92,9 +93,8 @@ def classify(corner):
         return row
     series = (meas.get("fbr") or {}).get("crossings") or {}
     times = series.get("times")
-    if times is None:
-        ok = row["tfb"] is not None and TFB_LO <= row["tfb"] <= TFB_HI
-        row.update(outcome=DIVIDES if ok else WRONG, reason="no FB edge series; tfb only")
+    if times is None or series.get("truncated"):
+        row.update(outcome=INCONCLUSIVE, reason="no complete FB edge series; tfb cannot establish N")
         return row
     edges = [t for t in times if W0 <= t <= TSTOP]
     periods = [b - a for a, b in zip(edges, edges[1:])]
@@ -105,19 +105,21 @@ def classify(corner):
     if n == 0:
         row.update(outcome=MISSING, reason="FB never rises through 1.65 V after 40 ns")
     elif n == 1:
-        if TSTOP - edges[0] < PERIOD_LO:
+        if TSTOP - edges[0] < TARGET_PERIOD_HI:
             row.update(outcome=INCONCLUSIVE, reason="one FB rise at %.1f ns, less than a period before 120 ns" % (edges[0] * 1e9))
         else:
-            row.update(outcome=MISSING, reason="FB rises once at %.1f ns and stays high" % (edges[0] * 1e9))
+            row.update(outcome=MISSING, reason="FB rises once at %.1f ns; no further rise despite time for another" % (edges[0] * 1e9))
     elif not all(in_window(p) for p in periods):
         row.update(outcome=WRONG, reason="FB rises %.2f ns apart, outside the stage-2 window" % (mean * 1e9))
     elif any(abs(p / INPUT_PERIOD - N_TARGET) > N_TARGET * MODULUS_TOL for p in periods):
         row.update(outcome=WRONG, reason="FB period %.2f ns divides by %d: inside the stage-2 window, not N = %d"
                    % (mean * 1e9, row["modulus"], N_TARGET))
+    elif TSTOP - edges[-1] >= TARGET_PERIOD_HI:
+        row.update(outcome=MISSING, reason="FB stops rising after %d rises, with time for another before 120 ns" % n)
     elif n >= 4:
         row.update(outcome=DIVIDES, reason="")
     else:
-        row.update(outcome=PARTIAL, reason="%d FB rises 20 ns apart, the fourth falls after 120 ns" % n)
+        row.update(outcome=PARTIAL, reason="%d FB rises 20 ns apart, window ends before another expected rise" % n)
     if row["outcome"] == DIVIDES and row["tfb"] is not None and not TFB_LO <= row["tfb"] <= TFB_HI:
         row["reason"] = "edge series divides but tfb is %.1f ns" % (row["tfb"] * 1e9)
     return row
@@ -208,8 +210,8 @@ def record(report, rows, commit, request_sha256, command):
     w("- **Method**: `klt sim` on the Spot batch fleet, request `request-stage2-res.json` (`make_requests.py --res-stage2`, SHA-256 `%s`), "
       "circuit revision `%s`. The real prescaler (`design/netlist/prescaler.spice`, `%s`) drives the real M/A divider (`design/netlist/divider.spice`, `%s`) "
       "at N = 100 from an ideal 5.0 GHz differential sine. Rails, drive common mode and the 50 µA reference ramp over 3 ns (`loop_power_body.spice`). "
-      "Transient `4p 120n 0 4p`; FB rising crossings of 1.65 V after 40 ns are read from the `fbr` series. A corner divides when its first three "
-      "FB periods are each 20.00 ns within 0.25 %% and so is `tfb` (their sum) inside the stage-2 window of 58.5-61.5 ns; a period inside that "
+      "Transient `4p 120n 0 4p`; FB rising crossings of 1.65 V after 40 ns are read from the `fbr` series. A corner divides with at least four "
+      "FB rises, every observed period within 0.25 %% of 20.00 ns and no missing subsequent rise. The stage-2 `tfb` window is 58.5-61.5 ns; a period inside the broader stage-2 period "
       "window at another modulus (19.8 ns is N = 99) is recorded as wrong division. Supply currents are averaged over 40-120 ns; power = V_dd x |I|."
       % (request_sha256, commit, _closure(report, "prescaler.spice"), _closure(report, "divider.spice")))
     w("- **Fleet jobs**: %s. Instance type(s): %s. Runner `klt` %s, client `klt` %s.\n"
