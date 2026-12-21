@@ -34,16 +34,22 @@ and the evidence lives in `sim/*/records/`, `layout/` and `spec/decision-records
 
 Spec gates ([`spec/target-spec.md`](spec/target-spec.md) §Gates):
 
-- **G1** device-level input load recorded (1.837 fF differential against the 2.1 fF budget, routing
-  excluded). **G3** closed by DR-002. **G5** re-graded at 50 MHz (`sim/pfd/records/`,
+- **G1 open.** At 5.0 GHz the nominal device-only probe gave 1.837 fF differential on prescaler
+  snapshot `334d242e` and 1.8854 fF on the later 8.0 µm variant. The 7.8 µm record leaves input
+  capacitance unprobed. The current prescaler (`add4d3b3`) still needs a load probe.
+  [DR-006 probe history](spec/decision-records/DR-006-clock-output-swing-and-load.md).
+- **G3** closed by DR-002. **G5** re-graded at 50 MHz (`sim/pfd/records/`,
   `sim/lock-detector/records/`). **G8** recorded in [`layout/README.md`](layout/README.md).
 - **G2 open, and it is the largest finding in the repo.** With the prescaler on the tank, the pinned
   VCO oscillates at 3.670-4.327 GHz in the latest C-grid record
   (`sim/corner-verification/vco-prescaler-load/records/20261202-ramp125-stage2.md`): 0 of 36 loaded
   units inside the 4.5-5.5 GHz band, and 3 of 18 units at 125 C below the 0.40 Vpp swing floor (the
   125 C figures are a stated approximation). Row 1 (5.0 GHz) cannot close on this pin.
-- **G4 open upstream** (`sg13g2-vco#50`, `#53`, as last recorded in #86; not re-checked here): no
-  graded f(Vctrl), so V_hi,req and local Kvco are unknown.
+- **G4 open at 5.0 GHz.** The pinned VCO has graded f(Vctrl) curves for all 135 nominal-rail PVT
+  points and 18 supply sub-corners. The highest frequency on any curve is 4.3196 GHz. No curve
+  reaches 5.0 GHz, so the grid gives neither V_hi,req nor local Kvco at the target. Upstream
+  [#50](https://github.com/2AMLogic/sg13g2-vco/issues/50) closed on December 7.
+  [Graded tuning record at `bbed39f`](https://github.com/2AMLogic/sg13g2-vco/blob/bbed39febdbf36854b7246c527c8da043912d09b/sim/oscillator-core/records/20261206-204103-682295e6-pvt-grid-closeout.md).
 - **G6 open** (#88; PR #93 parked). **G7 not started**: no supply-isolation simulation and no issue.
 
 Design findings that are open:
@@ -52,13 +58,16 @@ Design findings that are open:
   (54 of 54 at 3.300 V with ideal drive, `sim/divider-elab/records/20261205-e660442-corners.md`), but
   with the real prescaler at the supply limits 14 of 18 corners divide by 100
   (`sim/corner-verification/loop-power/records/20261221-45e9833-stage2-division.md`); #97.
-- **Loop power is over row 11's 20 mW target**: 21.51 to 34.13 mW over the 14 dividing corners of the
-  same record, before the lock detector, reference and clock buffering. DR-003 (a 30 mW fallback) is
-  proposed, not ratified.
-- **Tank-node routing is at the floorplan floor and over budget**: 11.0 fF differential (geometric,
-  not extracted) against 2.1 fF. No floorplan of the pinned VCO meets it; closing it needs the edge
-  pins of `sg13g2-vco#420` (in the pinned stream since #670, not yet adopted) and the spec §6 Q1
-  buffer decision ([`layout/tank-floorplan-2026-11-20.md`](layout/tank-floorplan-2026-11-20.md)).
+- **Nominal loop power exceeds row 11's 20 mW target.** With 5.0 GHz drive at TYP, 3.300 V and
+  27 °C, the subtotal is 27.01 mW, already 7.01 mW over target before adding the lock detector,
+  reference buffering or clock buffering. The 14 divide-by-100 corners at 2.970 V or 3.630 V
+  give a supply-corner envelope of 21.51–34.13 mW. DR-003's 30 mW fallback remains proposed.
+  [Nominal power record](sim/loop-power/records/20261221-042044-9eb9ce5.md).
+- **Tank-node routing alone exceeds the 2.1 fF differential budget.** The adopted floorplan's
+  geometric estimate is 9.19 fF for routing. Adding the historical 1.837 fF device probe gives
+  the 11.0 fF estimate. The edge pins from `sg13g2-vco#420` have been available since #670
+  and await adoption. The spec §6 Q1 buffer decision remains open.
+  [Floorplan estimate](layout/tank-floorplan-2026-11-20.md).
 - **Three keep-out intrusions, all the VCTRL pin-access stack.** The pinned stream now carries a
   TopMetal2 VCTRL pin; moving the route onto it is part of #37 ([`layout/README.md`](layout/README.md)).
 - **The VCO pin is `sg13g2-vco@bbed39f`** (`reuse.lock.json`, bumped by #670), with the VCO ground
@@ -87,8 +96,9 @@ Design findings that are open:
 
 ## Later
 
-- **Rows 1, 9 and 10 with the real VCO, prescaler and counters, and row 7's upper edge** (#86): after
-  G4 upstream, G2 and #97. A stand-in envelope is never a pass for these rows.
+- **Rows 1, 9 and 10, and row 7's upper edge** (#86) depend on the VCO reaching 5.0 GHz under
+  load (G2), tuning curves that provide a 5.0 GHz operating point (G4), and correct division
+  (#97). Grade these rows with the real VCO, prescaler and counters.
 - **G7 supply isolation**: not started and no issue. Spec §5 sets the quantity and limit when the
   isolation is simulated, and the pinned VCO does not yet run in band.
 - **Characterization report** (#48): after items 5, 6 and 7 have envelopes to cite.
@@ -104,7 +114,8 @@ Design findings that are open:
 - **Deferred by decision:** #435 (remove the archived /4/5 prescaler cells) rides with the next
   manifest regeneration made for a real design change. #143 and #146 are held cleanup proposals.
 - **Awaiting an out-of-band check:** #237 (PR #662 merged; one acceptance step needs a live run).
-- **Upstream:** `sg13g2-vco#50` and `#53` (G4); the band shortfall behind G2 (question 1).
+- **Upstream:** the VCO band shortfall blocks G2 and G4 (question 1).
+  [sg13g2-vco#53](https://github.com/2AMLogic/sg13g2-vco/issues/53) tracks the separate phase-noise campaign.
 - **Tracker hygiene:** the checklist in #5 still reads as of 2026-10-17; the record in `manifests/`
   supersedes it.
 
@@ -122,14 +133,14 @@ Design findings that are open:
 1. Row 1 cannot close on the pinned VCO (gate G2: 0 corners inside 4.5-5.5 GHz). Is the band shortfall
    fixed in `sg13g2-vco` (a tank retarget, request R-VCO-1 of DR-001) or by a superseding record
    here, and which issue owns it? None is open in this repository.
-2. The tank-node load is 11.0 fF against the 2.1 fF budget and cannot be met by floorplanning. Does
+2. The adopted routes alone are estimated at 9.19 fF against the 2.1 fF tank-node budget. Does
    the loop get the output buffer of spec §6 Q1 (a `spec/` decision record plus a record on
    `sg13g2-vco`), or is the budget itself superseded? No issue is open for either.
 3. Item 6: row 7 fails its 2 % mismatch limit, #82 is closed and PR #138 (the 6 % proposal) closed
    unmerged. Is the next step a new 6 % proposal at a stated yield, or the bounded charge-pump
    redesign that #82's ruling named as the alternative?
-4. Row 11: the loop is over 20 mW at every dividing corner before the lock detector and buffering.
-   Is DR-003's 30 mW fallback to be ratified, or is a power reduction in the divider the plan?
+4. With row 11's nominal subtotal at 27.01 mW before the lock detector and buffering, should the
+   project ratify DR-003's 30 mW fallback or reduce divider power to meet the 20 mW target?
 5. Reference and clock buffering are not in the design (`sim/testbench-inventory.md`), and DR-006's
    clock-output row 15 is proposed and stated as not met. Do they belong to this block or to the
    wrapper that consumes it?
