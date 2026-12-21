@@ -3,8 +3,8 @@
 
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
-Default mode (scripts/test-layout-top.sh) writes edited, intr, ind_intr, ind_touch, ind_shift,
-ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
+Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vco_gnd_cut, ind_intr, ind_touch,
+ind_shift, ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
 fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
 harness failure rather than a passing control.
@@ -52,6 +52,45 @@ def cut_ring(ly, path):
     ring.clear(); ring.insert(kept); ly.write(path)
 
 
+def tm2_labels(ly, text):
+    """The VCO's own `text` labels on TopMetal2 (134/25), in top-level dbu coordinates."""
+    return {it.trans() * it.shape().text_trans.disp
+            for it in ly.cell("vco").begin_shapes_rec(ly.layer(134, 25))
+            if it.shape().is_text() and it.shape().text_string == text}
+
+
+def conductor_faults(g, t):
+    """#670: VCTRL joined to the VCO ground, and the VCO ground tie cut. scripts/check-top-connectivity.py
+    must refuse both; each is guarded by proof that its edit landed on the conductor it targets."""
+    # 1: a TopMetal2 bar across the VCO's bottom edge from its TopMetal2 VCTRL bar to its TopMetal2
+    # `0` landing. The tie carries VCO ground to VSS, so VCTRL joins VSS and no other net.
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    vco_tm2 = db.Region(ly.cell("vco").begin_shapes_rec(li))
+    ctl, gnd = tm2_labels(ly, "VCTRL"), tm2_labels(ly, "0")
+    if len(ctl) != 1 or len(gnd) != 1:
+        sys.exit("vctrl-vss: %d TopMetal2 VCTRL and %d TopMetal2 `0` labels in the VCO, wanted one each; "
+                 "fixture cannot discriminate" % (len(ctl), len(gnd)))
+    a, b = ctl.pop(), gnd.pop()
+    top.shapes(li).insert(db.Box(min(a.x, b.x) - 500, a.y - 500, max(a.x, b.x) + 500, a.y + 500))
+    for p in (a, b):
+        if (db.Region(db.Box(p.x - 500, p.y - 500, p.x + 500, p.y + 500)) & vco_tm2).is_empty():
+            sys.exit("vctrl-vss: no VCO TopMetal2 under the label at (%d, %d); fixture cannot discriminate"
+                     % (p.x, p.y))
+    ly.write(t + "/vctrl_vss.gds")
+    # 2: the top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
+    # below the `0` landing: the VCO ground no longer reaches the VSS landing.
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    window = db.Region(db.Box(b.x - 5000, b.y - 200000, b.x + 5000, b.y - 190000))
+    own = db.Region(top.shapes(li))
+    if (own & window).is_empty():
+        sys.exit("vco-gnd-cut: no top-level TopMetal2 in the cut window; fixture cannot discriminate")
+    top.shapes(li).clear()
+    top.shapes(li).insert(own - window)
+    ly.write(t + "/vco_gnd_cut.gds")
+
+
 def vco_scaffold(g, t):
     ly = load_layout(g)   # 1: a shape inside the VCO cell
     vco_edit(ly, t + "/vco_edited.gds")
@@ -66,6 +105,7 @@ def main(g, t):
     vco_edit(ly, t + "/edited.gds")
     ly = load_layout(g)
     keepout_intruder(ly, t + "/intr.gds")
+    conductor_faults(g, t)   # #670: VCTRL shorted to VSS; the VCO ground tie cut
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard

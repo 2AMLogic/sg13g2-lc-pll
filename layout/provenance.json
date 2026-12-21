@@ -1,6 +1,6 @@
 {
  "block": "sg13g2-lc-pll",
- "collisions_total": 32,
+ "collisions_total": 33,
  "fill_squares_removed_under_routes": 590,
  "generator": "python layout/gen_integrated.py --write",
  "generator_chain": [
@@ -16,7 +16,7 @@
   },
   "gen_integrated": {
    "path": "layout/gen_integrated.py",
-   "sha256": "125e607da8d8dcf7b07c69686978107c63d46d3710fad7861b93b05e35159c08"
+   "sha256": "21a7c7aaaa1c572373dc557d18aa09783745fccfde935be61dd0e0fdc48d517b"
   },
   "gen_top": {
    "path": "layout/gen_top.py",
@@ -25,7 +25,7 @@
   "vco_gds": {
    "path": ".fetched/sg13g2-vco/layout/vco.gds",
    "pinned_in": "reuse.lock.json",
-   "sha256": "937e5b16c3b2bd5555138287a71f5d5673f91db4317a00016c986a568ca1b3c6"
+   "sha256": "0f859c9572721dd9dce7d42a3946f0f993305124044e53cb1a28f7400947c462"
   }
  },
  "item": "T1 item 2 (Layout)",
@@ -63,7 +63,7 @@
   },
   "VSS": {
    "label_layer": "67/25",
-   "tower": "Metal1..Metal5",
+   "tower": "Metal1..TopMetal2",
    "x": -220.0,
    "y": -450.0
   }
@@ -77,13 +77,11 @@
   "pads_trimmed_below_via": 0,
   "via_cover_margin_um": 0.075
  },
- "not_routed": {
-  "VCO ground (`0`)": "pin-access: the VCO ground pin is Metal1 ~21 um inside the 20 um keep-out with no TopMetal1/2 conductor above it, so a top-level tie needs forbidden metal; upstream pin-access request 2AMLogic/sg13g2-vco#427 (VCTRL is #314)"
- },
+ "not_routed": {},
  "output": {
-  "geometry_sha256": "8d7da4ee7d33588032b9d6212005c3be8336f39cd9bf1f6d73ddfe43c29b1b09",
+  "geometry_sha256": "3aae9db47a89ee3edf5c592cf6bd4c72a1ccc40d43385c3d52a8394d76a55a09",
   "path": "layout/top.gds",
-  "sha256": "0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
+  "sha256": "3828d1277b4a9441dce379a1a927d7d1e24160c3e43ea6947e6d8105c35c6b96",
   "top_cell": "lc_pll_top"
  },
  "placement_um": {
@@ -643,6 +641,53 @@
     }
    ]
   },
+  "VCO_GND": {
+   "collisions": [],
+   "layers": "TopMetal2 (134/0), width 4.0 um",
+   "length_um": 672.0,
+   "net": "VSS",
+   "pins": [
+    {
+     "cell": "(landing)",
+     "layer": 67,
+     "port": "VSS",
+     "x_um": -220.0,
+     "y_um": -450.0
+    },
+    {
+     "cell": "vco",
+     "layer": 134,
+     "port": "0",
+     "x_um": 66.0,
+     "y_um": -104.0
+    }
+   ],
+   "segments": [
+    {
+     "from": "(landing).VSS",
+     "length_um": 672.0,
+     "path_um": [
+      [
+       -220.0,
+       -450.0
+      ],
+      [
+       -220.0,
+       -470.0
+      ],
+      [
+       66.0,
+       -470.0
+      ],
+      [
+       66.0,
+       -104.0
+      ]
+     ],
+     "to": "vco.0"
+    }
+   ]
+  },
   "VCP": {
    "collisions": [
     {
@@ -693,7 +738,7 @@
   "VCTRL": {
    "collisions": [
     {
-     "overlapping_polygons": 2,
+     "overlapping_polygons": 3,
      "to": "vco.VCTRL"
     }
    ],
@@ -725,11 +770,11 @@
        -384.08
       ],
       [
-       -397.70000000000005,
+       -397.7,
        -384.08
       ],
       [
-       -397.70000000000005,
+       -397.7,
        -57.0
       ],
       [

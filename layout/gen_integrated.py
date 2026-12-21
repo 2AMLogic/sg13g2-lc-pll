@@ -23,6 +23,8 @@ Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are 
     spec section 5): a 4 um TopMetal2 strap from a labelled landing straight to the VCO's TopMetal2
     VDD bar, never joined on-chip to VDD. TopMetal2 and TopVia1/2 are outside the keep-out's
     forbidden set, so the strap crosses it legally.
+  - the VCO ground `0` is tied the same way (#670): a 4 um TopMetal2 strap from the VSS landing to
+    the VCO's TopMetal2 `0` landing, on a fixed path south of the VDDV landing.
   - external pins REF, IREFCP, LOCK are stubs from a labelled top-level landing to their block pin.
   - every endpoint gets a via stack from the pin's layer to the route layer. A landing's via tower
     is drawn once; a signal star's base-pin stack is still drawn per leg, and a leg's collision
@@ -30,9 +32,7 @@ Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are 
   - every route polygon is checked against all other geometry on its layer (the VCO, the cells, earlier
     routes); a net whose pin-access stack or wire overlaps foreign geometry is recorded in the route
     record as `collisions`, never silently accepted. Paths are chosen collision-free where one exists.
-  - not routed (recorded in `not_routed`): the VCO's ground pin `0` -- Metal1 ~21 um inside the
-    keep-out with no top-metal conductor above it, unreachable without forbidden metal (upstream
-    pin-access issue on 2AMLogic/sg13g2-vco).
+    Nothing is left unrouted (`not_routed` is empty): the VCO ground tie landed in #670.
 """
 import argparse
 import json
@@ -117,6 +117,37 @@ _tie_ends = {net: [("lcpll_divider", p) for p, t in sorted(DIV_TIES.items()) if 
 # Guard-ring tie: on the ring's south arm centre line (the ring is drawn by gen_top.py at VCO
 # bbox + KEEPOUT_UM + RING_GAP_UM, 1 um wide) -- west of centre, clear of the keep-out (bbox + 20).
 RING_TIE_X = -160.0
+# Landings whose tower rises to TopMetal2: VDDV (its strap) and VSS (the VCO ground tie below).
+TM2_LANDINGS = ("VDDV", "VSS")
+
+# VCO ground tie (#670). The pinned VCO exposes its ground `0` as a TopMetal2 landing on its bottom
+# guard-ring bar (2AMLogic/sg13g2-vco#427). One 4 um TopMetal2 strap from the VSS landing to it, on
+# the VDDV strap's layers, which are outside the keep-out's forbidden set. The path is fixed, not
+# searched: the VDDV strap (x = 0, landing to VCO bar) splits the TopMetal2 plane below the VCO into
+# a west half holding the VSS landing and an east half holding the `0` landing, so the tie passes
+# south of the VDDV landing and climbs to the pin from below; a searched path would either cross
+# the VDDV strap or run through the VCO. It follows the reference netlist (XVCO VCTRL VOP VON VDDV
+# VSS vco); spec section 5's quiet-versus-digital return split stays #38's floorplan decision.
+VSS_TIE_SOUTH_UM = 20.0   # how far below the landings the tie crosses the VDDV landing column
+VCO_GND = "VCO_GND"       # routes key: a second strap of net VSS, recorded apart from its supply star
+
+# VCO ports this generator attaches to by more than one label: port -> layer of the one it takes.
+# The pinned stream names `0` on Metal1 (8/25) and TopMetal2 (134/25), and `VCTRL` on TopMetal2 and
+# Metal3 (30/25); `pins()` keeps the first label per name in layer order, which a re-save or a new
+# pin moves. The ground tie takes the TopMetal2 landing; VCTRL keeps its Metal3 pin, so its route
+# and the keep-out record are unchanged. OUTP/OUTN keep their core pads (#345), the first of their
+# two same-layer labels in the stream; the bbox-edge pins of sg13g2-vco#420 are not adopted here.
+VCO_PIN_LAYER = {"0": 134, "VCTRL": 30}
+
+# VCTRL keeps the path it had before the VCO pin bump (#670): fixed here, not searched. On the bumped
+# stream the least-collision search ties that path with one that runs the Metal5 leg east from the
+# loop filter's VCTRL pin along the pin's own row, over the filter's VSS cap plate on the same
+# layer -- a VCTRL-VSS short the overlap count cannot tell from a same-net pad (three overlapping
+# polygons either way) -- and takes that one. Moving VCTRL onto the VCO's TopMetal2 pin is #37's.
+def vctrl_path(p, q):
+    """p -> one channel east of p -> q's row -> q: the channel one CHAN_STEP east of the loop-filter pin."""
+    x = p[0] + CHAN_STEP
+    return [p, (x, p[1]), (x, q[1]), q]
 
 # net -> {"mode", "ends"}: ends[0] is the landing anchor; the rest are star endpoints.
 SUPPLY_NETS = {
@@ -160,11 +191,7 @@ FINAL_VERTICAL = {
     ("LOCK", "lcpll_lockdet", "LOCK"),
 }
 
-NOT_ROUTED = {
-    "VCO ground (`0`)": ("pin-access: the VCO ground pin is Metal1 ~21 um inside the 20 um keep-out with no "
-                         "TopMetal1/2 conductor above it, so a top-level tie needs forbidden metal; "
-                         "upstream pin-access request 2AMLogic/sg13g2-vco#427 (VCTRL is #314)"),
-}
+NOT_ROUTED = {}   # nothing is left unrouted: the VCO ground tie landed in #670
 
 
 def publish_stream(fresh, dest, fresh_digest):
@@ -211,13 +238,16 @@ def load_cell(ly, name):
     return c
 
 
-def pins(ly, cell):
+def pins(ly, cell, layer=None):
     """First label per text string -> (layer, DPoint in cell coordinates). Datatype is not kept: a pin
     is matched by layer number alone (LEVEL), while both VCO and loop-block port labels sit on the
-    SG13G2 metal text purpose /25 (#416)."""
+    SG13G2 metal text purpose /25 (#416). `layer` keeps only the labels on that layer number: the
+    pinned VCO stream names its ground `0` on more than one metal (VCO_PIN_LAYER)."""
     out = {}
     for li in ly.layer_indexes():
         info = ly.get_info(li)
+        if layer is not None and info.layer != layer:
+            continue
         for it in cell.begin_shapes_rec(li):
             s = it.shape()
             if s.is_text():
@@ -466,13 +496,20 @@ class Router:
             if net is not None:
                 self.added_net.setdefault(net, {}).setdefault(k, []).extend(bs)
 
-    def star(self, net, base_pin, ends, width, tank=False, tm2=False, span=SPAN_UM, stack_at_base=True):
+    def star(self, net, base_pin, ends, width, tank=False, tm2=False, span=SPAN_UM, stack_at_base=True,
+             path=None, key=None, label=True):
         """Route one net as a star from `base_pin` (a (layer, (x, y)) pin tuple) to each entry of
         `ends` ((cell, port, layer, (x, y))), choosing the least-colliding Manhattan path per leg.
         `stack_at_base=False` (#344 landings): the anchor's via tower is drawn once by the caller,
-        so legs only stack at their far endpoint."""
+        so legs only stack at their far endpoint.
+        `path` (#670) fixes the one Manhattan path of a single-leg star whose route is set by the
+        floorplan rather than searched; it is collision-checked like any other. `key` files the
+        record under `routes[key]` (a second strap of a net routed elsewhere), and `label=False`
+        stamps no net text (that net's landing already carries it)."""
         dbu, top, ly = self.dbu, self.top, self.ly
         rec = {"pins": [], "segments": [], "length_um": 0.0, "collisions": []}
+        if key is not None:
+            rec["net"] = net
         total = 0.0
         for cell, port, l, pt in ends:
             rec["pins"].append({"cell": cell, "port": port, "layer": l, "x_um": pt[0], "y_um": pt[1]})
@@ -481,7 +518,7 @@ class Router:
             p, q = pa[1], pb[1]
             best = None
             obs_cache = {}
-            for pts in candidates(p, q, span):
+            for pts in ([path] if path is not None else candidates(p, q, span)):
                 if (net, cell, port) in FINAL_HORIZONTAL and abs(pts[-1][0] - pts[-2][0]) < 1e-9:
                     continue  # forced horizontal approach: skip vertical-final candidates
                 if (net, cell, port) in FINAL_VERTICAL and abs(pts[-1][1] - pts[-2][1]) < 1e-9:
@@ -546,7 +583,9 @@ class Router:
             rec["layers"] = "TopMetal2 (134/0), width %.1f um" % W_TM2
         else:
             rec["layers"] = "Metal5 horizontal / Metal4 vertical, width %.1f um" % width
-        self.routes[net] = rec
+        self.routes[key or net] = rec
+        if not label:
+            return rec
         # label the net on the route
         l0 = 126 if tank else 67
         p0 = rec["segments"][0]["path_um"][0]
@@ -562,18 +601,19 @@ def route_all(r, vco):
         # connect first end to each other end (star from the first pin); UP/DN have three pins
         base_pin = r.gpin(*ends[0])
         resolved = [(c, p, *r.gpin(c, p)) for c, p in ends]
-        r.star(net, base_pin, resolved, W_SIG, tank=tank)
+        r.star(net, base_pin, resolved, W_SIG, tank=tank,
+               path=None if net != "VCTRL" else vctrl_path(base_pin[1], resolved[-1][3]))
 
     # ---- supplies and external pins (#344) ----------------------------------------------
     # One labelled landing tower per pll_top external port on the south edge, 20 um below the
-    # loop filter (the lowest placed geometry): a full Metal1..Metal5 via tower (VDDV: ..TopMetal2)
-    # with the net's text on 67/25, drawn once, then a star from it.
+    # loop filter (the lowest placed geometry): a full Metal1..Metal5 via tower (VDDV and VSS:
+    # ..TopMetal2) with the net's text on 67/25, drawn once, then a star from it.
     vco_bb = vco.bbox()
     ring_south_y = round(((vco_bb.bottom * dbu) - gen_top.KEEPOUT_UM - gen_top.RING_GAP_UM
                           - gen_top.RING_W_UM / 2), 3)
     for net in list(EXT_NETS) + list(SUPPLY_NETS):
         x = LANDING_X[net]
-        r.commit(net, stack(dbu, (x, LAND_Y), 0, 6 if SUPPLY_NETS.get(net, {}).get("mode") == "tm2" else 4))
+        r.commit(net, stack(dbu, (x, LAND_Y), 0, 6 if net in TM2_LANDINGS else 4))
     # VSS also ties the top-level p+ guard ring (the substrate tap this top draws): a stack on the
     # ring's south-arm Metal1, outside the keep-out (bbox + KEEPOUT_UM + RING_GAP_UM).
     ring_pin = (8, (RING_TIE_X, ring_south_y))
@@ -590,6 +630,15 @@ def route_all(r, vco):
             if net == "VSS":
                 ends.append(("(guard_ring)", "VSS", *ring_pin))
             r.star(net, (67, (LANDING_X[net], LAND_Y)), ends, W_SUP, stack_at_base=False)
+
+    # VCO ground tie (#670): a second strap of VSS, on the VDDV strap's layers, from the VSS landing
+    # to the VCO's TopMetal2 `0` landing.
+    base = (67, (LANDING_X["VSS"], LAND_Y))
+    (x0, y0), (x1, y1) = base[1], r.gpin("vco", "0")[1]
+    south = min(y0, y1) - VSS_TIE_SOUTH_UM
+    r.star("VSS", base, [("(landing)", "VSS", 67, base[1]), ("vco", "0", *r.gpin("vco", "0"))], W_TM2,
+           tm2=True, stack_at_base=False, key=VCO_GND, label=False,
+           path=[(x0, y0), (x0, south), (x1, south), (x1, y1)])
     return ring_south_y
 
 
@@ -679,8 +728,7 @@ def build_provenance(a, r, ring_south_y, klayout_module, dg, out, fill_removed,
         "placement_um": {n: {"transform": c, "origin": list(o)} for n, (c, o) in PLACE.items()},
         "routes": routes,
         "landings_um": {n: {"x": LANDING_X[n], "y": LAND_Y,
-                            "tower": "Metal1..TopMetal2" if SUPPLY_NETS.get(n, {}).get("mode") == "tm2"
-                            else "Metal1..Metal5",
+                            "tower": "Metal1..TopMetal2" if n in TM2_LANDINGS else "Metal1..Metal5",
                             "label_layer": "67/25"}
                         for n in list(EXT_NETS) + list(SUPPLY_NETS)},
         "supply_route_method": {
@@ -741,6 +789,11 @@ def main():
     top = ly.cell(TOP)
     vco = ly.cell("vco")
     pin_tab = {"vco": pins(ly, vco)}
+    for port, layer in VCO_PIN_LAYER.items():
+        by_layer = pins(ly, vco, layer=layer)
+        if port not in by_layer:
+            sys.exit(f"gen_integrated: the pinned VCO stream carries no label '{port}' on layer {layer}; refusing")
+        pin_tab["vco"][port] = by_layer[port]
     for name, (code, org) in PLACE.items():
         c = load_cell(ly, name)
         pin_tab[name] = pins(ly, c)
@@ -811,7 +864,7 @@ def main():
           f"collisions={collisions_total}; fill squares removed={fill_removed}")
     print(f"gen_integrated: Metal1 pads {len(added.get(8, []))}, trimmed={pads_trimmed}, "
           f"trimmed below Via1={len(pads_below_via)}; notch-fill polygons={notch_fill}")
-    for net in list(EXT_NETS) + list(SUPPLY_NETS):
+    for net in list(EXT_NETS) + list(SUPPLY_NETS) + [VCO_GND]:
         c = routes[net]["collisions"]
         if c:
             print(f"gen_integrated: {net} collisions: {c}")
