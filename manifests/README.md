@@ -76,12 +76,15 @@ run on `push` to `main` and not only on pull requests.
 **Not-T1, 5 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
 for covered layers, see [`layout/README.md`](../layout/README.md) for the coverage the verdict
 excludes — item 9 testbenches, item 10 repo hygiene). Item 9 is `met` at the 0.9.1 pin since
-2026-12-19: `manifests/testbenches.attest.json` is the envelope a real `scripts/run-benches.sh`
-cold start produced on the Spot batch fleet (issue #149), so every inventoried file matches its
-pinned hash and the cold start's committed outcome is that run's `pass`. Before that the
-envelope was stale on `main`: member files such as `scripts/run-benches.sh` and
-`scripts/lib-pdk.sh` drifted after an earlier cold start, `klt` 0.8.0 did not detect
-member-level drift and graded it `met`, and 0.9.1 graded it `unmet` / `stale_evidence`.
+2026-12-19: the cold-start `pass` in `manifests/testbenches.attest.json` is the outcome of the
+real `scripts/run-benches.sh` cold start on the Spot batch fleet (issue #149), so every
+inventoried file matches its pinned hash and the cold start's committed outcome is that run's
+`pass`. The envelope has been re-stamped once since, by `scripts/restamp-attest.sh 9` for an
+inventory `description` edit only (#237): no inventoried file had drifted, so that outcome was
+carried, not re-run. Before that the envelope was stale on `main`: member files such as
+`scripts/run-benches.sh` and `scripts/lib-pdk.sh` drifted after an earlier cold start, `klt`
+0.8.0 did not detect member-level drift and graded it `met`, and 0.9.1 graded it `unmet` /
+`stale_evidence`.
 `scripts/restamp-attest.sh 9` refuses by design: the next drift in an inventoried file needs
 another real cold start, never a carried one.
 
