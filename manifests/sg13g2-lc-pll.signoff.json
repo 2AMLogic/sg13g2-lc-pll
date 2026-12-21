@@ -5,7 +5,7 @@
   "tier": null,
   "t1_item_count": 11,
   "build_t1_item_count": 11,
-  "t1_met_count": 5,
+  "t1_met_count": 4,
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:08dcbfd2c3f2df152868d86c0ad2aa6a43d393b1d266f0b1e914cd8f0a329c58",
   "build": {
@@ -33,13 +33,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:adf575820481c80ff13f123dd9e4b31edaeb41b493909d2d497d3e4dacce2beb",
+        "content_hash": "sha256:60cfbe80ed3b2275d0a4ffe4369805dc1cac0be19d644473710a8a614bf5530a",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:adf575820481c80ff13f123dd9e4b31edaeb41b493909d2d497d3e4dacce2beb",
+          "content_hash": "sha256:60cfbe80ed3b2275d0a4ffe4369805dc1cac0be19d644473710a8a614bf5530a",
           "input_verified": true,
           "members": [
             {
@@ -47,7 +47,7 @@
                 "path": "design/acounter.sch",
                 "scope": "repo"
               },
-              "content_hash": "sha256:9db55c797428c2807cc9af70502b63dcd64876b20cbd983a1a1986b20b78ab7b",
+              "content_hash": "sha256:b9ac68bfcd8e932d3ee9830eedd8670030fbbe5632a0165ed4531436344175cc",
               "status": "verified"
             },
             {
@@ -55,7 +55,7 @@
                 "path": "design/acounter.sym",
                 "scope": "repo"
               },
-              "content_hash": "sha256:aa27b981faba62d3252e998792958d520ae9b2ee48ab7a2042deccd84fded3bf",
+              "content_hash": "sha256:27a2052f6e7a33e759d30921970f83f640a1bdfad3f5c4c343d3a79198fa4974",
               "status": "verified"
             },
             {
@@ -63,7 +63,7 @@
                 "path": "design/cml2cmos.sch",
                 "scope": "repo"
               },
-              "content_hash": "sha256:bd7fb0185f1562e5757724826250298fbf39ae2e7d9beac9e5347e2eb5a33f04",
+              "content_hash": "sha256:ac247e2a9d425feae35d76d95a5b174ae3ce438f432a44e5229afa8e11ee0359",
               "status": "verified"
             },
             {
@@ -252,6 +252,22 @@
             },
             {
               "path": {
+                "path": "design/dff_tg_hv_qno.sch",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:0c8b6e69877de89f0cc2f23be8192e41ab89d24e6bc924c8e8b52fd638e13f89",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/dff_tg_hv_qno.sym",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:09a79470b021c1985d1ad9d1c41f1d209b8891fd1265c82e9f873fd54fedead8",
+              "status": "verified"
+            },
+            {
+              "path": {
                 "path": "design/div2_cml.sch",
                 "scope": "repo"
               },
@@ -335,7 +351,7 @@
                 "path": "design/divider.sch",
                 "scope": "repo"
               },
-              "content_hash": "sha256:bac1ed805a04093ecd4915725ed47a2277af4037e2020c2f6ec315d0926d3137",
+              "content_hash": "sha256:e4fb1a0546ae8090f8691cf1f34d2b358d3c8680774fac47d5a036f684737915",
               "status": "verified"
             },
             {
@@ -383,7 +399,7 @@
                 "path": "design/mcounter.sch",
                 "scope": "repo"
               },
-              "content_hash": "sha256:18c31feb117a8095205d0404ec990d37e0290d5d5d82f55e2ee8bba233bc48db",
+              "content_hash": "sha256:0f98b2cc039189c780b38fb28a037fb6d31cb664749a655c7d143b29f61b0e40",
               "status": "verified"
             },
             {
@@ -391,7 +407,7 @@
                 "path": "design/mcounter.sym",
                 "scope": "repo"
               },
-              "content_hash": "sha256:99f3e64053ebec08913d4eea466559fc1254b429ef67db7e514a6d6a05dc08ef",
+              "content_hash": "sha256:aae359752d585e536c41bb24673d32235923e36275ed126488b484c3b7b1a8d8",
               "status": "verified"
             },
             {
@@ -431,7 +447,7 @@
                 "path": "design/netlist/divider.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:f3ff0cd810385e360b4a9a89a63bde330dcf252837da953618981ec48258bc64",
+              "content_hash": "sha256:2d1d9b6bda3604abad122ff2eae1d4c7ef06db6433542381fe2884c3fad029ee",
               "status": "verified"
             },
             {
@@ -455,7 +471,7 @@
                 "path": "design/netlist/pll_top.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
+              "content_hash": "sha256:820d5576f19b574483e5bd99c00fe22405c1a0415d08390983a2d83b0109fedd",
               "status": "verified"
             },
             {
@@ -519,7 +535,7 @@
                 "path": "manifests/design-sources.inventory.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:47ee5d135e235bf13876dfa89191f2a160231488d0cf9fdec5910f14804d0ebb",
+              "content_hash": "sha256:9b1113e6a39e83cb7619621bc95dfbaf37b1c9e19ae80508542d73e7b2d1d08d",
               "status": "verified"
             },
             {
@@ -539,13 +555,13 @@
               "status": "verified"
             }
           ],
-          "summary": "T1 item 1 (Design sources): 67/67 attestation checks passed (klt signoff --attest)",
+          "summary": "T1 item 1 (Design sources): 69/69 attestation checks passed (klt signoff --attest)",
           "source": "manifests/design-sources.inventory.json",
           "attestation": {
             "producer": "klt signoff --attest",
             "inventory_schema_version": 1,
-            "check_count": 67,
-            "passed_count": 67
+            "check_count": 69,
+            "passed_count": 69
           }
         }
       }
@@ -846,33 +862,24 @@
       "partition": null,
       "text": "every claimed measurement's testbench committed, with a documented cold-start invocation a third party can run; pinned PDK revision.",
       "notes": [],
-      "status": "met",
-      "reason": null,
+      "status": "unmet",
+      "reason": "stale_evidence",
       "graded_by_build": true,
-      "citation": {
-        "file": "manifests/testbenches.attest.json",
-        "command": null,
-        "kind": "generic",
-        "check_status": "pass",
-        "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
-        "input_verified": true,
-        "exit_status": 0,
+      "citation": null,
+      "detail": {
         "artifact_binding": {
-          "t1_item": 9,
-          "path": {
-            "path": "sim/testbench-inventory.json",
-            "scope": "repo"
-          },
-          "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
-          "input_verified": true,
-          "summary": "T1 item 9 (Testbenches shipped): 34/34 attestation checks passed (klt signoff --attest)",
-          "source": "sim/testbench-inventory.json",
-          "attestation": {
-            "producer": "klt signoff --attest",
-            "inventory_schema_version": 1,
-            "check_count": 34,
-            "passed_count": 34
-          }
+          "members": [
+            {
+              "path": "scripts/run-loop-power.sh",
+              "content_hash": "sha256:f48dbeb17a56dd5d28b891d36e757c48e06348f449837faf443e7446b582f551",
+              "status": "stale"
+            },
+            {
+              "path": "sim/loop-power/loop_power.spice.tmpl",
+              "content_hash": "sha256:fe503a4ca24194888c2ad1a722fea1b14d91627de9a3992bb63dbfaae0debaff",
+              "status": "stale"
+            }
+          ]
         }
       }
     },

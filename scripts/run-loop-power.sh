@@ -7,7 +7,7 @@
 #   scripts/run-loop-power.sh
 #
 # Environment: PDK_ROOT, NGSPICE (as in scripts/lib-pdk.sh); RECORD_DIR (default sim/loop-power/records);
-#   TSTOP (default 120n), W0 (default 40n): the supply current is averaged over [W0, TSTOP].
+#   TSTOP (default 120n), W0 (default 40n): the supply current is averaged over [W0, TSTOP] after a 3 ns ramp.
 # Exit 0 if the run completed and the record was written (the verdict is in the record); non-zero if the
 # PDK is not the pinned one, a netlist is stale, ngspice failed, or the data is incomplete.
 set -euo pipefail
@@ -41,7 +41,7 @@ grep -q '^ipavg' "${WORK}/ngspice.log" && grep -q '^idavg' "${WORK}/ngspice.log"
   || { echo "run-loop-power: ngspice produced no measurements (rc=${NG_RC}); see ${REC_DIR}/${ID}-ngspice.txt" >&2; exit 1; }
 check_no_ignored_models "${REC_DIR}/${ID}-ngspice.txt"
 M() { awk -v k="$1" '$1==k {print $3}' "${WORK}/ngspice.log" | head -1; }
-IP="$(M ipavg)"; ID_="$(M idavg)"; OP_P="$(M OP_IDDP)"; OP_D="$(M OP_IDDD)"
+IP="$(M ipavg)"; ID_="$(M idavg)"
 [ -n "${IP}" ] && [ -n "${ID_}" ] || die "could not read the averaged currents"
 # FB: rising 1.65 V crossings in [W0, TSTOP]
 W0S="$(awk -v x="${W0}" 'BEGIN{ s=x; m=1; if (s ~ /n$/) {m=1e-9; sub(/n$/,"",s)} printf "%.6g", s*m }')"
@@ -65,12 +65,11 @@ TOT="$(awk -v a="${PP}" -v b="${PD}" -v c="${LT_MW}" 'BEGIN{printf "%.2f", a+b+c
     echo "**Result: the divide chain did NOT reach FB = 50 MHz in the window (FB ${FB_MHZ} MHz, ${FB_N} edges). The currents below are for a chain that is not dividing by 100 and are not a row 11 number.**"
   fi
   echo
-  echo "- **Scope**: nominal only: \`hbt_typ\`, \`mos_tt\`, \`cap_typ\`, 27 C, 3.3 V. No corner grid. Spec row 11 is **not graded**: it is a C-grid row and its sum needs the lock detector, reference and clock buffering, which are **not in this design** (no schematic exists for them: listed as owed, not as zero). Row 11 allocates prescaler <= 10 mW, CP + PFD + bias <= 2 mW, post-prescaler counters + lock detector <= 4 mW, reference and clock buffering <= 4 mW."
+  echo "- **Scope**: nominal only: \`hbt_typ\`, \`mos_tt\`, \`cap_typ\`, \`res_typ\`, 27 C, 3.3 V. No corner grid. Spec row 11 is **not graded**: it is a C-grid row and its sum needs the lock detector, reference and clock buffering, which are **not in this design** (no schematic exists for them: listed as owed, not as zero). Row 11 allocates prescaler <= 10 mW, CP + PFD + bias <= 2 mW, post-prescaler counters + lock detector <= 4 mW, reference and clock buffering <= 4 mW."
   echo "- **Netlists**: \`design/netlist/prescaler.spice\` sha256 \`$(sha256sum "${PRESC_NETLIST}" | cut -d' ' -f1)\`, \`design/netlist/divider.spice\` sha256 \`$(sha256sum "${DIV_NETLIST}" | cut -d' ' -f1)\`, both checked fresh against their schematics with \`design/netlist.sh --check\` before the run."
   echo "- **Deck**: \`sim/loop-power/loop_power.spice.tmpl\` sha256 \`$(sha256sum "${ROOT}/sim/loop-power/loop_power.spice.tmpl" | cut -d' ' -f1)\`, placeholder substitution only."
   echo "- **Stimulus**: ideal differential sine, 5.0 GHz, 0.4 Vpp differential (0.1 V amplitude per side, antiphase), common mode 3.3 V, zero source impedance (the VCO core is excluded by the row's definition). Division code N = 100 (M = 12, A = 4; P = 8/9, DR-005). Ideal 50 uA reference current into the shared IREF node, as in \`design/pll_top.sch\` (its source is **not** in the design: that bias generation is not counted and is not an owed zero either)."
-  echo "- **Method (DC/transient average, not an op-point alone)**: \`tran 4p ${TSTOP} 0 4p\`; supply current of each rail averaged over ${W0}-${TSTOP} (\`meas ... avg\`), power = 3.3 V x |I|. The prescaler rail also carries the 50 uA reference. FB rising edges at 1.65 V counted in the same window to confirm the division (${FB_N} edges, mean period $(awk -v t="${FB_T}" 'BEGIN{printf "%.2f", t*1e9}') ns). Window ${W0}-${TSTOP} is $(awk -v a="${FB_T}" 'BEGIN{ if (a>0) printf "%.1f", (120e-9-40e-9)/a; else print "NA"}') FB periods (default window); the divide-by-2, /4/5 and counter chain is fully dynamic, so the average depends on the clock being present."
-  echo "- **DC operating point (no clock)**: prescaler rail $(awk -v i="${OP_P}" 'BEGIN{printf "%.1f", i*1e6}') uA, divider rail $(awk -v i="${OP_D}" 'BEGIN{printf "%.1f", i*1e6}') uA."
+  echo "- **Method (ramped transient average)**: the rails, reference current and drive common mode ramp from zero over 3 ns, as in the stage-2 corner bench, with no latch seeding. \`tran 4p ${TSTOP} 0 4p\`; supply current of each rail averaged over ${W0}-${TSTOP} (\`meas ... avg\`), power = 3.3 V x |I|. The prescaler rail also carries the 50 uA reference. FB rising edges at 1.65 V counted in the same window to confirm the division (${FB_N} edges, mean period $(awk -v t="${FB_T}" 'BEGIN{printf "%.2f", t*1e9}') ns). Window ${W0}-${TSTOP} is $(awk -v a="${FB_T}" 'BEGIN{ if (a>0) printf "%.1f", (120e-9-40e-9)/a; else print "NA"}') FB periods (default window); the divide-by-2, /4/5 and counter chain is fully dynamic, so the average depends on the clock being present."
   echo "- **PFD + CP + bias**: $([ -n "${LT_P}" ] && echo "${LT_MW} mW taken from \`sim/loop-tran/records/$(basename "${LT}")\` (locked-state mean supply current of the real PFD/CP, 50 MHz, 200 uA I_cp, IREF 20 uA ideal), not re-simulated here." || echo "no locked loop-tran record found; not included.")"
   echo "- **PDK**: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}") (model libraries hash-checked against \`sim/pins.json\`); PSP103 OSDI \`psp103.osdi\` sha256 \`$(jq -r .psp103.osdi_sha256 "${PINS}")\` (pinned)"
   echo "- **Simulator**: \`${NG_VER}\` (\`${NGSPICE}\`), one local \`ngspice -b\`, exit status ${NG_RC}, wall ${WALL} s, OMP_NUM_THREADS ${OMP_NUM_THREADS}; scratch \`.spiceinit\` = \`set ngbehavior=hsa\`"

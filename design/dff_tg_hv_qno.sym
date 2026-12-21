@@ -1,0 +1,27 @@
+v {xschem version=3.4.8RC file_version=1.3
+* sg13g2-pll :: dff_tg_hv_qno -- hand-derived from the dff_tg_hv_qn symbol without the Q output, issue #97 (modulus-control race)
+}
+G {}
+K {type=subcircuit
+format="@name @pinlist @symname"
+template="name=x1"
+}
+V {}
+S {}
+E {}
+L 4 -40 -80 40 -80 {}
+L 4 40 -80 40 80 {}
+L 4 -40 80 40 80 {}
+L 4 -40 -80 -40 80 {}
+B 5 -45 -22.5 -35 -17.5 {name=D dir=in}
+T {D} -32 -25 0 0 0.15 0.15 {layer=7}
+B 5 -45 17.5 -35 22.5 {name=CLK dir=in}
+T {CLK} -32 15 0 0 0.15 0.15 {layer=7}
+B 5 35 -32.5 45 -27.5 {name=QN dir=out}
+T {QN} 8 -35 0 0 0.15 0.15 {layer=7}
+B 5 -22.5 -85 -17.5 -75 {name=VDD dir=inout}
+T {VDD} -30 -95 0 0 0.15 0.15 {layer=7}
+B 5 17.5 75 22.5 85 {name=VSS dir=inout}
+T {VSS} 10 88 0 0 0.15 0.15 {layer=7}
+T {@symname} -35 -100 0 0 0.2 0.2 {}
+T {@name} -35 -115 0 0 0.2 0.2 {}

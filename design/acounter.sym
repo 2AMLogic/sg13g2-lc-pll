@@ -19,6 +19,10 @@ B 5 -45 -22.5 -35 -17.5 {name=TC dir=in}
 T {TC} -32 -25 0 0 0.15 0.15 {layer=7}
 B 5 -45 17.5 -35 22.5 {name=TCN dir=in}
 T {TCN} -32 15 0 0 0.15 0.15 {layer=7}
+B 5 -45 177.5 -35 182.5 {name=TCI dir=in}
+T {TCI} -32 175 0 0 0.15 0.15 {layer=7}
+B 5 -45 197.5 -35 202.5 {name=TCNI dir=in}
+T {TCNI} -32 195 0 0 0.15 0.15 {layer=7}
 B 5 -45 57.5 -35 62.5 {name=A0 dir=in}
 T {A0} -32 55 0 0 0.15 0.15 {layer=7}
 B 5 -45 97.5 -35 102.5 {name=A1 dir=in}

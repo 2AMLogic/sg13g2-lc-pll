@@ -30,6 +30,8 @@
     "design/cp_leg_n.sym",
     "design/cp_leg_p.sch",
     "design/cp_leg_p.sym",
+    "design/dff_tg_hv_qno.sch",
+    "design/dff_tg_hv_qno.sym",
     "design/div2_cml.sch",
     "design/div2_cml.sym",
     "design/div2_cml_ls.sch",
