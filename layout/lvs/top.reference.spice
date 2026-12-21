@@ -125,8 +125,8 @@ XBD ckb CKL VDD VSS inv2x_hv
 
 
 * expanding   symbol:  lock_detector.sym # of pins=5
-** sym_path: .fetched/sg13g2-pll/design/lock_detector.sym
-** sch_path: .fetched/sg13g2-pll/design/lock_detector.sch
+** sym_path: design/lock_detector.sym
+** sch_path: design/lock_detector.sch
 .subckt lock_detector UP DN LOCK VDD VSS
 *.ipin UP
 *.ipin DN
@@ -137,7 +137,7 @@ XXOR UP DN ERR VDD VSS xor2_hv
 XDW ERR ERRD VDD VSS delaywin_hv
 XNW ERR ERRD nwide VDD VSS nand2_hv
 XIW nwide WIDE VDD VSS inv_hv
-XRPU VDD VWIN sub! rhigh w=0.5u l=500u m=1 b=0
+XRPU VDD VWIN VSS rhigh w=0.5u l=500u m=1 b=0
 XMPD VWIN WIDE VSS VSS sg13_hv_nmos w=0.25u l=12u ng=1 m=1
 XCW VWIN VSS cap_cmim w=45u l=45u m=1
 XSCH VWIN LOCK VDD VSS schmitt_hv

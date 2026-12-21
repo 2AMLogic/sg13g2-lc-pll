@@ -4,15 +4,15 @@
   "evidence": {
     "1": {
       "file": "manifests/design-sources.attest.json",
-      "content_hash": "sha256:adf575820481c80ff13f123dd9e4b31edaeb41b493909d2d497d3e4dacce2beb"
+      "content_hash": "sha256:bf93d5fc4934be113aa4ae704ecd951d2eb3ad1769acfe4005e9bbef112afb76"
     },
     "2": {
       "file": "manifests/layout.attest.json",
-      "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea"
+      "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba"
     },
     "3": {
       "file": "layout/drc/top.drc.json",
-      "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea"
+      "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba"
     },
     "5": [
       {

@@ -104,7 +104,7 @@ pins the stream's own sha256, which is what the manifest cites.
 
 | Item | Inventory | Envelope | `local_only` check |
 |---|---|---|---|
-| 1 Design sources | `design-sources.inventory.json` | `design-sources.attest.json` | six `design/netlist.sh --check <cell>` freshness runs (klt + the PDK) |
+| 1 Design sources | `design-sources.inventory.json` | `design-sources.attest.json` | seven `design/netlist.sh --check <cell>` freshness runs (klt + the PDK) |
 | 2 Layout | — (no inventory; produced from `--input layout/top.gds`, cited by the GDS's own sha256) | `layout.attest.json` | none — its three checks (`stream_readable`, `top_cell_non_empty`, `dbu_on_grid`) are evaluated at attest time from the stream |
 | 9 Testbenches | `../sim/testbench-inventory.json` | `testbenches.attest.json` | cold start `bash scripts/run-benches.sh` (PDK + ngspice, 7200 s) |
 | 10 Repo hygiene | `repo-hygiene.inventory.json` | `repo-hygiene.attest.json` | `design/netlist.sh --check` (xschem); `harness-tests` is **not** `local_only` and really runs |
@@ -115,36 +115,22 @@ even a change to `signoff.yml` itself drifts it — re-stamp item 10 **after** y
 last edit to either workflow. Item 2 has no inventoried files — its envelope
 pins `layout/top.gds` itself, so it only goes stale when that GDS changes.
 
-### Item 2 is off-pin (disposition: left as produced, recorded 2026-11-15, #304)
+### Item 2 layout attestation
 
-The committed envelope was produced out-of-band by a 0.9.2 dev build
-(`provenance.klt_version` records `0.9.2.dev887+gec7400b7d8e5`). Up to the #304
-pin bump the pinned `klayout-tools==0.8.0` could neither produce nor re-check
-it — `--attest 2 --input` first ships in 0.9.x — which made the off-pin
-producer version unavoidable. **The #304 bump (0.8.0 → 0.9.1) does NOT
-re-produce item 2's envelope**; it stays at its recorded dev-build version,
-and that is the recorded disposition. Why that is acceptable:
+The envelope is produced with the signoff pin, `klayout-tools==0.9.1`, following the
+lock-detector layout regeneration (#677). The previous layout attestations were produced
+with development builds, including the one retained at the #304 pin bump. The three checks
+read the stream alone (readable, non-empty top cell and DBU on grid).
 
-- The three checks it carries (`stream_readable`, `top_cell_non_empty`,
-  `dbu_on_grid`) read the GDS stream alone — `provenance.pdk` is `null`, no
-  PDK is involved — so their outcomes do not depend on the producer version.
-- The manifest binds the citation by `layout/top.gds`'s own sha256, which the
-  bump does not touch; item 2 grades `met` identically at 0.8.0 and 0.9.1
-  (measured, #304 curation), and its envelope file is byte-unchanged here.
-- The producer version is recorded, not hidden — nothing about the envelope
-  claims it came from the pin.
+When `layout/top.gds` changes, re-attest it using the pinned release on a KLayout host:
 
-What would close the gap: a deliberate re-attest at the pinned release —
-`klt signoff --attest 2 --input layout/top.gds` with `-o`, on a host with
-`layout/top.gds` and **KLayout** — re-stamping the envelope and regenerating
-the verdict in one PR. That is a layout-host task, out of scope for a pin
-bump; it is left unfiled so it does not masquerade as a dependency of the
-verdict (item 2 grades `met` as-is).
+```console
+uvx --from "klayout-tools==0.9.1" klt signoff --attest 2 --input layout/top.gds -o manifests/layout.attest.json
+```
 
-`scripts/restamp-attest.sh` refuses item 2 by design, and
-`signoff.yml`'s per-envelope `--check` steps cover items 1, 10 and 9 only:
-item 2's envelope is guarded locally by `scripts/test-layout-top.sh`, which no
-workflow runs.
+Update the layout and DRC citations in the manifest after refreshing the physical checks,
+then regenerate the verdict of record. `scripts/restamp-attest.sh` handles inventory-backed
+items. Item 2's stream hash is guarded locally by `scripts/test-layout-top.sh`.
 
 ### README.md and the Guide docs tick
 
@@ -186,7 +172,7 @@ scripts/restamp-attest.sh 10     # manifests/repo-hygiene.attest.json
 
 That script is the single re-stamp entry point — the one the CI failure message
 names. It covers the inventory-backed envelopes only — items 1, 9 and 10 — and
-refuses item 2 (see **Item 2 is off-pin** above). It runs the pinned
+refuses item 2 (see **Item 2 layout attestation** above). It runs the pinned
 `klayout-tools==0.9.1` through `uvx` (never the host
 `klt`, which is a different version), prints a `[CARRIED]` line for every
 outcome carried and a `[RAN]` line for every command actually run, writes
@@ -210,7 +196,7 @@ rather than trusting the caller to remember it:
 - **item 10** — `design/netlist.sh --check` reads none of the `hygiene` files
   (`README.md`, `LICENSE`, the two workflows), so drift confined to them is
   **carried**. Drift anywhere else is refused.
-- **item 1** — a drifted `source` or `derived` file is exactly what the six
+- **item 1** — a drifted `source` or `derived` file is exactly what the seven
   `design/netlist.sh --check <cell>` freshness commands assert, so they are
   **run for real** (needs klt and an `ihp-sg13g2` install, so run it locally,
   not on a bare runner). If any cannot run, or fails, the script writes nothing

@@ -15,10 +15,14 @@
 # repo-relative form, so the committed bytes do not depend on which checkout made them.
 # Newer klt versions also add a `** klt-netlist-inputs: {...}` header line (host- and
 # version-dependent); it is dropped, on write and on --check, for the same reason.
+#
+# `lock_detector` is netlisted from the repo-local design/lock_detector.sch, a recorded
+# divergence from the pinned sg13g2-pll cell (spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md),
+# which scripts/check-lockdet-divergence.sh holds to exactly that one substitution.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BLOCKS=(cp prescaler mos_latch loopfilter divider pll_top)
+BLOCKS=(cp prescaler mos_latch loopfilter divider lock_detector pll_top)
 CHECK=0
 SEL=()
 for a in "$@"; do
@@ -42,6 +46,9 @@ export PDK_ROOT PDK=ihp-sg13g2
 
 # Blocks that instantiate pinned sg13g2-pll cells need them fetched (sha256-verified) first.
 "${HERE}/../scripts/fetch-pll.sh" >/dev/null || { echo "netlist.sh: scripts/fetch-pll.sh failed" >&2; exit 1; }
+"${HERE}/../scripts/check-lockdet-divergence.sh" "${HERE}/../.fetched/sg13g2-pll/design/lock_detector.sch" \
+    "${HERE}/lock_detector.sch" "${HERE}/../.fetched/sg13g2-pll/design/lock_detector.sym" "${HERE}/lock_detector.sym" \
+  || { echo "netlist.sh: design/lock_detector.{sch,sym} is not the recorded DR-009 divergence of the pin" >&2; exit 1; }
 
 TMP="$(mktemp -d)"; trap 'rm -rf "${TMP}"' EXIT
 rc=0

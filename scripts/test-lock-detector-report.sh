@@ -42,7 +42,14 @@ sel_grid() { # <stage> -> GRID_SEL = newest complete archive for that stage
 sel_grid grid1; GRID1="${GRID_SEL}"
 sel_grid grid2; GRID2="${GRID_SEL}"
 
-for GRID in "${GRID1}" "${GRID2}"; do
+# Exercise both archived cell versions, including the legacy deck with VSUB and the corrected
+# deck with the resistor body on VSS. Future append-only records cannot replace these fixtures.
+legacy="${ROOT}/sim/lock-detector/records/20261103-013402-7fb70bf-dirty-grid1"
+corrected="${ROOT}/sim/lock-detector/records/20261221-184416-52fb2c0-grid2"
+fixtures=("${GRID1}" "${GRID2}")
+[ "${GRID1}" = "${legacy}" ] || fixtures+=("${legacy}")
+[ "${GRID2}" = "${corrected}" ] || fixtures+=("${corrected}")
+for GRID in "${fixtures[@]}"; do
   NAME="$(basename "${GRID}")"
   D="${T}/${NAME}"; cp -r "${GRID}" "${D}"
   ARCHIVED="${GRID}.md"
@@ -80,9 +87,25 @@ for GRID in "${GRID1}" "${GRID2}"; do
     echo "FAIL ${NAME}: replayed record diverges from the archived one below the provenance line"; diff "${ARCHIVED}" "${SCRATCH_MD}" | head -20; fail=1
   fi
 
+  # The shared Method must describe the common stimulus without claiming either cell version.
+  # The saved Cells line below provides the version-specific identity.
+  METHOD="$(sed -n '/^## Method /,/^## Results /p' "${SCRATCH_MD}" | sed '$d')"
+  if grep -Fq "The PFD's UP/DN drive the lock-detector cell. The Cells provenance above identifies the netlists used for the run." <<< "${METHOD}" \
+    && ! grep -Eq 'DR-009|sub!|VSS|design/netlist/lock_detector.spice|VSUB' <<< "${METHOD}"; then
+    echo "ok   ${NAME}: Method describes the stimulus independently of the archived cell version"
+  else
+    echo "FAIL ${NAME}: Method asserts cell provenance independently of the saved report"; fail=1
+  fi
+
   # Simulation provenance comes from the saved report: the recorded netlist hashes are quoted, the
-  # fields the report does not record are marked unrecorded, and no fresh-run stamp leaks in.
-  PFD_SHA="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256' "${D}/report.json")"
+  # fields the report does not record are marked unrecorded, and no fresh-run stamp leaks in. The
+  # PFD digest is read as the driver reads it: the closure entry named .../pfd.spice, else (newer klt
+  # reports carry the gitignored .fetched/ include as an external entry with no path) the single such
+  # entry's digest when it equals the reuse.lock.json pin, else unrecorded.
+  PFD_SHA="$(jq -r --slurpfile lock "${ROOT}/reuse.lock.json" '
+    ([.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256) as $named
+    | ([$lock[0].imports[] | select(.from == "2AMLogic/sg13g2-pll") | (.files // [])[] | select(.upstream == "design/netlist/pfd.spice") | .sha256][0]) as $pin
+    | $named // ([.environment.netlist_closure[]? | select(.scope == "external" and .path == null)] | if length == 1 and .[0].sha256 == $pin then .[0].sha256 else null end) // "unrecorded"' "${D}/report.json")"
   LD_SHA="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/lock_detector.spice"))][0].sha256' "${D}/report.json")"
   if grep -q "pfd.spice sha256 \`${PFD_SHA}\`" "${SCRATCH_MD}" && grep -q "lock_detector.spice sha256 \`${LD_SHA}\`" "${SCRATCH_MD}" \
     && grep -q "not recorded in the saved report" "${SCRATCH_MD}" && ! grep -Eq 'Commit .[0-9a-f]{7}' "${SCRATCH_MD}"; then

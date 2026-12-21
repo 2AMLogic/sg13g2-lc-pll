@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-cell LVS negative control (#343): `klt lvs` reads `status: match` for the routed
-# lcpll_loopfilter, lcpll_cp and lcpll_pfd cells against their own .subckt references. A compare that
+# lcpll_loopfilter, lcpll_cp, lcpll_pfd and lcpll_lockdet cells against their own .subckt references. A compare that
 # cannot fail would not be evidence, so this control corrupts a scratch copy of each
 # reference -- ONE device card gets one of its nets swapped for another net of the same
 # subckt (a single-line edit; swapping two net NAMES token-for-token is not a control at
@@ -78,6 +78,13 @@ negative lcpll_cp layout/lvs/cells/lcpll_cp/request.flatten.json \
 negative lcpll_pfd layout/lvs/cells/lcpll_pfd/request.flatten.json \
   's/^XMN Y A VSS VSS sg13_hv_nmos w=4u /XMN Y VSS VSS VSS sg13_hv_nmos w=4u /' \
   "inv2x_hv XMN's gate moved from A to VSS"
+
+# XRPU's body from VSS to VDD: the lock detector's rhigh pull-up keeps both its terminals and loses
+# only its substrate net, so this case flips on the body terminal alone (DR-009; ignore_mos_bulk
+# stays false in the committed request, the MOS bodies are compared, not waived).
+negative lcpll_lockdet layout/lvs/cells/lcpll_lockdet/request.flatten.json \
+  's/^XRPU VDD VWIN VSS rhigh/XRPU VDD VWIN VDD rhigh/' \
+  "XRPU's body moved from VSS to VDD"
 
 if [ "${bad}" = 0 ]; then echo "lvs cell negative controls: ${pass} passed, ${bad} failed"; fi
 exit $((bad > 0))

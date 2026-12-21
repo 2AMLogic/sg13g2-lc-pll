@@ -33,13 +33,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:adf575820481c80ff13f123dd9e4b31edaeb41b493909d2d497d3e4dacce2beb",
+        "content_hash": "sha256:bf93d5fc4934be113aa4ae704ecd951d2eb3ad1769acfe4005e9bbef112afb76",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:adf575820481c80ff13f123dd9e4b31edaeb41b493909d2d497d3e4dacce2beb",
+          "content_hash": "sha256:bf93d5fc4934be113aa4ae704ecd951d2eb3ad1769acfe4005e9bbef112afb76",
           "input_verified": true,
           "members": [
             {
@@ -252,6 +252,22 @@
             },
             {
               "path": {
+                "path": "design/dff_tg_hv_qn.sch",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:a1d0141d03aa5b1086bade773477c59501c2323c0b0c3232eb425b8bafc9df9b",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/dff_tg_hv_qn.sym",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:09c94383bc9249cc46eca831c630ee6415ad74b4f03bb139e574350e14a60c73",
+              "status": "verified"
+            },
+            {
+              "path": {
                 "path": "design/div2_cml.sch",
                 "scope": "repo"
               },
@@ -332,6 +348,22 @@
             },
             {
               "path": {
+                "path": "design/div89_dm.sch",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:947c32a12c92afa4a05f420f2967d92bd22c04aa69ff626b70919044d001a533",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/div89_dm.sym",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:1979e4f1a6d4bef1a83a0b0bc867172f343ddb3b4c74a5544d011eccc802416f",
+              "status": "verified"
+            },
+            {
+              "path": {
                 "path": "design/divider.sch",
                 "scope": "repo"
               },
@@ -344,6 +376,22 @@
                 "scope": "repo"
               },
               "content_hash": "sha256:4ca99ee2bb26d2c43814120901c19b6602cf4d2dfafb8a227ceb20b111770f25",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/lock_detector.sch",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:8cff1707cf9492c5bb4efdd4e5cf4a2c1234cb7d78ca7375307cb5bd4ae7c34e",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/lock_detector.sym",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:2f36959587ab4ab0aaa32b266ff839494eda542d6431cc9cb63e4ebc9631a539",
               "status": "verified"
             },
             {
@@ -415,7 +463,7 @@
                 "path": "design/netlist.sh",
                 "scope": "repo"
               },
-              "content_hash": "sha256:6c425834de3ce4ac5af766d06c41926afea406d1a4186817731a2749c598cfa9",
+              "content_hash": "sha256:2fb2d7dfab9e37e4b1142db76c66aec1cb79875fe27274b5d7bf7c75a48fc2a7",
               "status": "verified"
             },
             {
@@ -432,6 +480,14 @@
                 "scope": "repo"
               },
               "content_hash": "sha256:f3ff0cd810385e360b4a9a89a63bde330dcf252837da953618981ec48258bc64",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/netlist/lock_detector.spice",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:3357dcdb227eff24e140dbf1d93bc32032411029cf2272c59b8efb14c6ec5d6b",
               "status": "verified"
             },
             {
@@ -455,7 +511,7 @@
                 "path": "design/netlist/pll_top.spice",
                 "scope": "repo"
               },
-              "content_hash": "sha256:8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
+              "content_hash": "sha256:f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f",
               "status": "verified"
             },
             {
@@ -519,7 +575,7 @@
                 "path": "manifests/design-sources.inventory.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:47ee5d135e235bf13876dfa89191f2a160231488d0cf9fdec5910f14804d0ebb",
+              "content_hash": "sha256:5844c710b9abd77ca8a1a3ab78be35e71504692cca8817b8e9a979d2abbb2661",
               "status": "verified"
             },
             {
@@ -532,6 +588,14 @@
             },
             {
               "path": {
+                "path": "scripts/check-lockdet-divergence.sh",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:f4f45831e59a6a37b4b4442d87d867acf2603e2fa887694a8088481be8491fa0",
+              "status": "verified"
+            },
+            {
+              "path": {
                 "path": "sim/loop-model/loop-filter.json",
                 "scope": "repo"
               },
@@ -539,13 +603,13 @@
               "status": "verified"
             }
           ],
-          "summary": "T1 item 1 (Design sources): 67/67 attestation checks passed (klt signoff --attest)",
+          "summary": "T1 item 1 (Design sources): 76/76 attestation checks passed (klt signoff --attest)",
           "source": "manifests/design-sources.inventory.json",
           "attestation": {
             "producer": "klt signoff --attest",
             "inventory_schema_version": 1,
-            "check_count": 67,
-            "passed_count": 67
+            "check_count": 76,
+            "passed_count": 76
           }
         }
       }
@@ -565,7 +629,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
+        "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -574,7 +638,7 @@
             "path": "layout/top.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
+          "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/top.gds",
@@ -602,7 +666,7 @@
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
+        "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
