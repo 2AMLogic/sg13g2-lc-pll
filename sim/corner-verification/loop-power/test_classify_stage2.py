@@ -185,6 +185,7 @@ def test_record_reads_gzipped_report_and_states_the_pin(tmp_path):
     rows = cs.grade([cs.classify(c) for c in report["corners"]])
     text = cs.record(report, rows, "abc1234", "deadbeef", "klt sim request-stage2-res.json")
     assert "**Simulated, not measured. 1 of 18 corners divide" in text
+    assert "17 of 18 grid corners are unreported" in text
     assert "`ngspice-47`" in text and "**match**" in text
     assert "`klt-sim-aaaa`" in text and "deadbeef" in text
     assert "| TYP | 27 | 3.63 | divides |" in text
@@ -196,3 +197,34 @@ def test_record_reads_gzipped_report_and_states_the_pin(tmp_path):
         sys.argv = ["classify_stage2.py", "--report", str(p), "--out", str(out)]
         cs.main()
     assert out.read_text() == "old"
+
+
+def test_record_rejects_overlapping_retries_of_the_same_grid_corner(tmp_path, monkeypatch, capsys):
+    corner = _corner([47 * N, 67 * N, 87 * N, 107 * N])
+    retry = dict(corner, corner_id=corner["corner_id"] + "/retry")
+    report = tmp_path / "r.json"
+    report.write_text(json.dumps({"corners": [corner, retry] * 9}))
+    out = tmp_path / "record.md"
+    monkeypatch.setattr(cs.sys, "argv", ["classify_stage2.py", "--report", str(report), "--out", str(out)])
+    with pytest.raises(SystemExit) as exc:
+        cs.main()
+    assert exc.value.code == 2
+    assert "duplicate stage-2 corner" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_record_rejects_non_grid_corner():
+    corner = _corner([47 * N, 67 * N, 87 * N, 107 * N], vdd=3.3)
+    report = {"corners": [corner]}
+    rows = cs.grade([cs.classify(corner)])
+    with pytest.raises(ValueError, match="outside the stage-2 C-grid"):
+        cs.record(report, rows, "abc1234", "deadbeef", "")
+
+
+def test_archived_grid_reports_complete_coverage():
+    report = cs.read_report(os.path.join(HERE, "records/20261221-45e9833-stage2-division-klt-report.json.gz"))
+    rows = cs.grade([cs.classify(c) for c in report["corners"]])
+    text = cs.record(report, rows, "45e9833", "deadbeef", "")
+    assert "14 of 18 corners divide by 100" in text
+    assert "4 converge with wrong division" in text
+    assert "grid corners are unreported" not in text

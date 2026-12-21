@@ -32,7 +32,8 @@ INPUT_PERIOD, P8, P9 = 0.2e-9, 1.6e-9, 1.8e-9
 SWALLOW_MIN = 1.7e-9  # a period at least this long is a divide-by-9 period
 PERIOD_TOL = 0.05e-9  # distinguish 8- and 9-input-period intervals despite crossing jitter
 FB_TOL = INPUT_PERIOD / 2
-WAVE_SIGNALS = ["v(fb)", "v(mc)", "v(xdiv.ck)", "v(xdiv.ckl)", "v(xdiv.tc)", "v(xdiv.xa.mc)", "v(xdiv.xa.s2)",
+# XA's MC port is wired to the top-level mc net; ngspice exports it as v(mc).
+WAVE_SIGNALS = ["v(fb)", "v(mc)", "v(xdiv.ck)", "v(xdiv.ckl)", "v(xdiv.tc)", "v(xdiv.xa.s2)",
                 "v(xdiv.xa.s3)", "v(xdiv.xa.s4)", "v(xdiv.xa.s5)", "v(xdiv.xa.s6)", "v(xdiv.xm.q0)", "v(xdiv.xm.u0)"]
 DECIMATE = 4
 

@@ -28,6 +28,8 @@ SERIES = [
     ("tcr", "v(xdiv.tc)", 1.65, "rise"),
     ("psx", "v(psp) - v(psn)", 0.0, "either"),
 ]
+# Retain the redundant XA MC save request to reproduce the archived fleet request.
+# ngspice exports that net as v(mc), which is the signal the analyzer uses.
 STATE = ["v(fb)", "v(mc)", "v(psp)", "v(psn)", "v(inp)", "v(inn)", "v(xdiv.ck)", "v(xdiv.ckl)", "v(xdiv.tc)", "v(xdiv.tcn)",
          "v(xdiv.xa.mc)", "v(xdiv.xa.s2)", "v(xdiv.xa.s3)", "v(xdiv.xa.s4)", "v(xdiv.xa.s5)", "v(xdiv.xa.s6)",
          "v(xdiv.xm.q0)", "v(xdiv.xm.q1)", "v(xdiv.xm.q0_b)", "v(xdiv.xm.q0n_q)", "v(xdiv.xm.u0)", "v(xdiv.xm.u1)",

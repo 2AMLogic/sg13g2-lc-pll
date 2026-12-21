@@ -27,11 +27,14 @@ separate a divider that is not dividing from one whose fourth edge falls after t
 N = 99 from N = 100.
 The record states the request digest, the fleet jobs, the netlist digests, and the fleet's
 ngspice version against sim/pins.json (sim/ngpin.py). Results are simulations, not measurements.
+Grid records accept partial coverage and require one outcome per distinct stage-2 corner.
+Report overlapping retries in separate grid records.
 """
 import argparse
 import datetime
 import gzip
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -39,6 +42,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
+import corner_set  # noqa: E402
 import ngpin  # noqa: E402  (the simulator pin check, computed once in sim/ngpin.py)
 
 PERIOD_LO, PERIOD_HI = 19.5e-9, 20.5e-9
@@ -195,6 +199,16 @@ def ns(v, fmt=".1f"):
 
 
 def record(report, rows, commit, request_sha256, command):
+    grid = set(itertools.product(corner_set.BUNDLES, corner_set.TEMPS, corner_set.V_STAGE2))
+    seen = set()
+    for r in rows:
+        corner = (r["proc"], r["t"], r["vdd"])
+        if corner not in grid:
+            raise ValueError("corner %s is outside the stage-2 C-grid" % (corner,))
+        if corner in seen:
+            raise ValueError("duplicate stage-2 corner %s; report overlapping retries separately" % (corner,))
+        seen.add(corner)
+
     env = report.get("environment") or {}
     remote = env.get("remote") or {}
     engines = [env.get("engine_version")] + [f.get("engine_version") for f in (remote.get("fleet") or []) if f]
@@ -204,9 +218,11 @@ def record(report, rows, commit, request_sha256, command):
     out = []
     w = out.append
     w("# Stage-2 C-grid division at `%s` (%s)\n" % (commit, datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")))
-    w("**Simulated, not measured. %d of 18 corners divide by 100 (50.00 MHz from the 5.0 GHz drive); %d divide at 50 MHz as far as "
+    w("**Simulated, not measured. %d of %d corners divide by 100 (50.00 MHz from the 5.0 GHz drive); %d divide at 50 MHz as far as "
       "the window shows but lack the fourth edge; %d converge with wrong division; %d converge without division; %d are inconclusive.**\n"
-      % (counts[DIVIDES], counts[PARTIAL], counts[WRONG], counts[MISSING], counts[INCONCLUSIVE]))
+      % (counts[DIVIDES], len(grid), counts[PARTIAL], counts[WRONG], counts[MISSING], counts[INCONCLUSIVE]))
+    if seen != grid:
+        w("**Partial grid coverage:** %d of %d grid corners are unreported.\n" % (len(grid - seen), len(grid)))
     w("- **Method**: `klt sim` on the Spot batch fleet, request `request-stage2-res.json` (`make_requests.py --res-stage2`, SHA-256 `%s`), "
       "circuit revision `%s`. The real prescaler (`design/netlist/prescaler.spice`, `%s`) drives the real M/A divider (`design/netlist/divider.spice`, `%s`) "
       "at N = 100 from an ideal 5.0 GHz differential sine. Rails, drive common mode and the 50 µA reference ramp over 3 ns (`loop_power_body.spice`). "
@@ -264,7 +280,10 @@ def main():
         print(json.dumps(rows, indent=1))
         return
     sha = hashlib.sha256(open(a.request, "rb").read()).hexdigest() if a.request else "not given"
-    text = record(report, rows, a.commit, sha, a.command)
+    try:
+        text = record(report, rows, a.commit, sha, a.command)
+    except ValueError as exc:
+        ap.error(str(exc))
     if a.out:
         if os.path.exists(a.out):
             sys.exit("%s exists: records are append-only" % a.out)

@@ -97,16 +97,55 @@ def test_missed_fb_pulse_is_flagged_even_with_twelve_prescaler_periods():
         ap.cycles(c)
 
 
-def test_wave_export_requires_every_corner_before_creating_outputs(tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def waveform_report(tmp_path):
     report = _archived_report()
-    raw = tmp_path / "waveform.json"
-    raw.write_text(json.dumps({
-        "variables": [{"name": "time"}] + [{"name": s} for s in ap.WAVE_SIGNALS],
-        "points": [[t * NS] + [0] * len(ap.WAVE_SIGNALS) for t in range(121)],
-    }))
-    # First corner is readable; the second input is unavailable.
-    report["corners"][0]["artifacts"]["waveform"] = str(raw)
-    report["corners"][1]["artifacts"]["waveform"] = str(tmp_path / "missing.json")
+    excerpts = ap.read_report(Path(HERE) / "records/20261221-45e9833-modulus-probe-waveforms.json.gz")
+    for c in report["corners"]:
+        key = "%s_%sC_%sV" % (c["process"], c["temperature_c"], c["params"]["vddv"])
+        signals = excerpts[key]["signals"]
+        raw = tmp_path / ("%s.json" % key)
+        raw.write_text(json.dumps({
+            "variables": [{"name": "time"}] + [{"name": s} for s in signals],
+            "points": [[t * NS] + list(range(len(signals))) for t in range(121)],
+        }))
+        c["artifacts"]["waveform"] = str(raw)
+    return report, excerpts
+
+
+def test_wave_export_accepts_both_archived_signal_sets(tmp_path, monkeypatch, waveform_report):
+    report, excerpts = waveform_report
+    report_path = tmp_path / "report.json"
+    report_path.write_text(json.dumps(report))
+    record, waves = tmp_path / "record.md", tmp_path / "waves.json.gz"
+    monkeypatch.setattr(sys, "argv", ["analyze", "--report", str(report_path), "--out", str(record), "--waves", str(waves)])
+    ap.main()
+    generated = ap.read_report(waves)
+    assert set(generated) == set(excerpts) == {"SLOW_125C_3.63V", "SLOW_27C_3.63V"}
+    for key, excerpt in generated.items():
+        assert excerpt["signals"] == excerpts[key]["signals"]
+        assert excerpt["points"]
+        assert excerpt["points"][0] == list(range(len(excerpt["signals"])))
+    assert record.exists()
+
+
+@pytest.mark.parametrize("missing", ["missing.json", "v(xdiv.xa.s2)"])
+def test_wave_export_requires_every_corner_before_creating_outputs(
+    tmp_path, monkeypatch, capsys, waveform_report, missing
+):
+    report, _ = waveform_report
+    # The first corner remains readable; the second is missing a file or an independent signal.
+    corner = report["corners"][1]
+    if missing == "missing.json":
+        corner["artifacts"]["waveform"] = str(tmp_path / missing)
+    else:
+        raw = Path(corner["artifacts"]["waveform"])
+        data = json.loads(raw.read_text())
+        index = next(i for i, v in enumerate(data["variables"]) if v["name"] == missing)
+        del data["variables"][index]
+        for point in data["points"]:
+            del point[index]
+        raw.write_text(json.dumps(data))
     report_path = tmp_path / "report.json"
     report_path.write_text(json.dumps(report))
     record, waves = tmp_path / "record.md", tmp_path / "waves.json.gz"
@@ -115,11 +154,6 @@ def test_wave_export_requires_every_corner_before_creating_outputs(tmp_path, mon
         ap.main()
     assert exc.value.code == 2
     err = capsys.readouterr().err
-    assert report["corners"][1]["corner_id"] in err and "missing.json" in err
+    assert corner["corner_id"] in err and missing in err
+    assert report["corners"][0]["corner_id"] not in err
     assert not record.exists() and not waves.exists()
-
-    report["corners"][1]["artifacts"]["waveform"] = str(raw)
-    report_path.write_text(json.dumps(report))
-    ap.main()
-    assert set(ap.read_report(waves)) == {"SLOW_125C_3.63V", "SLOW_27C_3.63V"}
-    assert record.exists()
