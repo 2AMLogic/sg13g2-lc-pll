@@ -588,3 +588,39 @@ top-level route labels). `layout/erc/top.erc.json` stays `erc_status: clean_part
 verifying cell-pad continuity through the `8/25` and `67/25` cell port stamps. Item 2 and item 3
 manifest pins (`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json`) and
 `manifests/sg13g2-lc-pll.signoff.json` (`klayout-tools==0.9.1`) were refreshed to `1c49ad5d…`.
+
+## Charge-pump routing re-run (#343, 2026-12-21): still clean on both engines
+
+**Layout changed.** `lcpll_cp` is routed intra-cell (18 of 18 nets; `layout/cells/routing.py`'s explicit-leg
+plan drawn by `klt gen-compose`), the loop filter is re-routed by the same planner, and `lcpll_lockdet` moves
+65 um east to clear the wider charge pump. The placement-only cells were also regenerated from their current
+netlists (the divider cell changed: 621 -> 671 units; see `layout/README.md`). `layout/top.gds` moves to
+`sha256:63982fd9…` (was `abf1a394…`). Items 2 and 3 were re-stamped in the same pass
+(`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json` `evidence.2`/`evidence.3`, this report, the
+crosscheck below and the signoff record). Signal route lengths move with the placements: UP 418.42 -> 483.42 um,
+DN 435.5 -> 502.5 um, VCP 165.15 -> 197.15 um, VSS 7034.92 -> 7006.31 um.
+
+```
+klt drc layout/drc/request.json --format json > layout/drc/top.drc.json   # exit 0 = clean
+klt drc layout/top.gds --deck sg13g2 --engine both --pdk sg13g2 --pdk-root /home/ubuntu/share/pdk \
+    --expect-rule-categories-file layout/drc/native_rule_categories.txt \
+    --format json -o layout/drc/top.crosscheck.json                       # exit 0
+klt drc --check layout/drc/top.drc.json                                   # match
+klt drc --check layout/drc/top.crosscheck.json                            # match
+```
+
+`klt 0.9.3.dev5517+g9fff520e45e2`, klayout 0.30.13, PDK `ihp-sg13g2` `fetched:0.3.0` at `~/share/pdk`, input
+`sha256:63982fd9…`, curated deck `sha256:b2634caf…`, native deck `ihp-sg13g2.drc` `sha256:0620b737…` and tree
+`sha256:3715ff58…` (decks unchanged from the previous run; only the input moved).
+
+| Engine | Result |
+|---|---|
+| native (`ihp-sg13g2.drc`) | **0 violations, `status: clean`**, 590/590 declared rule categories asserted (`coverage_assertion.satisfied: true`). |
+| curated (`sg13g2`) | **0 violations, `status: clean`**, 68 rules checked. |
+
+The routed cells' own metal2/metal3 legs and via ladders are part of this clean verdict. Coverage is unchanged in
+shape from the previous run: the curated report still carries `NW.b1`, `pSD.c`, `pSD.c1`, `pSD.d` and `pSD.d1` as
+unchecked rules, 14 declared-but-unmodelled rules and the same 39 `layers_in_stream_without_rules`. Clean means
+clean for covered layers. `layout/erc/top.erc.json` was re-run on the same stream with the same build
+(`klt erc layout/top.gds layout/erc/supply-spec.json --top lc_pll_top --format json`): `erc_status: clean_partial`,
+0 findings, 1/1 island on all six declared nets, as before.

@@ -13,7 +13,7 @@
   "reference": "../../../../design/netlist/loopfilter.spice",
   "top": "lcpll_loopfilter",
   "reference_top": "loopfilter",
-  "deck_file": "../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
+  "deck_file": "/home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
   "deck_vars": {},
   "options": {},
   "hints_applied": null,
@@ -318,7 +318,7 @@
   },
   "device_census": {
     "layout": {
-      "rppd": 1,
+      "rppd": 2,
       "cap_cmim": 3
     },
     "reference": {
@@ -331,25 +331,27 @@
     "status": "insufficient_evidence",
     "findings": []
   },
-  "mismatch_count": 21,
-  "error_count": 15,
+  "mismatch_count": 19,
+  "error_count": 13,
   "category_counts": {
-    "device.unmatched": 6,
-    "net.unmatched": 9,
+    "device.property": 2,
+    "device.unmatched": 3,
+    "net.unmatched": 8,
     "pin.unmatched": 6
   },
   "category_error_counts": {
-    "device.unmatched": 6,
-    "net.unmatched": 9
+    "device.property": 2,
+    "device.unmatched": 3,
+    "net.unmatched": 8
   },
   "counts": {
     "nets": {
-      "layout": 5,
+      "layout": 4,
       "reference": 4,
       "matched": 0
     },
     "devices": {
-      "layout": 4,
+      "layout": 5,
       "reference": 2,
       "matched": 0
     },
@@ -409,7 +411,7 @@
     "engine_version": "0.30.12",
     "klayout_binary": "klayout",
     "netgen_binary": null,
-    "layout_sha256": "abf1a3949635471aa8b7cfcb5a61d55944d01e670aa7e6aa9747244ad1e0a10e",
+    "layout_sha256": "63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920",
     "reference_sha256": "35341299a4ecc524d2c91db5dc5c5f2cb8284a414d70e5b37401c7f85a90ea04",
     "extracted_netlist": null
   },
@@ -417,7 +419,7 @@
     "klt_version": "0.9.3.dev5517+g9fff520e45e2",
     "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
     "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klayout_version": "0.30.12",
+    "klayout_version": "0.30.13",
     "pdk": null,
     "deck": {
       "name": "sg13g2.lvs",
@@ -425,11 +427,11 @@
       "released": null
     },
     "input": {
-      "content_hash": "sha256:abf1a3949635471aa8b7cfcb5a61d55944d01e670aa7e6aa9747244ad1e0a10e",
+      "content_hash": "sha256:63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920",
       "role": "layout"
     },
     "runset": {
-      "deck_file": "../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
+      "deck_file": "/home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
       "deck_vars": {},
       "content_hash": "sha256:e01bcb1ec5858e8069bade8f7fd7ec28c1026fc2fd0590e8f611d3398a5bbbd7",
       "klayout_application_version": "0.30.12",
@@ -439,7 +441,7 @@
       "xref_log": [
         {
           "severity": "error",
-          "message": "Net VIN is not matching any net from reference netlist"
+          "message": "Net VCTRL is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -447,11 +449,7 @@
         },
         {
           "severity": "error",
-          "message": "Net VCTRL is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $4 is not matching any net from reference netlist"
+          "message": "Net VIN is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -462,18 +460,33 @@
   },
   "mismatches": [
     {
-      "category": "device.unmatched",
+      "category": "device.property",
       "severity": "error",
-      "description": "layout device '1' (class 'rppd') has no counterpart",
-      "side": "layout",
+      "description": "devices '1' / '1' were paired but do not compare equal",
+      "side": "both",
       "net": null,
       "device": {
         "layout": "1",
-        "reference": null,
+        "reference": "1",
         "class": "rppd"
       },
       "property": null,
-      "details": null,
+      "details": {
+        "layout_parameters": {
+          "w": 2.0,
+          "l": 53.900000000000006,
+          "ps": 0.0,
+          "b": 0.0,
+          "m": 1.0
+        },
+        "reference_parameters": {
+          "w": 2.0,
+          "l": 53.900000000000006,
+          "ps": 0.0,
+          "b": 0.0,
+          "m": 1.0
+        }
+      },
       "circuit": {
         "layout": "lcpll_loopfilter",
         "reference": "LCPLL_LOOPFILTER"
@@ -482,18 +495,33 @@
       "subcircuit": null
     },
     {
-      "category": "device.unmatched",
+      "category": "device.property",
       "severity": "error",
-      "description": "layout device '2' (class 'cap_cmim') has no counterpart",
-      "side": "layout",
+      "description": "devices '2' / '3' were paired but do not compare equal",
+      "side": "both",
       "net": null,
       "device": {
         "layout": "2",
-        "reference": null,
-        "class": "cap_cmim"
+        "reference": "3",
+        "class": "rppd"
       },
       "property": null,
-      "details": null,
+      "details": {
+        "layout_parameters": {
+          "w": 2.0,
+          "l": 53.900000000000006,
+          "ps": 0.0,
+          "b": 0.0,
+          "m": 1.0
+        },
+        "reference_parameters": {
+          "w": 2.0,
+          "l": 53.900000000000006,
+          "ps": 0.0,
+          "b": 0.0,
+          "m": 1.0
+        }
+      },
       "circuit": {
         "layout": "lcpll_loopfilter",
         "reference": "LCPLL_LOOPFILTER"
@@ -544,33 +572,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device '1' (class 'RPPD') has no counterpart",
-      "side": "reference",
+      "description": "layout device '5' (class 'cap_cmim') has no counterpart",
+      "side": "layout",
       "net": null,
       "device": {
-        "layout": null,
-        "reference": "1",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lcpll_loopfilter",
-        "reference": "LCPLL_LOOPFILTER"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device '3' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "3",
-        "class": "RPPD"
+        "layout": "5",
+        "reference": null,
+        "class": "cap_cmim"
       },
       "property": null,
       "details": null,
@@ -588,25 +596,6 @@
       "side": "layout",
       "net": {
         "layout": "$1",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lcpll_loopfilter",
-        "reference": "LCPLL_LOOPFILTER"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$4' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$4",
         "reference": null
       },
       "device": null,

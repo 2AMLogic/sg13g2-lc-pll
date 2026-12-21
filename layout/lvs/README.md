@@ -1,7 +1,7 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 stays `unmet`. Both the earlier top-level report (`top.lvs.json`) and the latest subcircuit-call report (`top.subckt.lvs.json`) record `mismatch` (`top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 1 net, 2 devices and 1 pin matched out of 2903 / 1049 / 20 layout and 493 / 975 / 9 reference).**
-Latest top-level run: see "High-voltage pMOS extraction after the pSD implant fix (#454)" at the end, which refreshed the envelope from the "Re-run after klayout-tools#7836" section above it; generic tool gaps `2AMLogic/klayout-tools#7855` and `#7856`. Nothing here is a `match`.
+**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `63982fd9…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 14 nets, 25 devices and 3 pins matched out of 2876 / 1059 / 19 layout and 493 / 975 / 9 reference.**
+The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (last section, #343); a per-cell match is not a top-level verdict. Latest top-level run: the 2026-12-21 refresh at the end of this file, on the envelope from the "Re-run after klayout-tools#7836" section; generic tool gaps `2AMLogic/klayout-tools#7855` and `#7856`. Nothing here is a top-level `match`.
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -45,9 +45,11 @@ once the tool produces an envelope.
 
 - No hand-written plain-element reference in the runset's dialect: that is a second, unreviewed
   netlist, and a `match` against it would not be evidence about the item-1 netlist.
-- Routing is still placement-level (`gen_integrated.py`), so a `match` would not be expected even
-  with the tool gap closed. DRC is no longer part of that reason: `layout/drc/top.drc.json` is
-  `clean` as of PR #248, and this bullet now rests on the placement-level routing alone.
+- Routing is still placement-level at the top level (`gen_integrated.py` wires block to block, and the
+  four placement-only cells are unrouted inside), so a `match` would not be expected even with the
+  tool gap closed. The two routed cells (#343) change this only for the `lcpll_cp` and
+  `lcpll_loopfilter` internals, which a per-cell compare covers (last section). DRC is no longer part
+  of that reason: `layout/drc/top.drc.json` is `clean` as of PR #248.
 - `manifests/sg13g2-lc-pll.signoff.json` is not touched.
 
 Re-run once `klayout-tools#5407` lands; then commit the envelope as `top.lvs.json` and check it with
@@ -91,6 +93,8 @@ Reading it:
 Committed under `cells/<cell>/` (request + envelope; `klt lvs --check` re-hashes them). The layout is
 the committed `layout/top.gds` with `top` set to the cell, the reference is the cell's own `.subckt` in
 `design/netlist/` (`form: subckt-call`; nothing hand-written). **No cell is matched; item 4 stays `unmet` with #37.**
+*(Superseded for both routed cells on 2026-12-21: each reads `match` — see "Charge pump routed; both
+routed cells match" at the end of this file. Item 4 is unchanged.)*
 
 | Cell | Engine | Status | Reading |
 |---|---|---|---|
@@ -288,7 +292,7 @@ Reading it (separating tool gaps from layout and upstream gaps):
   3. `_attach_reference_source` and `_unresolved_reference_calls` re-read `reference_converted.sp` with plain `NetlistSpiceReader` (no `CustomReader`), failing on valueless `C`/`L` cards and leaving `device_census.reference_source: null` (which fails closed in `klt signoff`) and silencing `reference.unresolved_subckt_call` (`#7855`).
   4. Two paired `sg13_hv_nmos` devices (`314` / `LD.XOR.N4.XMN1`, `338` / `LD.DW.I1.XMN`) have identical primary parameters (`L=0.5, W=2.0, rfmode=0.0`) on both sides yet are reported as `device.property` because `_device_findings` classifies any non-matching two-sided device pair as `device.property` (`#7856`).
 - **Layout and upstream gaps in this block (not tool bugs in `klt lvs`):**
-  1. **Five of six loop cells are placement-only (unrouted):** `lcpll_cp`, `lcpll_pfd`, `lcpll_lockdet`, `lcpll_divider` and `lcpll_prescaler` remain unrouted (`#343`/`#346`, `2AMLogic/klayout-tools#6961`), which also prevents parallel MOS/HBT combination (`sg13_hv_nmos` 391 uncombined layout units vs 365 simplified reference devices).
+  1. **Five of six loop cells are placement-only (unrouted) on this stream:** `lcpll_cp`, `lcpll_pfd`, `lcpll_lockdet`, `lcpll_divider` and `lcpll_prescaler` remain unrouted (`#343`/`#346`, `2AMLogic/klayout-tools#6961`; `lcpll_cp` is routed since the 2026-12-21 #343 pass, last section), which also prevents parallel MOS/HBT combination (`sg13_hv_nmos` 391 uncombined layout units vs 365 simplified reference devices).
   2. **Pinned VCO (`sg13g2-vco@17e49a8`):** VCO ground pin `0` is unrouted at the top level (`2AMLogic/sg13g2-vco#427`), and `design/vco.spice` carries 3 ideal SPICE resistors (`RRE`, `RREF`, `RTE` -> 3 `unnamed_device_instances` on reference) where `vco.gds` draws 3 `rppd` (`86 - 83 = 3`).
   3. **CI pin:** `.github/workflows/signoff.yml` pins `klayout-tools==0.9.1` (latest PyPI/GitHub release is `v0.9.2`, 2026-11-15; bridge release tracked in `2AMLogic/klayout-tools#6897`), which already contains the `#4309` runset allowlist fix (its allowlist lists the `sha256:e01bcb1e...` digest for IHP v0.3.0), but predates `#7841` (native `Q`/`M` cards for bipolar/MOS), the feature missing from CI.
 - VCO treatment: flat on both sides. Swapped-net negative control: still not run (needs a `match` baseline to flip).
@@ -314,3 +318,57 @@ ln -s "$PDK_ROOT" layout/build/pdk  # once per checkout
 klt drc --check layout/drc/top.crosscheck.json
 (cd layout/lvs && klt lvs --check top.subckt.lvs.json)
 ```
+
+## Charge pump routed; both routed cells match (#343, 2026-12-21, `klt 0.9.3.dev5517+g9fff520e45e2`, klayout 0.30.13)
+
+`lcpll_cp` is routed intra-cell (`layout/README.md`) and `layout/top.gds` moved to `sha256:63982fd9…`
+(was `abf1a394…`). Every committed envelope under `layout/lvs/` was re-run on that stream from its own
+directory with the commands recorded above; `klt lvs --check` exits 0 on each of them (`[OK]` on
+`environment.layout_sha256`, `environment.reference_sha256` and the deck or runset hash).
+
+| Envelope | Request | Status | Counts (layout / reference / matched) |
+|---|---|---|---|
+| `cells/lcpll_cp/lcpll_cp.flatten.lvs.json` | `request.flatten.json` — curated `sg13g2`, `options.flatten_reference: true` | **`match`** | devices 63 / 63 / 63 (`nfet` 35, `pfet` 28), nets 18 / 18 / 18, pins 6 / 6 / 6 |
+| `cells/lcpll_cp/lcpll_cp.lvs.json` | `request.json` — curated, hierarchical reference | `mismatch` | devices 63 / 4 / 0, nets 18 / 12 / 0, pins 6 / 6 / 0 |
+| `cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json` | `request.json` — curated `sg13g2` | **`match`** | devices 16 / 16 / 16 (14 `cap_cmim`, 2 `rppd`), nets 4 / 4 / 4, pins 3 / 3 / 3 |
+| `cells/lcpll_loopfilter/lcpll_loopfilter.runset.lvs.json` | `request.runset.json` — `klayout-runset`, PDK `sg13g2.lvs` | `mismatch` | devices 5 / 2 / 0 (census `rppd` 2, `cap_cmim` 3 vs `RPPD` 2, `CAP_CMIM` 3), nets 4 / 4 / 0, pins 3 / 3 / 0 |
+
+Reading the two matches:
+
+- **How the compare treats `cp`'s hierarchy** (`cp_bias`, `cp_leg_p`, `cp_leg_n`, `cp_dumpbuf`). The
+  layout side extracts one flat circuit of 63 devices, so the hierarchical reference cannot pair: the
+  hierarchical request reads `topology.hierarchy_mismatch` (5 reference circuits against 1 layout
+  circuit, 4 reference devices at the top level). The committed `request.flatten.json` sets
+  `options.flatten_reference: true`: `klt lvs` itself substitutes every subcircuit call in place and
+  the compare then pairs all 63 devices. The flattening is machine-recorded as
+  `category_counts.topology.flattened: 1`. No netlist is written or edited by hand.
+- **The `sg13_hv_pmos` census question the issue raised is answered.** The charge pump's
+  `device_parameter_coverage` reads `nfet` 35 / 35 and `pfet` 28 / 28 (layout / reference), `W` and
+  `L` compared on every MOS; `sg13g2_passive_pairing` is `all_devices_paired` and `body_verification`
+  is `verified` (63 inspected, 0 findings), so the `nfet` ring ties and the `pfet` n-well ties hold.
+  The curated engine emits no `device_census` key (only the runset engine does);
+  `device_parameter_coverage` is its per-class layout-versus-reference count.
+- **What a `match` does not compare** is machine-recorded in `category_counts` and the per-device
+  records, not in `warnings[]` (empty in both envelopes): the loop filter's passive values are
+  placeholder-excluded on the reference side (`device.placeholder_value: 2`,
+  `device.geometry_not_compared: 2`), so its 16 devices pair on topology; MOS `AS`/`AD`/`PS`/`PD` are
+  secondary parameters KLayout does not compare.
+- **The runset engine on the loop filter** still mismatches: its device census is not on the same
+  footing as the curated engine's (multiplier cards against drawn units). The curated envelope is the
+  per-cell verdict; the runset envelope is committed as the record of that reading.
+- **Swapped-net negative controls** (`scripts/test-lvs-cells-negative.sh`, 2 passed, 0 failed, with
+  the recorded build and with the host `klt 0.10.10.dev85`): one device card of a scratch copy of each
+  reference gets one net swapped (`XC2`'s `VIN` node to `VCTRL`; `XIUP_N`'s gate from `UP` to `DN`) and
+  the same request flips to `mismatch` for both cells. A token-for-token net-name swap is deliberately
+  not the control: it renames both sides of every connection and the comparer, which pairs top-level
+  pins positionally, still matches.
+
+The placement-only cells were re-run on the same stream and still read `mismatch`, as in the sections
+above: `lcpll_divider` (667 layout devices after its cell was regenerated from the current
+`divider.spice`, 617 before; 0 paired either way), `lcpll_pfd` (66, 0 paired), `lcpll_lockdet` (40, 0
+paired), `lcpll_prescaler` (80, 25 paired under `flatten_reference`, as before). Top level:
+`top.subckt.lvs.json` is `mismatch` with 14 nets, 25 devices and 3 pins matched (1 / 2 / 1 on the
+previous stream) out of 2876 / 1059 / 19 layout and 493 / 975 / 9 reference; `top.lvs.json` is
+`mismatch` with nothing matched, its layout census now `sg13_hv_nmos` 394 (was 391) and
+`sg13_hv_pmos` 390 (was 383). Item 4 stays `unmet` with #37: these are per-cell compares against
+per-cell references, not the integrated-top compare.
