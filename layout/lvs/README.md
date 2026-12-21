@@ -1,7 +1,7 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `0abf2a03…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 14 nets, 25 devices and 3 pins matched out of 2878 / 1059 / 21 layout and 493 / 975 / 9 reference.**
-The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (last section, #343); a per-cell match is not a top-level verdict. Latest top-level run: the 2026-12-21 refresh at the end of this file, on the envelope from the "Re-run after klayout-tools#7836" section; generic tool gaps `2AMLogic/klayout-tools#7855` and `#7856`. Nothing here is a top-level `match`.
+**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `0abf2a03…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 17 nets, 68 devices and 5 pins matched out of 2878 / 1059 / 21 layout and 493 / 984 / 9 reference.**
+The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (#343, below); a per-cell match is not a top-level verdict. Latest top-level run: the last section ("Re-run on klt 0.10.10 with the VCO resistors bound", 2026-12-21); the tool gaps `2AMLogic/klayout-tools#7855` and `#7856` are closed and read as fixed there, and what is left is layout: the four placement-only cells (#665) and top-level connections. Nothing here is a top-level `match`.
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -14,6 +14,9 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
   pinned file is a testbench whose `.subckt vco` header is commented out). Cards are verbatim except
   node `0` -> port `VSS`; port order follows the `XVCO VCTRL VOP VON VDDV VSS vco` call. Nothing is resized.
 - `request.json`: curated-deck request, `layout/top.gds` (`lc_pll_top`) vs `top.reference.spice` (`pll_top`).
+- `request.runset.json` (raw cards) and `request.runset.subckt.json` (`form: subckt-call`): `engine: klayout-runset`
+  requests for the PDK `sg13g2.lvs`. Both bind the pinned VCO's three model-less resistors (`RTE`, `RREF`, `RRE`) with
+  `reference.ideal_passives`; the model and geometry are the pinned VCO's own (last section).
 
 ## Result (2026-11-12, `klt 0.9.2.dev868+g937ab1c98ca5`, single local runs)
 
@@ -375,3 +378,78 @@ previous stream) out of 2878 / 1059 / 21 layout and 493 / 975 / 9 reference; `to
 `mismatch` with nothing matched, its layout census now `sg13_hv_nmos` 394 (was 391) and
 `sg13_hv_pmos` 390 (was 383). Item 4 stays `unmet` with #37: these are per-cell compares against
 per-cell references, not the integrated-top compare.
+
+## Re-run on klt 0.10.10 with the VCO resistors bound (#37, 2026-12-21, `klt 0.10.10.dev164+g4807f4dd4b42`, klayout 0.30.12)
+
+Same stream (`layout/top.gds` `0abf2a03…`), same item-1-derived `top.reference.spice` (`c2b55917…`), same PDK
+`sg13g2.lvs` (`e01bcb1e…`); nothing hand-flattened or hand-edited. Single local runs from this directory with the
+committed requests:
+
+```
+klt lvs request.runset.subckt.json --deck-file ../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs --format json -o top.subckt.lvs.json
+klt lvs request.runset.json --deck-file ../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs --format json -o top.lvs.json
+```
+
+**What changed in the requests.** This `klt` stops before the compare (exit 1, no envelope) on the three model-less
+resistors of the pinned VCO netlist (`RTE`, `RREF`, `RRE` in circuit `vco`): `missing PDK model; use rppd, rhigh or
+rsil with w, l and an explicit substrate node`. Both runset requests now bind them with `reference.ideal_passives`
+to `rppd`, `w=1.0u`, `l=7.468u / 79.048u / 15.206u`, substrate `VSS`. None of that is chosen here: it is the pinned
+VCO's own schematic-to-layout map, `.fetched/sg13g2-vco/layout/vco_manifest.json` (`device_map[]` ->
+`SG13_dev/rppd`, `devices.rppd_{rte,rref,rre}.params`, `resistor_sizing`). `klt` rewrites only the runset's
+temporary input; the reference file is unchanged (`reference_sha256` `c2b55917…` as before) and the envelope
+echoes the binding as `reference_conversion.ideal_passives`. The subckt-call request also declares
+`options.power_connectivity.expected_nets` for `VDD`, `VDDV` and `VSS`, which earlier `klt` builds refused for
+this reference form.
+
+| Field | `top.subckt.lvs.json` before (klt 0.9.3) | now |
+|---|---|---|
+| `status` | `mismatch` | **`mismatch`** |
+| matched nets / devices / pins | 14 / 25 / 3 | **17 / 68 / 5** |
+| counts, layout / reference | nets 2878 / 493, devices 1059 / 975, pins 21 / 9 | nets 2878 / 493, devices 1059 / **984**, pins 21 / 9 |
+| `mismatch_count`, `error_count` | 5341, 5317 | 5251, 5231 |
+| `category_error_counts` | `device.property` 1, `device.unmatched` 1982, `net.unmatched` 3334 | `device.connectivity` 1, `device.unmatched` 1905, `net.unmatched` 3325 |
+| `pin.unmatched` (warnings) | 24 | 20 |
+| reference `RPPD` (layout 86) | 83 | **86** |
+| `device_census.reference_source` | `null` | populated |
+| `coverage.skipped` | 34 deck classes and `<unnamed>` | 34 deck classes |
+| `power_connectivity` | `unchecked` | `unchecked` |
+
+`top.lvs.json` (raw cards, no `form`) keeps its verdict and counts (0 matched, 164
+`reference.unresolved_subckt_call`); its three resistors now read as `RPPD` (`reference_source` `{RES: 3}` ->
+`{RPPD: 3}`, reference census `{}` -> `{RPPD: 3}`) and its `<unnamed>` skip is gone. It stays the record of the
+raw-card route, which `top.subckt.lvs.json` supersedes.
+
+Reading it:
+
+- **The three tool gaps listed under #7836 read as fixed.** `CAP_CMIM` 9 / 9 and `RPPD` 86 / 86 agree on both
+  sides, `reference_source` is populated, the `<unnamed>` skip is gone, and the one equal-parameter device pair
+  the comparer joins differently is now `device.connectivity` (`373` / `PFD.LU.NQ.XMN1`), not `device.property`
+  (`2AMLogic/klayout-tools#7855`, `#7856` are closed).
+- **`npn13G2v` and the VCO.** 38 of the VCO's 41 reference devices pair: `XQ1`-`XQ4`, all 32 `SG13_HV_SVARICAP`,
+  `L2` and `RREF` (before: `XQ3` and `XQ4` only). Unmatched: `VCO.TE` and `VCO.RE` (`RPPD`), whose lower terminal
+  is the VCO ground pin `0`, a net the layout keeps to itself (`layout/README.md`: not routed at the top level)
+  while `build_reference.py` maps node `0` to the port `VSS`; and `VCO.L1` (`INDUCTOR`), on `VOP`, the one tank
+  node whose paired nets differ in connectivity. The census gap is unchanged: layout 139 vs reference 121, the
+  18 units being 16 uncombined multi-emitter units and 2 portless dummies (section above). The compare treats the
+  VCO flat on both sides; the pinned `vco` subckt is expanded by the reader.
+- **Everything else unmatched on the reference side is in the four placement-only cells**: `DIV` 612, `PS` 195,
+  `PFD` 65, `LD` 40 (915 of 984 devices); no charge-pump or loop-filter device is unmatched there. Routing them
+  is #665. The layout side has 75 more unmatched devices than the reference side (990 vs 915): 29
+  `sg13_hv_nmos`, 27 `sg13_hv_pmos`, 18 `npn13G2v` and 1 `ptap1` (the guard-ring tap, which has no reference
+  device). A multiplier card is one reference device against the units drawn for it (the charge pump's `m=` cards
+  alone account for 40), and parallel and multi-emitter units combine only once their terminals are wired.
+- **Pins.** 5 of 9 reference pins match; `FB`, `IREFPS`, `LOCK` and `REF` do not. 16 layout pins are layout-only:
+  `0`, `RE`, `TE`, `NBIAS`, `TAIL`, `UP`, `MC`, `REF`, `LOCK`, `DN,FB`, `VIN,VOUT`, `INP,OUTP`, `IREF,IREFPS`,
+  `INN,OUTN,PSN`, `INP,LB,OUTP,VOP`, `INN,LB,OUTN,VON`. One conductor still carries both `DN` and `FB`, which
+  the reference keeps apart (`XPFD REF FB UP DN`, `XDIV ... MC FB`): a top-level connection that a `match`
+  needs removed.
+- `power_connectivity` stays `unchecked` with the nets declared: the runset's flat extraction carries no
+  instance-level power pins, so this is "does not apply", not "verified".
+- `klt lvs --check` exits 0 on both envelopes from this directory (`[OK]` on the layout, reference and runset
+  hashes, no tool-version drift). It re-hashes inputs and prints `status: match` for that consistency only; the
+  LVS verdict is `status: mismatch`.
+
+Still not a `match`, so the top-level swapped-net negative control is still not run (it needs a `match` baseline to
+flip). Item 4 stays `unmet`; `manifests/sg13g2-lc-pll.signoff.json` is not touched. What a `match` still needs:
+the four cells routed (#665), the `DN` / `FB` conductor separated, and a top-level tie of the VCO ground pin `0`
+(its exposure upstream, `2AMLogic/sg13g2-vco#427`, is not in the pinned `17e49a8`).
