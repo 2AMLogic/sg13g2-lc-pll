@@ -11,7 +11,8 @@
 #  3. resume <dir>: klt sim <dir>/request.json --backend batch --resume --format json --report-out <dir>/report.json
 #     --wait-for-capacity ... -o <dir>/out on the saved, untouched request; the partial first attempt kept as
 #     report-first-attempt.json.gz; every attempt in klt-stderr.txt; then the stage record as a complete grid's
-#     (lead paragraph and results identical to the archived record, run history quoting the first attempt).
+#     (lead paragraph and results identical to the archived record, run history quoting the first attempt, cell
+#     digests from the completed report even when resuming a legacy deck after DR-009).
 #  4. resume refuses a directory without request.json, one with neither a shard map nor a report, one whose record
 #     exists (append-only), and one whose report is already complete (naming `report <dir>`, which then writes the
 #     record with no resume), before klt is called; a resume that brings nothing home fails, writes no record and
@@ -50,7 +51,8 @@ MODELS="${PDK_ROOT}/ihp-sg13g2/libs.tech/ngspice/models"
 mkdir "${WORK}/body.spice" "${WORK}/meas.txt"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "${R}/scripts/fetch-pll.sh"; chmod +x "${R}/scripts/fetch-pll.sh"
-: > "${R}/.fetched/sg13g2-pll/design/netlist/pfd.spice"; : > "${R}/design/netlist/lock_detector.spice"
+: > "${R}/.fetched/sg13g2-pll/design/netlist/pfd.spice"
+cp "${SRC}/design/netlist/lock_detector.spice" "${R}/design/netlist/lock_detector.spice"
 # stub design/netlist.sh: logs its argv to $STUB_NETLIST_LOG, exits $STUB_NETLIST_RC (default 0)
 printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "${STUB_NETLIST_LOG:-/dev/null}"\nexit "${STUB_NETLIST_RC:-0}"\n' > "${R}/design/netlist.sh"; chmod +x "${R}/design/netlist.sh"
 jq -n '{imports: [{from: "2AMLogic/sg13g2-pll", commit: "stub-pin"}]}' > "${R}/reuse.lock.json"
@@ -156,6 +158,27 @@ if [ -f "${B}.md" ] && [ "$(lead "${FIX}.md")" = "$(lead "${B}.md")" ] \
   ok "resume: the stage record as a complete grid's (stage 1, its own request/report named, lead paragraph and results identical to the archived record, run history quoting the first attempt)"
 else
   failed "resume: record missing or diverging from the archived one"; diff "${FIX}.md" "${B}.md" 2>&1 | head -20
+fi
+
+# Resume an actual pre-DR-009 request in the checkout with the corrected cell. Its completed report
+# identifies the fetched cell, regardless of the current checkout's derived netlist.
+LEGACY="${SRC}/sim/lock-detector/records/20261103-013402-7fb70bf-dirty-grid1"
+L="${T}/legacy/$(basename "${LEGACY}")"; mkdir -p "${L}"
+cp "${LEGACY}/request.json" "${LEGACY}/body.spice" "${L}/"
+zcat "${LEGACY}/report-first-attempt.json.gz" > "${L}/report.json"
+CURRENT_LD_SHA="$(sha256sum "${R}/design/netlist/lock_detector.spice" | cut -d' ' -f1)"
+run legacy STUB_REPORT="${LEGACY}/report.json" STUB_RC=0 STUB_STDERR="klt sim: stub resumed" resume "${L}"
+LEGACY_LD_SHA="$(jq -er '.environment.netlist_closure[] | select(.path == ".fetched/sg13g2-pll/design/netlist/lock_detector.spice") | .sha256' "${L}/report.json")"
+LEGACY_PFD_SHA="$(jq -er '.environment.netlist_closure[] | select(.path == ".fetched/sg13g2-pll/design/netlist/pfd.spice") | .sha256' "${L}/report.json")"
+if [ "${RUN_RC}" = 0 ] && grid_args "${L}" 600 yes && cmp -s "${LEGACY}/report.json" "${L}/report.json" \
+  && cmp -s "${LEGACY}/body.spice" "${L}/body.spice" && cmp -s "${LEGACY}/request.json" "${L}/request.json" \
+  && [ -n "${LEGACY_LD_SHA}" ] && [ "${CURRENT_LD_SHA}" != "${LEGACY_LD_SHA}" ] \
+  && grep -qF "lock_detector.spice sha256 \`${LEGACY_LD_SHA}\`" "${L}.md" \
+  && grep -qF "pfd.spice sha256 \`${LEGACY_PFD_SHA}\`" "${L}.md" \
+  && ! grep -F '**Cells**' "${L}.md" | grep -Eq "${CURRENT_LD_SHA}|DR-009"; then
+  ok "resume legacy grid: Cells digests from the completed report, saved deck and request untouched"
+else
+  failed "resume legacy grid: incorrect report provenance (rc=${RUN_RC})"; grep -F '**Cells**' "${L}.md" 2>/dev/null; cat "${T}/legacy.err"
 fi
 
 # ---- 4. refusals, each before klt is called

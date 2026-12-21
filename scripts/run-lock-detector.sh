@@ -19,7 +19,8 @@
 #                                               finish a grid a Spot reclaim interrupted (its report marks the lost
 #                                               shards resumable): klt sim --resume re-runs only those units, waiting
 #                                               for fleet capacity, then the stage record is written as for a complete
-#                                               grid. Run it from the checkout that submitted. NEVER run locally.
+#                                               grid, with provenance from the completed report. Run it from the
+#                                               checkout that submitted. NEVER run locally.
 #                                               Refused, naming `report <grid dir>`, when the saved report is
 #                                               already complete: then only the record is missing.
 #   scripts/run-lock-detector.sh report <grid dir>
@@ -47,8 +48,8 @@ source "${ROOT}/scripts/lib-record.sh"   # record IDs, rec_dir, the append-only 
 
 # write_grid_record <grid dir> <stage> [replay]: the stage record from request.json + report.json
 # (also: `report <grid dir>`). Provenance describes whoever ran the simulations: for a fresh grid
-# run (replay arg empty) that is this machine; for a replay it is the saved report alone, and
-# anything the report does not record is marked unrecorded rather than read off this machine.
+# run (replay arg empty) that is this machine; for a resume or replay it is the completed report,
+# with missing fields marked unrecorded rather than read off this machine.
 write_grid_record() {
   local D="$1" STG="$2" REPLAY="${3:-}" REC_ID PFD LD KLT ENG PROV
   REC_ID="$(basename "${D}")"
@@ -213,7 +214,8 @@ fi
 # The saved request goes back to the fleet with `klt sim --resume`, which re-runs only the units never launched and
 # waits for capacity; the partial first attempt is kept beside the merged report for the record's run history, and
 # the stage record is then written as for a complete grid. NEVER run locally. Needs the PDK checks and the pinned
-# fetch above (klt stages the model inputs; the record hashes the cells), not a new deck: the request is the saved one.
+# fetch above (klt stages the model inputs), not a new deck: the request is the saved one. The record
+# uses the completed report's cell provenance because the saved request can predate the current netlists.
 if [ "${MODE}" = resume ]; then
   REQDIR="$(cd "${1:?grid dir}" && pwd)"
   [ -f "${REQDIR}/request.json" ] || die "${REQDIR} holds no request.json"
@@ -239,7 +241,7 @@ if [ "${MODE}" = resume ]; then
   RC=$?; set -e
   echo "klt sim --resume exit ${RC}; request and report under ${REQDIR#"${ROOT}/"}"
   [ "${RC}" = 0 ] || { echo "run-lock-detector: klt sim --resume failed (rc=${RC}); NOT falling back to local. See ${REQDIR#"${ROOT}/"}/klt-stderr.txt; once the fleet has capacity, rerun with: $0 resume ${REQDIR#"${ROOT}/"}" >&2; exit "${RC}"; }
-  write_grid_record "${REQDIR}" "$(basename "${REQDIR}" | sed 's/.*grid//')"
+  write_grid_record "${REQDIR}" "$(basename "${REQDIR}" | sed 's/.*grid//')" replay
   exit 0
 fi
 
