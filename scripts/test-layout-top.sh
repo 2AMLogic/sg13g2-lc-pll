@@ -61,7 +61,7 @@ LVS_STREAM_SHA="$(sha256sum "${G}" | cut -d' ' -f1)"
 lvs_fresh_check() {
   "${PY}" -I "${ROOT}/scripts/lvs_fresh_check.py" "$@"
 }
-expect "PSN, PSP, VCP and VSS each connect on separate conductors" ok \
+expect "PSN, PSP, VCP and VSS each connect on separate conductors, VCO ground on VSS, VCTRL on its own" ok \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${G}"
 expect "committed LVS envelopes pin the shipped stream" ok lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}"
 
@@ -117,6 +117,22 @@ fi
 # negative controls. The fixture builder is guarded: a fixture that did not build is a harness
 # failure, not a passing negative control (the script has no set -e; #282).
 "${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
+# #670: the conductor check must refuse both faults it gained -- VCTRL joined to the VCO ground
+# (hence to VSS, through the tie), and the tie itself cut.
+expect "NEG VCTRL joined to VCO ground (and so VSS) refused" \
+  "refuse:conductor-check: VCTRL shares conductor [0-9]+ with a net checked before it; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vctrl_vss.gds"
+expect "NEG cut VCO ground tie refused" \
+  "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vco_gnd_cut.gds"
+# The two translated-label fixtures preserve all drawn shapes. The child's local label is
+# at the VSS landing, while its physical position is the VCO ground pin. The VCO instance
+# is also translated with an offsetting change to its cell frame.
+expect "translated VCO ground label with intact tie connects" ok \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground.gds"
+expect "NEG translated VCO ground label with cut tie refused" \
+  "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground_cut.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.

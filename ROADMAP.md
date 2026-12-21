@@ -30,7 +30,8 @@ Spec gates (`spec/target-spec.md` §Gates):
 - **G1** device-level input load recorded: 1.837 fF differential at 5.0 GHz against the 2.1 fF
   budget, routing excluded (`sim/prescaler-div89/records/`). **G3** closed by DR-002. **G8** recorded
   in `layout/README.md`; `klayout-tools#3849` is closed.
-- **G2 open, and it is the largest finding in the repo.** With the pinned VCO (`sg13g2-vco@17e49a8`)
+- **G2 open, and it is the largest finding in the repo.** With the pinned VCO (`sg13g2-vco@17e49a8` when
+  these records ran; `bbed39f` since #670, with byte-identical netlist and inductor model)
   the C-grid records in `sim/corner-verification/vco-prescaler-load/records/` show 0 corners inside
   the 4.5-5.5 GHz band, loaded or unloaded (3.67-4.32 GHz in the 2026-11-10 records), and 125 C units that abort or fall below
   the 0.40 Vpp swing floor. Row 1 (5.0 GHz) cannot close on this pin.
@@ -92,8 +93,12 @@ Unblocked, one PR each, none needs the PDK. Item 1 is held at #277 (`loom:operat
   `run-jitter.sh` runs with all three in-band terms supplied and reports no missing term.
 - **G6 transient-noise cost record** (#88, PR #93): after #149.
 - **Real item-9 cold start enforced in CI** (#242) and the inventory clause (#237): after #149.
-- **VCO pin bump**: after Now 3, if the delta shows a usable change. Done when `reuse.lock.json` moves,
-  `scripts/run-vco-smoke.sh` writes a new record, and the keep-out record in `layout/README.md` is re-run.
+- **VCO pin bump** (done 2026-12-21, #670): `reuse.lock.json` moved to `sg13g2-vco@bbed39f`, the VCO
+  ground is tied at top level, `scripts/run-vco-smoke.sh` wrote a record for the pin (fails on the pinned
+  `ngspice-47` for #567's regression, as on the old pin; the same netlist bytes give the old band with the
+  documented workaround), and the keep-out record in `layout/README.md` is re-run: still the 3 VCTRL
+  pin-access intrusions. Moving VCTRL onto its new TopMetal2 pin and the tank routes onto the new edge pins
+  stay with #37 and #345.
 - **LVS match** (#37): needs `klayout-tools#5406` (open) for a hierarchical subcircuit-call reference,
   and the supplies drawn in the layout (#344, in review).
 - **ERC supply spec** (#38) and **PEX delta** (#41): after #37.

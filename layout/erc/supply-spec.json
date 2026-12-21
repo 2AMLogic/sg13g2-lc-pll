@@ -36,7 +36,7 @@
     {"name": "VDD", "kind": "supply", "islands": 1,
      "_comment": "prescaler, PFD, charge pump, divider (+ M2/M3/A2 tie-offs), lock detector. One star from its labelled landing."},
     {"name": "VSS", "kind": "supply", "islands": 1,
-     "_comment": "One drawn return for every block plus the divider M0/M1/A0/A1 tie-offs and the top-level p+ guard ring. Spec section 5's separate quiet/digital returns are NOT yet drawn: this single island is the honest state, stated in layout/README.md."},
+     "_comment": "One drawn return for every block plus the divider M0/M1/A0/A1 tie-offs, the top-level p+ guard ring and, since #670, the VCO ground (TopMetal2 tie to its `0` landing). Spec section 5's separate quiet/digital returns are NOT yet drawn: this single island is the honest state, stated in layout/README.md."},
     {"name": "REF", "_comment": "external reference input to lcpll_pfd.REF"},
     {"name": "IREFCP", "_comment": "external charge-pump bias current to lcpll_cp.IREF"},
     {"name": "LOCK", "_comment": "external lock-detector output from lcpll_lockdet.LOCK"}
@@ -55,7 +55,7 @@
   ],
   "ties_disclosure": {
     "kind": "unexpressible",
-    "reason": "Tie classes this first supply run (#344) does not declare, all cleared by drawing rather than by a tool change: loop-block NWell taps (the pfet groups of the placement-only cells carry no tap rings yet, a #343 follow-up); the cell-internal pSD substrate tap rings of the placement-only cells (untied by a route inside the cells, #343's boundary); and the VCO's substrate/well tie (the ground pin '0' is unreachable at top level without forbidden metal, 2AMLogic/sg13g2-vco#427).",
+    "reason": "Tie classes this first supply run (#344) does not declare, all cleared by drawing rather than by a tool change: loop-block NWell taps (the pfet groups of the placement-only cells carry no tap rings yet, a #343 follow-up); the cell-internal pSD substrate tap rings of the placement-only cells (untied by a route inside the cells, #343's boundary); and the VCO's substrate tie (its ground pin `0` reaches VSS at top level since #670, through the VCO's TopMetal2 landing from 2AMLogic/sg13g2-vco#427, but no ties[] entry declares its tap ring yet: #38).",
     "undeclared_classes": ["loop_block_nwell_taps", "cell_internal_substrate_taps", "vco_substrate_tie"]
   }
 }

@@ -18,6 +18,8 @@ ngspice that loads OSDI v0.4 (`NGSPICE`, ngspice >= 46; ngspice-42 cannot).
 - `records/` — dated, append-only. A failed run is recorded too.
   - [`records/20261202-ngspice47-op-investigation.md`](records/20261202-ngspice47-op-investigation.md) — root-cause investigation of the `ngspice-47` step-start DC OP failure (issue #567), single-variable ablation and solver-option matrix, and same-engine 27 °C ramp-vs-step-start isolation.
   - [`records/20261202-ngspice47-op-repro.spice`](records/20261202-ngspice47-op-repro.spice) / [`records/20261202-ngspice47-op-repro-ngspice.txt`](records/20261202-ngspice47-op-repro-ngspice.txt) — minimal self-contained `ngspice-47` DC OP failure reproducer (zero PDK/OSDI dependencies) and its captured `ngspice-47` log.
+  - [`records/20261221-100810-bbed39f.md`](records/20261221-100810-bbed39f.md) — the script's record for the `bbed39f` pin (#670): run failed on the pinned `ngspice-47` with the #567 signature, as on `17e49a8` on 2026-10-18.
+  - [`records/20261221-bbed39f-ngspice47-noopiter.md`](records/20261221-bbed39f-ngspice47-noopiter.md) — hand-written note, not a script record: the same bench with `.option noopiter gminsteps=20` on the pinned simulator returns the `ngspice-46` band of the `17e49a8` record at every Vctrl (same netlist bytes).
 - `negative-control-*.txt` — output of `scripts/test-fetch-vco.sh` (tampered
   byte, short commit, ref instead of SHA, wrong mode, wrong sha256, file
   missing at the pinned commit are all refused).
