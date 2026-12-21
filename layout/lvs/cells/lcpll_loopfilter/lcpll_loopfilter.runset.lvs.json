@@ -13,7 +13,7 @@
   "reference": "../../../../design/netlist/loopfilter.spice",
   "top": "lcpll_loopfilter",
   "reference_top": "loopfilter",
-  "deck_file": "/home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
+  "deck_file": "../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
   "deck_vars": {},
   "options": {},
   "hints_applied": null,
@@ -411,7 +411,7 @@
     "engine_version": "0.30.12",
     "klayout_binary": "klayout",
     "netgen_binary": null,
-    "layout_sha256": "63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920",
+    "layout_sha256": "0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
     "reference_sha256": "35341299a4ecc524d2c91db5dc5c5f2cb8284a414d70e5b37401c7f85a90ea04",
     "extracted_netlist": null
   },
@@ -427,11 +427,11 @@
       "released": null
     },
     "input": {
-      "content_hash": "sha256:63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920",
+      "content_hash": "sha256:0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
       "role": "layout"
     },
     "runset": {
-      "deck_file": "/home/ubuntu/share/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
+      "deck_file": "../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
       "deck_vars": {},
       "content_hash": "sha256:e01bcb1ec5858e8069bade8f7fd7ec28c1026fc2fd0590e8f611d3398a5bbbd7",
       "klayout_application_version": "0.30.12",

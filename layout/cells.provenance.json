@@ -805,7 +805,7 @@
    "device_units": 63,
    "gds": "layout/build/cells/lcpll_cp.gds",
    "generator": "python layout/gen_cells.py --blocks lcpll_cp",
-   "geometry_sha256": "522858859221025c4b496b9e417c1b32d5cc7898f54d7d0672d1801fab585ef7",
+   "geometry_sha256": "ef3a4d3435c97f51d8da4233a74c4f153b46dd2053678869a1f050367abd7898",
    "groups": [
     {
      "bbox_um": [
@@ -1123,13 +1123,13 @@
    "port_labels": {
     "DN": {
      "layer": "8/25",
-     "x_um": 4.41,
-     "y_um": 2.71
+     "x_um": 86.61,
+     "y_um": 6.71
     },
     "IREF": {
      "layer": "8/25",
-     "x_um": 32.84,
-     "y_um": 4.51
+     "x_um": 72.62,
+     "y_um": 19.35
     },
     "UP": {
      "layer": "8/25",
@@ -1143,8 +1143,8 @@
     },
     "VOUT": {
      "layer": "8/25",
-     "x_um": 86.97,
-     "y_um": 3.0
+     "x_um": 103.89,
+     "y_um": 6.71
     },
     "VSS": {
      "layer": "8/25",

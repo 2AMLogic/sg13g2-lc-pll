@@ -376,11 +376,12 @@ def cmd_fresh(root, scratch):
     group = {"id": "blk_res_rppd_w1_l1", "generator": "res_array", "klass": "rppd", "count": 2,
              "params": {"length_um": 1.0, "width_um": 1.0, "num": 2, "dummy": 0, "rows": 1, "flavor": "rppd"},
              "terminals": [{"port": "R0_A", "net": "A", "unit": "x.r0"}, {"port": "R0_B", "net": "B", "unit": "x.r0"},
-                           {"port": "R1_A", "net": "B", "unit": "x.r1"}, {"port": "R1_B", "net": "A", "unit": "x.r1"}]}
-    gen_report = {"bbox_um": {"x0": 0.0, "y0": 0.0, "x1": 4.0, "y1": 2.0}, "device_count": 2,
+                           {"port": "R1_A", "net": "B", "unit": "x.r1"}, {"port": "R1_B", "net": "A", "unit": "x.r1"},
+                           {"port": "PIN", "net": "INPUT", "unit": "x.r2"}]}
+    gen_report = {"bbox_um": {"x0": 0.0, "y0": 0.0, "x1": 9.0, "y1": 2.0}, "device_count": 2,
                   "ports": [{"name": n, "x_um": x, "y_um": 1.0, "direction_deg": 90,
                              "layer": {"layer": 67, "datatype": 0}}
-                            for n, x in (("R0_A", 0.5), ("R0_B", 1.5), ("R1_A", 2.5), ("R1_B", 3.5))]}
+                            for n, x in (("R0_A", 0.5), ("R0_B", 1.5), ("R1_A", 2.5), ("R1_B", 5.5), ("PIN", 8.5))]}
 
     def stub_klt(compose_rc, compose_rep):
         def klt(args, cwd):
@@ -388,7 +389,7 @@ def cmd_fresh(root, scratch):
                 return 0, copy.deepcopy(gen_report)
             name = os.path.basename(args[1])[:-len(".compose.json")]
             ly = db.Layout()
-            ly.create_cell(name).shapes(ly.layer(67, 0)).insert(db.Box(0, 0, 4000, 2000))
+            ly.create_cell(name).shapes(ly.layer(67, 0)).insert(db.Box(0, 0, 9000, 2000))
             ly.write(os.path.join(cwd, name + ".raw.gds"))
             return compose_rc, copy.deepcopy(compose_rep)
         return klt
@@ -403,9 +404,9 @@ def cmd_fresh(root, scratch):
         name = cell if route else placement_only
         nl = os.path.join(scratch, name + ".spice")
         with open(nl, "w") as f:
-            f.write(".subckt blk A B\n.ends\n")
+            f.write(".subckt blk A B INPUT\n.ends\n")
         with mock.patch.object(cc, "klt", stub_klt(*canned)), \
-                mock.patch.object(cc, "read_subckts", lambda path: {"blk": {"ports": ["A", "B"]}}), \
+                mock.patch.object(cc, "read_subckts", lambda path: {"blk": {"ports": ["A", "B", "INPUT"]}}), \
                 mock.patch.object(cc, "flatten", lambda *a, **k: []), \
                 mock.patch.object(cc, "plan", lambda *a, **k: [copy.deepcopy(group)]):
             try:
@@ -426,6 +427,16 @@ def cmd_fresh(root, scratch):
         if not isinstance(plain, dict) or "routing" in plain:
             print(f"FAIL fresh compose exit 0 on a placement-only request: got {plain}")
             return 1
+        with open(os.path.join(scratch, cell + ".compose.json")) as f:
+            requested = [n["net"] for n in json.load(f)["connectivity"]]
+        if (base["routing"]["single_pin_nets"] != ["INPUT"] or "INPUT" in requested
+                or "INPUT" not in base["port_labels"]):
+            print("FAIL fresh single-pin port must be labelled, recorded and omitted from connectivity")
+            return 1
+        if (base["port_labels"]["A"]["x_um"], plain["port_labels"]["A"]["x_um"]) != (5.5, 0.5):
+            print("FAIL fresh port A must use the clearest routed site and first placement-only site")
+            return 1
+        print("PASS fresh single-pin port and routed label clearance")
         code, out = run({cell: base, placement_only: plain}, "--write")
         if code != 0:
             print(f"FAIL fresh baseline --write exited {code}: {out.strip()}")

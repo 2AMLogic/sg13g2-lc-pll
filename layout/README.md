@@ -279,23 +279,17 @@ needs item 4's LVS supply pairing (#37).
   pin-access stack (Metal3/4/5 at the VCO's Metal3-only VCTRL pin, about 57 um inside the bbox). Tank routes are on TopMetal1,
   outside the forbidden set. VCO change requested: sg13g2-vco#314 (landed upstream as `54b72f8c`, not yet in the pinned
   `17e49a8`; a lock bump also clears these 3, see #279); tank pins requested in sg13g2-vco#420; tool gap: klayout-tools#5198.
-- **Route collisions:** `provenance.json` `collisions_total` = **8** overlapping polygons with foreign (unlabelled)
-  geometry. Of the 13 recorded at `0b5b107` (UP 6, DN 6, FB 1) plus the VCP 2 / VCTRL 2 that #343's loop-filter work
-  added (17 on the pre-#344 `main`), 12 were the second star leg's identical base-pin stack overlapping the first
-  leg's -- same net, drawn twice; #344's same-net exclusion removes them, a more honest count, not a relaxation. The 8
-  that remain are cell-internal conductors the generator cannot net-classify, each listed per net for #37: FB 1 (pin
-  stack vs the PFD's gate-strap Metal4 at the pin), REF 2 (pin stack and Metal5 approach vs the PFD's REF gate
-  straps), VCP 2 and VCTRL 2 (pre-existing, at the loop-filter VIN and VCO VCTRL pin access), VSS 1 (an unlabelled
-  piece of the loop-filter's internal VSS Metal5 rail). None is silently accepted or reclassified.
-- **Every Metal1 via-stack pad still covers its own Via1.** `provenance.json` `metal1_pad_trim`: 45 endpoint pads (19
-  signal + the supply/external landings and pin stacks #344 adds), 1
-  trimmed back from foreign Metal1 for native M1.b, 0 left below their Via1. The trim is bounded by construction rather
-  than by luck -- Metal1 that *touches* a pad is the pad's own landing polygon and never trims it, so a non-touching
-  polygon trims from at best the pad edge and reaches 0.170 um from the pad centre, against the Via1's 0.095 um
-  half-width: `via_cover_margin_um` 0.075. The guard is the regression gate on that margin and arms if the pad shrinks,
-  the via grows, or M1.b widens; `scripts/test-layout-top.sh` exercises it in both directions. A pad found below its via
-  is recorded in `below_via` (with position and uncovered area), never dropped -- dropping it would change geometry to
-  hide an open that DRC (#36) and LVS (#37) must see.
+- **Route collisions.** The generator records 32 overlapping polygons in `provenance.json`
+  under `routes.<net>.collisions`. These include routed-cell pin towers landing on existing
+  metal. The overlap count alone cannot establish electrical isolation.
+  `scripts/check-top-connectivity.py` extracts metal and via connectivity from the shipped stream
+  and probes the labelled pins of PSN, PSP, VCP and VSS.
+- **Via1 coverage after Metal1 trimming.** The generator subtracts Metal1 within 0.18 um of a
+  foreign polygon, then compares the surviving pad with the Via1 cut drawn by the stack.
+  `provenance.json` records each uncovered cut's center and area under `metal1_pad_trim.below_via`.
+  Standard 0.70 um square pads have a worst-case trim margin of 0.075 um (`via_cover_margin_um`).
+  Routed-cell pads extend north of the cut, so their short side can expose Via1 at the same trim
+  distance. `scripts/trimguard.py` exercises both pad geometries.
 - Placeholder fill near placed geometry is removed (583 squares; signal routes, supply routes *and* the prescaler cell,
   which the #345 floorplan moved up into the fill band, where native `M1Fil.c`/`M2Fil.c` want
   0.42 um filler-to-metal); density sign-off is #36.
@@ -445,8 +439,10 @@ and `klt gen-compose` draws exactly those legs. Routed cells give `mos_array` a 
 terminal pitch can hold the via-pad fan-out. The charge pump is 18 of 18 nets routed, `nfet` rings on
 `VSS`, `pfet` rings and n-wells on `VDD`, area 2332.3 -> 11002.9 um2; the loop filter is 4 of 4 nets,
 area 133686.0 -> 166407.4 um2. `lcpll_lockdet` moves 65 um east (`PLACE`, x -250 -> -185) to clear
-the wider cell, and the lockdet and charge-pump pin towers join `FINAL_VERTICAL` with 0.42 um pads
-(`CELL_PIN_PAD_UM`) because the routed cells' own escapes occupy the pin rows.
+the wider cell. Each endpoint uses its own cell's pad geometry. On the UP star, both legs use a
+0.70 µm square Metal2 pad at the PFD, and the charge-pump endpoint uses a 0.42 × 0.84 µm pad.
+The charge pump's VSS approach runs horizontally to clear VOUT on the same column. PSN enters
+the divider from the east on Metal5 to clear both the M0 ground tie and the INP tower.
 
 - **Planner fix from the #404 review.** `finish()` returns a `(net, None)` entry for every between-block
   leg no end pair could draw, so `plan()` names the net and `build_block` refuses the cell; #404 dropped
@@ -460,14 +456,13 @@ the wider cell, and the lockdet and charge-pump pin towers join `FINAL_VERTICAL`
   621 -> 671 units) and the `netlist_sha256` of `lcpll_pfd` and `lcpll_lockdet`: `design/netlist/
   divider.spice` and `pll_top.spice` changed on 2026-11-30 and 2026-12-05 after the last cell
   regeneration (2026-11-25). The divider drawn in `layout/top.gds` now follows the current netlist.
-- `scripts/test-layout-cells.sh`: OK (44 PASS). `scripts/test-layout-top.sh`: 45 passed, 0 failed.
+- `scripts/test-layout-cells.sh`: OK (45 PASS). `scripts/test-layout-top.sh`: 46 passed, 0 failed.
   `scripts/test-lvs-cells-negative.sh`: 2 passed, 0 failed.
-- `layout/cells.provenance.json`, `layout/provenance.json` and `layout/top.gds` (sha256 `63982fd9…`,
+- `layout/cells.provenance.json`, `layout/provenance.json` and `layout/top.gds` (sha256 `0abf2a03…`,
   was `abf1a394…`) regenerated with the recorded klt build `0.9.3.dev5517+g9fff520e45e2`.
-  `collisions_total` is 8 -> 34: the new entries are the via towers landing on the routed cells' own
-  port pads (charge pump `UP`, `DN`, `IREF`, `VDD`, `VSS`; loop filter `VIN`, `VSS`) and one on the
-  regenerated divider's `M0` pad. DRC is clean on both engines and `klt erc` still reads one island per
-  supply net (`drc/README.md`).
+  The conductor check verifies continuity from prescaler OUTN to divider INN, OUTP to INP,
+  charge-pump VOUT to loop-filter VIN, and the VSS landing to divider M0 and charge-pump VSS.
+  All four are separate conductors.
 - Pins re-stamped to the new stream: `manifests/layout.attest.json` (`klt signoff --attest 2`),
   `layout/drc/top.drc.json`, `layout/drc/top.crosscheck.json`, `layout/erc/top.erc.json`, every LVS
   envelope under `layout/lvs/`, `manifests/sg13g2-lc-pll.json` (`evidence.2` / `evidence.3`) and the

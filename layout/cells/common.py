@@ -363,7 +363,7 @@ def port_net_label_sites(groups, reports, origins, ports=None, clear=False, meta
                                  f"{p['layer']['layer']}/{p['layer']['datatype']}", (g["id"], "TAP_N")))
     site = {}
     for net, x, y, drawing, who in terms:
-        if (want is not None and net not in want) or net in site:
+        if (want is not None and net not in want) or (not clear and net in site):
             continue
         if not clear:
             site[net] = (x, y, drawing, who)
@@ -534,7 +534,8 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
             raise RuntimeError(f"{cell}: routing plan could not draw a between-block leg of {sorted(set(rejected))}")
         connectivity = []
         for n, e in sorted(conn.items(), key=lambda kv: (kv[0] in rails, -len(kv[1]["pins"]), kv[0])):
-            connectivity.append({"net": n, **e})
+            if len(e["pins"]) >= 2:
+                connectivity.append({"net": n, **e})
         req["connectivity"] = connectivity
         req["routing"] = {"layer_role": routing.H_ROLE, "width_um": routing.W_PAD_UM,
                           "cross_block_layer_role": routing.V_ROLE}
@@ -559,7 +560,9 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     if route:
         nets_rep = rep.get("nets", [])
         unrouted = rep.get("unrouted_nets")
-        complete = rc == 0 and unrouted == [] and nets_rep and all(n.get("routed") is True for n in nets_rep)
+        requested = {entry["net"] for entry in connectivity}
+        routed = {entry.get("net") for entry in nets_rep if entry.get("routed") is True}
+        complete = rc == 0 and unrouted == [] and routed == requested and len(nets_rep) == len(requested)
         routing_rec.update({
             "nets": [{"net": n.get("net"), "status": n.get("status"), "routed": n.get("routed"),
                       "landed_on_block": n.get("landed_on_block"),

@@ -21,12 +21,20 @@ pass=0; bad=0
 ok()   { echo "PASS $1"; pass=$((pass+1)); }
 fail() { echo "FAIL $1"; bad=$((bad+1)); }
 
-negative() {  # <cell> <request (repo-relative)> <netlist (repo-relative)> <sed expr> <what>
-  local cell="$1" request="$2" netlist="$3" expr="$4" what="$5"
-  local swapped="${T}/${cell}.swap.spice" req="${T}/${cell}.negative.json" out="${T}/${cell}.negative.lvs.json"
-  sed "${expr}" "${ROOT}/${netlist}" > "${swapped}"
+negative() {  # <cell> <request (repo-relative)> <sed expr> <what>
+  local cell="$1" request="${ROOT}/$2" expr="$3" what="$4"
+  local swapped="${T}/${cell}.swap.spice" req="${T}/${cell}.negative.json" out="${T}/${cell}.lvs.json"
+  local netlist status rc=0
+  klt lvs "${request}" --format json > "${out}" || rc=$?
+  status="$(jq -er .status "${out}")"
+  if [[ "${rc}" != 0 || "${status}" != match ]]; then
+    fail "${cell}: original request returned ${status:-no envelope} (exit ${rc}), want match"
+    return
+  fi
+  netlist="$(dirname "${request}")/$(jq -er .reference.netlist "${request}")"
+  sed "${expr}" "${netlist}" > "${swapped}"
   local changed
-  changed="$(diff "${ROOT}/${netlist}" "${swapped}" | grep -c '^[<>]')"
+  changed="$(diff "${netlist}" "${swapped}" | grep -c '^[<>]')"
   if [ "${changed}" = 0 ]; then
     fail "${cell}: '${expr}' changed nothing in ${netlist} (pattern drifted?)"
     return
@@ -35,7 +43,7 @@ negative() {  # <cell> <request (repo-relative)> <netlist (repo-relative)> <sed 
     fail "${cell}: '${expr}' rewrote $((changed / 2)) line(s) of ${netlist}, want exactly 1"
     return
   fi
-  python3 - "${ROOT}/${request}" "${swapped}" "${req}" <<'PY'
+  python3 - "${request}" "${swapped}" "${req}" <<'PY'
 import json, os, sys
 req, netlist, out = sys.argv[1:4]
 d = os.path.dirname(req)
@@ -48,23 +56,21 @@ if not os.path.isabs(lf):
     r["layout"]["file"] = os.path.abspath(os.path.join(d, lf))
 json.dump(r, open(out, "w"), indent=2)
 PY
-  klt lvs "${req}" --format json > "${out}" 2> "${T}/${cell}.err"
-  local status
-  status="$(python3 -c "import json; print(json.load(open('${out}'))['status'])" 2>/dev/null || echo no-envelope)"
-  case "${status}" in
-    mismatch) ok "${cell}: ${what} -> mismatch (the match can flip)" ;;
-    *)        fail "${cell}: ${what} -> ${status} (want mismatch)" ;;
-  esac
+  klt lvs "${req}" --format json > "${out}" || rc=$?
+  status="$(jq -er .status "${out}")"
+  if [[ "${rc}" == 3 && "${status}" == mismatch ]]; then
+    ok "${cell}: original match; ${what} -> mismatch"
+  else
+    fail "${cell}: ${what} returned ${status:-no envelope} (exit ${rc}), want mismatch"
+  fi
 }
 
 # XC2 from VIN to VCTRL: one capacitor of the input shunt moves onto the output net.
 negative lcpll_loopfilter layout/lvs/cells/lcpll_loopfilter/request.json \
-  design/netlist/loopfilter.spice \
   's/^XC2 VIN VSS/XC2 VCTRL VSS/' \
   "XC2's VIN node moved to VCTRL"
 # XIUP_N's gate from UP to DN: the UP leg's input nfet now follows the DN input.
-negative lcpll_cp layout/lvs/cells/lcpll_cp/request.json \
-  design/netlist/cp.spice \
+negative lcpll_cp layout/lvs/cells/lcpll_cp/request.flatten.json \
   's/^XIUP_N UPB UP /XIUP_N UPB DN /' \
   "XIUP_N's gate moved from UP to DN"
 

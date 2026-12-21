@@ -8,11 +8,11 @@
     },
     "2": {
       "file": "manifests/layout.attest.json",
-      "content_hash": "sha256:63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920"
+      "content_hash": "sha256:0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f"
     },
     "3": {
       "file": "layout/drc/top.drc.json",
-      "content_hash": "sha256:63982fd9730602de8d0cafd88f017f5cd50204cbdda2b0693eb5a110e1800920"
+      "content_hash": "sha256:0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f"
     },
     "5": [
       {

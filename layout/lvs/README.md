@@ -1,6 +1,6 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `63982fd9…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 14 nets, 25 devices and 3 pins matched out of 2876 / 1059 / 19 layout and 493 / 975 / 9 reference.**
+**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `0abf2a03…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 14 nets, 25 devices and 3 pins matched out of 2878 / 1059 / 21 layout and 493 / 975 / 9 reference.**
 The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (last section, #343); a per-cell match is not a top-level verdict. Latest top-level run: the 2026-12-21 refresh at the end of this file, on the envelope from the "Re-run after klayout-tools#7836" section; generic tool gaps `2AMLogic/klayout-tools#7855` and `#7856`. Nothing here is a top-level `match`.
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
@@ -321,7 +321,7 @@ klt drc --check layout/drc/top.crosscheck.json
 
 ## Charge pump routed; both routed cells match (#343, 2026-12-21, `klt 0.9.3.dev5517+g9fff520e45e2`, klayout 0.30.13)
 
-`lcpll_cp` is routed intra-cell (`layout/README.md`) and `layout/top.gds` moved to `sha256:63982fd9…`
+`lcpll_cp` is routed intra-cell (`layout/README.md`) and `layout/top.gds` moved to `sha256:0abf2a03…`
 (was `abf1a394…`). Every committed envelope under `layout/lvs/` was re-run on that stream from its own
 directory with the commands recorded above; `klt lvs --check` exits 0 on each of them (`[OK]` on
 `environment.layout_sha256`, `environment.reference_sha256` and the deck or runset hash).
@@ -332,6 +332,11 @@ directory with the commands recorded above; `klt lvs --check` exits 0 on each of
 | `cells/lcpll_cp/lcpll_cp.lvs.json` | `request.json` — curated, hierarchical reference | `mismatch` | devices 63 / 4 / 0, nets 18 / 12 / 0, pins 6 / 6 / 0 |
 | `cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json` | `request.json` — curated `sg13g2` | **`match`** | devices 16 / 16 / 16 (14 `cap_cmim`, 2 `rppd`), nets 4 / 4 / 4, pins 3 / 3 / 3 |
 | `cells/lcpll_loopfilter/lcpll_loopfilter.runset.lvs.json` | `request.runset.json` — `klayout-runset`, PDK `sg13g2.lvs` | `mismatch` | devices 5 / 2 / 0 (census `rppd` 2, `cap_cmim` 3 vs `RPPD` 2, `CAP_CMIM` 3), nets 4 / 4 / 0, pins 3 / 3 / 0 |
+
+On the integrated stream the native runset names `INN,OUTN,PSN` and `A0,A1,M0,M1,VSS`
+as separate nets. The metal-and-via probe in `scripts/check-top-connectivity.py` also
+checks PSP and VCP. Top-level LVS still reports `DN,FB` on one conductor. Both names
+also shared a conductor in the base layout at `9183811` (#37).
 
 Reading the two matches:
 
@@ -356,19 +361,17 @@ Reading the two matches:
 - **The runset engine on the loop filter** still mismatches: its device census is not on the same
   footing as the curated engine's (multiplier cards against drawn units). The curated envelope is the
   per-cell verdict; the runset envelope is committed as the record of that reading.
-- **Swapped-net negative controls** (`scripts/test-lvs-cells-negative.sh`, 2 passed, 0 failed, with
-  the recorded build and with the host `klt 0.10.10.dev85`): one device card of a scratch copy of each
-  reference gets one net swapped (`XC2`'s `VIN` node to `VCTRL`; `XIUP_N`'s gate from `UP` to `DN`) and
-  the same request flips to `mismatch` for both cells. A token-for-token net-name swap is deliberately
-  not the control: it renames both sides of every connection and the comparer, which pairs top-level
-  pins positionally, still matches.
+- **Swapped-net negative controls.** `scripts/test-lvs-cells-negative.sh` first requires a live
+  `match` with the original reference, using `request.flatten.json` for the charge pump and
+  `request.json` for the loop filter. Changing only the `XIUP_N` gate from `UP` to `DN` or the
+  `XC2` node from `VIN` to `VCTRL` produced `mismatch` in the respective scratch comparison.
 
 The placement-only cells were re-run on the same stream and still read `mismatch`, as in the sections
 above: `lcpll_divider` (667 layout devices after its cell was regenerated from the current
 `divider.spice`, 617 before; 0 paired either way), `lcpll_pfd` (66, 0 paired), `lcpll_lockdet` (40, 0
 paired), `lcpll_prescaler` (80, 25 paired under `flatten_reference`, as before). Top level:
 `top.subckt.lvs.json` is `mismatch` with 14 nets, 25 devices and 3 pins matched (1 / 2 / 1 on the
-previous stream) out of 2876 / 1059 / 19 layout and 493 / 975 / 9 reference; `top.lvs.json` is
+previous stream) out of 2878 / 1059 / 21 layout and 493 / 975 / 9 reference; `top.lvs.json` is
 `mismatch` with nothing matched, its layout census now `sg13_hv_nmos` 394 (was 391) and
 `sg13_hv_pmos` 390 (was 383). Item 4 stays `unmet` with #37: these are per-cell compares against
 per-cell references, not the integrated-top compare.

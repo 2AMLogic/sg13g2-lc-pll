@@ -142,27 +142,22 @@ EXT_NETS = {
 # (found as a real erc.multiply_driven_net REF x VSS, not just a counted overlap). FB is one of
 # the pre-existing collision nets the issue asks to reroute; REF lands on the same edge.
 FINAL_HORIZONTAL = {
+    # CP VSS and VOUT share a column. Approach VSS on Metal5 to clear VOUT on Metal4.
+    ("VSS", "lcpll_cp", "VSS"),
     ("FB", "lcpll_pfd", "FB"),
     ("REF", "lcpll_pfd", "REF"),
 }
 
-# (net, cell, port) whose final approach must be VERTICAL (#344): the pfd/cp south pins sit in a
-# 5 um band (y = -229 .. -223.97) -- VSS into lcpll_pfd.VSS and lcpll_cp.VSS on Metal5 at y = -229
-# leaves no room for VDD's westward run (0.0 um edge gap to a y = -230 Metal5, metal5.space.1),
-# so both VSS legs drop to their pins on Metal4 and draw no Metal5 in that row at all. The
-# lockdet UP/DN/LOCK legs and the cp VOUT leg join them since #343 wired those cells: a
-# horizontal on the pin row runs the row the routed cell's own escapes and via towers occupy
-# (metal3/metal4 notches at 0.08-0.15 um), so they drop on Metal4 south of the cell instead.
+# Drop to the PFD supplies and lock detector on Metal4. A horizontal approach
+# would traverse other pin towers or leave too little Metal5 spacing.
 FINAL_VERTICAL = {
     ("VDD", "lcpll_pfd", "VDD"),
     ("VSS", "lcpll_pfd", "VSS"),
-    ("VSS", "lcpll_cp", "VSS"),
     ("VDD", "lcpll_lockdet", "VDD"),
     ("VSS", "lcpll_lockdet", "VSS"),
     ("UP", "lcpll_lockdet", "UP"),
     ("DN", "lcpll_lockdet", "DN"),
     ("LOCK", "lcpll_lockdet", "LOCK"),
-    ("VCP", "lcpll_cp", "VOUT"),
 }
 
 NOT_ROUTED = {
@@ -325,12 +320,12 @@ def path_shapes(dbu, pts, tank, width=None, tm2=False):
     return shapes, levels
 
 
-def trim_pad(dbu, b, base_m1, sp):
+def trim_pad(b, via, base_m1, sp):
     """Trim one Metal1 via-stack pad box `b` back from Metal1 polygons it does not touch.
 
     `base_m1` is the merged Metal1 of the top cell, `sp` the M1.b spacing in dbu. Returns
     (keep, trimmed, uncovered): the region to insert in place of the pad, whether the trim removed
-    anything, and the part of the pad's own concentric Via1 the trim left uncovered -- empty when
+    anything, and the part of its Via1 box the trim left uncovered -- empty when
     the pad still encloses its via, non-empty when the pad was cut back past it (an open, or at
     best a via-enclosure violation). Callers record `uncovered` rather than dropping the pad:
     changing geometry here would hide a defect DRC (#36) and LVS (#37) must still see.
@@ -338,8 +333,7 @@ def trim_pad(dbu, b, base_m1, sp):
     pad = db.Region(b)
     foreign = base_m1 - base_m1.interacting(pad)
     keep = pad - foreign.sized(sp)
-    cx, cy = (b.left + b.right) / 2 * dbu, (b.bottom + b.top) / 2 * dbu
-    uncovered = db.Region(box(dbu, cx, cy, VIA_UM[0], VIA_UM[0])) - keep
+    uncovered = db.Region(via) - keep
     # `keep != pad` would NOT answer this: db.Region's __eq__ reports two regions holding identical
     # geometry as unequal, so comparing them directly scores every pad as trimmed. keep is a subset
     # of pad by construction, so the set difference is the real test.
@@ -492,6 +486,10 @@ class Router:
                     continue  # forced horizontal approach: skip vertical-final candidates
                 if (net, cell, port) in FINAL_VERTICAL and abs(pts[-1][1] - pts[-2][1]) < 1e-9:
                     continue  # forced vertical approach: skip horizontal-final candidates
+                # M0 shares the INN column and INP is west on its row.
+                # Only a Metal5 approach from the east clears both towers.
+                if (net, cell, port) == ("PSN", "lcpll_divider", "INN") and pts[-2][0] <= pt[0]:
+                    continue
                 shapes, levels = path_shapes(dbu, pts, tank, width, tm2)
                 # endpoint stacks
                 if tank:
@@ -501,12 +499,13 @@ class Router:
                 else:
                     end_levels = [levels[0], levels[-1]]
                 st = {}
-                pin_lvls = [(pa, end_levels[0]), (pb, end_levels[1])] if stack_at_base \
-                    else [(pb, end_levels[1])]
-                for (lay, ptx), lv in pin_lvls:
+                pin_lvls = [(cell, pb, end_levels[1])]
+                if stack_at_base:
+                    pin_lvls.insert(0, (ends[0][0], pa, end_levels[0]))
+                for owner, (lay, ptx), lv in pin_lvls:
                     pl = LEVEL[lay]
                     for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv),
-                                       cell_pin=cell in ROUTED_CELLS).items():
+                                       cell_pin=owner in ROUTED_CELLS).items():
                         st.setdefault(k, []).extend(v)
                 allshapes = {k: list(v) for k, v in shapes.items()}
                 for k, v in st.items():
@@ -613,18 +612,14 @@ def trim_and_fill_m1_pads(r):
                 top.shapes(m1l).erase(s)
         base_m1 = db.Region(top.begin_shapes_rec(m1l)).merged()
         sp = round(M1B_SP_UM / dbu)
-        # Every Metal1 pad in added[8] is the bottom of an endpoint via stack: a route end level is
-        # never below Metal4 (path_shapes picks level 3/4, the tank 5), so stack() spans level 0..>=3
-        # and drops a Via1 of VIA_UM[0] concentrically inside each pad. trim_pad tests that the trim
-        # leaves that core covered -- the check the comment here used to state but never ran -- and
-        # the result is recorded in provenance.json rather than silently accepted, as the module
-        # docstring requires of every geometry edit in this file.
-        for b in added[8]:
-            keep, trimmed, uncovered = trim_pad(dbu, b, base_m1, sp)
+        # Each stack reaching Metal1 emits one pad and one Via1 in the same order.
+        # Routed-cell pads extend north of the cut, so keep the original cut location.
+        for b, via in zip(added[8], added[VIAS[0]], strict=True):
+            keep, trimmed, uncovered = trim_pad(b, via, base_m1, sp)
             if trimmed:
                 pads_trimmed += 1
             if not uncovered.is_empty():
-                cx, cy = (b.left + b.right) / 2 * dbu, (b.bottom + b.top) / 2 * dbu
+                cx, cy = via.center().x * dbu, via.center().y * dbu
                 pads_below_via.append({"x_um": round(cx, 3), "y_um": round(cy, 3),
                                        "via1_um": VIA_UM[0],
                                        "uncovered_um2": round(uncovered.area() * dbu * dbu, 6)})
@@ -702,15 +697,9 @@ def build_provenance(a, r, ring_south_y, klayout_module, dg, out, fill_removed,
         "collisions_total": r.collisions_total,
         "fill_squares_removed_under_routes": fill_removed,
         "metal1_pad_trim": {
-            "method": ("each endpoint via-stack Metal1 pad (%.2f um) is trimmed back by the M1.b spacing "
-                       "%.2f um from Metal1 polygons it does not touch, then tested for full coverage of "
-                       "its own concentric Via1 (%.2f um). Foreign Metal1 that touches the pad is the "
-                       "pad's own landing polygon, so it never trims; a non-touching polygon trims from "
-                       "at best the pad edge, reaching %.3f um from the pad centre against the via's "
-                       "%.4f um half-width -- so at these three constants the trim cannot reach the via, "
-                       "with via_cover_margin_um to spare. The guard is the regression gate on that "
-                       "margin: it arms if the pad shrinks, the via grows, or M1.b widens."
-                       % (PAD_UM[0], M1B_SP_UM, VIA_UM[0], PAD_UM[0] / 2 - M1B_SP_UM, VIA_UM[0] / 2)),
+            "method": (f"Each Metal1 pad is trimmed {M1B_SP_UM} um from non-touching Metal1. "
+                       "The actual Via1 cut is compared with the retained pad. via_cover_margin_um "
+                       "is the worst-case trim margin for standard square pads only."),
             "via_cover_margin_um": round(PAD_UM[0] / 2 - M1B_SP_UM - VIA_UM[0] / 2, 4),
             "pads_total": len(added.get(8, [])),
             "pads_trimmed": pads_trimmed,

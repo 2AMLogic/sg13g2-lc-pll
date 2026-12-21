@@ -485,6 +485,8 @@ def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
     level scans upward until the leg fits, so two cover legs never share a level."""
     top = y_top + TRUNK_MARGIN_UM + TRACK_UM * 24
     for net in sorted(pins_of):
+        if len(pins_of[net]) == 1:
+            continue  # a single terminal needs a label, but no connecting wire
         covered = {(l["from_pin"]["block"], l["from_pin"]["port"]) for l in conn[net]["legs"]}
         covered |= {(l["to_pin"]["block"], l["to_pin"]["port"]) for l in conn[net]["legs"]}
         for p in pins_of[net]:

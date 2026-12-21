@@ -595,22 +595,23 @@ manifest pins (`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json`) a
 plan drawn by `klt gen-compose`), the loop filter is re-routed by the same planner, and `lcpll_lockdet` moves
 65 um east to clear the wider charge pump. The placement-only cells were also regenerated from their current
 netlists (the divider cell changed: 621 -> 671 units; see `layout/README.md`). `layout/top.gds` moves to
-`sha256:63982fd9…` (was `abf1a394…`). Items 2 and 3 were re-stamped in the same pass
+`sha256:0abf2a03…` (was `abf1a394…`). Items 2 and 3 were re-stamped in the same pass
 (`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json` `evidence.2`/`evidence.3`, this report, the
-crosscheck below and the signoff record). Signal route lengths move with the placements: UP 418.42 -> 483.42 um,
-DN 435.5 -> 502.5 um, VCP 165.15 -> 197.15 um, VSS 7034.92 -> 7006.31 um.
+crosscheck below and the signoff record). Signal route lengths move with the placements: UP 418.42 -> 493.56 um,
+DN 435.5 -> 580.7 um, VCP 165.15 -> 217.78 um, VSS 7034.92 -> 7006.31 um.
 
 ```
 klt drc layout/drc/request.json --format json > layout/drc/top.drc.json   # exit 0 = clean
-klt drc layout/top.gds --deck sg13g2 --engine both --pdk sg13g2 --pdk-root /home/ubuntu/share/pdk \
+klt drc layout/top.gds --deck sg13g2 --engine both --pdk sg13g2 --pdk-root layout/build/pdk \
+    --deck-file layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc \
     --expect-rule-categories-file layout/drc/native_rule_categories.txt \
     --format json -o layout/drc/top.crosscheck.json                       # exit 0
 klt drc --check layout/drc/top.drc.json                                   # match
 klt drc --check layout/drc/top.crosscheck.json                            # match
 ```
 
-`klt 0.9.3.dev5517+g9fff520e45e2`, klayout 0.30.13, PDK `ihp-sg13g2` `fetched:0.3.0` at `~/share/pdk`, input
-`sha256:63982fd9…`, curated deck `sha256:b2634caf…`, native deck `ihp-sg13g2.drc` `sha256:0620b737…` and tree
+`klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, native KLayout 0.30.12, PDK `ihp-sg13g2` `fetched:0.3.0`, input
+`sha256:0abf2a03…`, curated deck `sha256:b2634caf…`, native deck `ihp-sg13g2.drc` `sha256:0620b737…` and tree
 `sha256:3715ff58…` (decks unchanged from the previous run; only the input moved).
 
 | Engine | Result |
