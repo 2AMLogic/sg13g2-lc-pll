@@ -671,7 +671,9 @@ def cmd_legs(root):
     #    with no strip out of either side it leaves through a maze path to the block's top
     #    line, and finish() draws the between-block leg on it.
     pins = unit(0, 0, ("s", "g", "d")) + unit(1, 0, ("N", "g", "d")) + [pin("e", "P1", "N", 11.0)]
-    blocks = {"arr": R.Block("arr", (-1.25, -1.25, 2.59, 12.74), pins), "e": R.Block("e", (10.0, 0.0, 14.0, 2.0), pins[-1:])}
+    # The recorded PFD pfet block top rounds to 11.54 on the maze grid.
+    blocks = {"arr": R.Block("arr", (-1.25, -1.25, 2.59, 11.540000000000001), pins[:-1]),
+              "e": R.Block("e", (10.0, 0.0, 14.0, 2.0), pins[-1:])}
     mid = next(p for p in pins if p["port"] == "U10_S")
     metal = seeded(pins)
     opts = R._options(metal, blocks["arr"], mid)
@@ -680,13 +682,33 @@ def cmd_legs(root):
     fail += 0 if ok else 1
     with mock.patch.object(R.Block, "bands", lambda *a, **k: []):
         opts = R._options(metal, blocks["arr"], mid)
-    ok = len(opts) == 1 and opts[0].side == "T" and (opts[0].x, opts[0].y) == (opts[0].mid[-1][0], blocks["arr"].y1 + 1.0)
+    ok = len(opts) == 1 and opts[0].side == "T" and opts[0].y == 12.54
     print(("PASS" if ok else "FAIL") + f" legs: with no strip, the pin escapes to the block's top line: {[(o.side, o.x, o.y) for o in opts]}")
     fail += 0 if ok else 1
     with mock.patch.object(R.Block, "bands", lambda *a, **k: []):
         legs = R.finish(metal, blocks, ["arr", "e"], R.inter(metal, blocks, ["arr", "e"], {"N": [mid, pins[-1]]}, set()), blocks["arr"].y1)
     ok = len(legs) == 1 and legs[0][0] == "N" and legs[0][1] is not None and ends(legs[0][1], "U10_S", "P1")
     print(("PASS" if ok else "FAIL") + f" legs: finish() draws the between-block leg on a top escape: {len(legs)} leg")
+    fail += 0 if ok else 1
+
+    # 6. Metal2 walls close both side exits. The shortest path to the top arrives
+    # on Metal2 directly under a foreign Metal3 pad. It must move to a clear column
+    # before finish() can continue the leg toward the trunk on Metal3.
+    west = pin("w", "P0", "N", 3.0)
+    east = pin("e", "P1", "N", 13.0)
+    blocks = {"w": R.Block("w", (0.0, 0.0, 6.0, 5.0), [west]),
+              "e": R.Block("e", (10.0, 0.0, 16.0, 5.0), [east])}
+    metal = seeded([west, east])
+    for x in (1.0, 5.0):
+        metal.add(R.H_ROLE, "wall", [R._seg((x, -2.0), (x, 7.0), R.W_PAD_UM)])
+    metal.add(R.V_ROLE, "blocker", [R._pad({"x": 3.0, "y": 6.0})])
+    legs = R.inter(metal, blocks, order, {"N": [west, east]}, set())
+    drawn = R.finish(metal, blocks, order, legs, y_top=10.0)
+    dep = legs[0]["dep"]
+    ok = (dep.side == "T" and dep.y == 6.0 and dep.x != west["x"]
+          and len(drawn) == 1 and drawn[0][0] == "N" and drawn[0][1] is not None
+          and ends(drawn[0][1], "P0", "P1"))
+    print(("PASS" if ok else "FAIL") + f" legs: blocked Metal3 landing at (3, 6), leg draws via ({dep.x}, {dep.y})")
     fail += 0 if ok else 1
     return 1 if fail else 0
 

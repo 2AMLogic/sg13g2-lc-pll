@@ -297,9 +297,9 @@ def _grid(block, axis, lo, hi, extra):
 
 def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_ROLE, V_ROLE)):
     """Least-cost Manhattan path on the track grid from `a`'s stub end to `b`'s stub end
-    (or, with `y_top`, to any grid node on that line, arrived at vertically; `window` limits
-    that search to so far either side of the pin). A horizontal segment is a candidate on
-    the horizontal plane and a vertical one on each of `v_planes`, each only where its
+    or, with `y_top`, to a free Metal3 landing reached vertically on that row. `window`
+    limits how far the top-row search extends to either side of the pin. Horizontal segments
+    use the horizontal plane and vertical ones can use any of `v_planes`, each only where its
     rectangle keeps SPACE_UM from every other net's metal there. Returns the path as
     [(x, y, plane of the segment leaving the point)], stub end to stub end, or None when
     the grid is closed."""
@@ -322,6 +322,7 @@ def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_R
     yi = {y: j for j, y in enumerate(ys)}
     start = (xi[round(sa[0], 4)], yi[round(sa[1], 4)])
     target = None if b is None else (xi[round(ends[1][0], 4)], yi[round(ends[1][1], 4)])
+    top_row = yi[round(y_top, 4)] if target is None and y_top is not None else None
     ok = {}
 
     def step(i, j, di, dj):
@@ -341,15 +342,16 @@ def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_R
         if target is not None and n == target:
             done = n
             break
-        if target is None and ys[n[1]] == y_top and n != start and prev[n][2]:
-            done = n            # on the top line, reached through a vertical segment
-            break
         i, j = n
+        if j == top_row and n != start:
+            # The trunk rises on Metal3 even when the maze arrives on Metal2.
+            if prev[n][2] and metal.free(V_ROLE, net, [_pad({"x": xs[i], "y": ys[j]})]):
+                done = n
+                break
+            continue
         for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             if not (0 <= i + di < len(xs) and 0 <= j + dj < len(ys)):
                 continue
-            if target is None and ys[j] == y_top and n != start:
-                continue        # on the top line nothing is left to find
             d = abs(xs[i + di] - xs[i]) + abs(ys[j + dj] - ys[j])
             for plane in step(i, j, di, dj):
                 # a vertical on the vertical plane costs a via ladder at both ends, so a
