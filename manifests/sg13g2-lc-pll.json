@@ -49,7 +49,7 @@
     ],
     "9": {
       "file": "manifests/testbenches.attest.json",
-      "content_hash": "sha256:3c1ff7739d3149c286b92cc286c85fe72946913769795915f5c4dce3600a30b4"
+      "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2"
     },
     "10": {
       "file": "manifests/repo-hygiene.attest.json",
