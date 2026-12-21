@@ -80,10 +80,12 @@ def cycles(corner):
     out = []
     if len(mcr) < 2:
         raise ValueError("fewer than two MC rises; no complete cycle")
-    for a, b in zip(mcr, mcr[1:]):
+    for i, (a, b) in enumerate(zip(mcr, mcr[1:])):
         # Use the prescaler period containing each MC boundary. The ending
         # edge is also the start of the next cycle's first period.
         start, end = prev_edge(edges, a), prev_edge(edges, b)
+        if start is None and i == 0:
+            continue  # the first MC rise can come before the first prescaler edge after 40 ns: not a readable cycle
         if start is None or end is None:
             raise ValueError("missing prescaler edge at MC cycle boundary %.3f ns" % (a * 1e9))
         starts = [e for e in edges if start <= e <= end]
