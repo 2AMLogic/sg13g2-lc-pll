@@ -15,6 +15,15 @@ metal every accepted leg draws, per plane and per net:
     edge -- is drawn on Metal2, so it crosses chains without touching them. A link that
     cannot go straight runs through a free strip: the planner only accepts a leg whose
     rectangles keep SPACE_UM from every other net's metal on that plane.
+  * a link or an escape no strip can draw (a gate pad leaves only northward, 0.46 um from
+    its unit's source and drain pads, so a one-bend strip cannot reach it across a row;
+    #665) falls back to a least-cost maze path on a track grid: horizontal segments on
+    Metal2, vertical ones on either plane (Metal3 costs a via ladder at each end, so it is
+    taken where Metal2 has no room). Every candidate segment is tested against the same
+    rectangle model, so the path is accepted only where it is legal; the grid lines are
+    the block's pin columns and rows, their stub ends and one track pitch (MAZE_PITCH_UM)
+    across the block. Links are drawn shortest first, so a net spanning neighbouring units
+    takes the strip between them before a longer one can wrap around both of its strips.
   * between blocks a signal is chained block to block over trunks above the cells, one
     height per trunk, stacked so that a trunk whose escape lines pass under another is
     itself below that one. Which side a leg leaves or enters a block on is chosen to
@@ -23,6 +32,8 @@ metal every accepted leg draws, per plane and per net:
     a plane no signal trunk uses.
 """
 import collections
+import heapq
+import math
 
 from .netlist import PlanError
 
@@ -30,6 +41,10 @@ TOL_UM = 0.3                 # ports closer than this share a column
 PAD_UM = 0.42                # side of the via-drop landing pad the router draws on each plane
 SPACE_UM = 0.21              # Metal2/Metal3 same-layer minimum spacing (deck metalN.space.1)
 W_PAD_UM = 0.42              # in-block leg width: equal to its landing pads, so a stub never overhangs one
+MAZE_PITCH_UM = W_PAD_UM + SPACE_UM   # maze track pitch: one wire plus its spacing
+MAZE_MARGIN_UM = 6.0         # how far beyond a pin pair's span the maze search reaches
+RIP_DEPTH = 2                # how many times a link redrawn by a rip-up may rip up in turn
+VIA_COST_UM = 0.5            # maze cost of a vertical on the vertical plane: a via ladder at each end
 W_TRUNK_UM = 0.6             # bulk-net trunk width above the blocks
 TRACK_UM = W_TRUNK_UM + SPACE_UM
 CORRIDOR0_UM = 1.6           # first corridor line, from the block edge: clear of pin columns
@@ -89,18 +104,66 @@ def _aligned(p, q):
 
 class _Metal:
     """The rectangles every planned leg draws, per (plane, net). `free` is the same-layer
-    spacing test against every other net; a net's own metal may overlap itself."""
+    spacing test against every other net; a net's own metal may overlap itself.
+
+    The rectangles are also bucketed (BUCKET_UM squares) per plane so a spacing test reads
+    the buckets under its box, not every rectangle: the divider's arrays carry thousands of
+    pads and a maze search tests thousands of candidate segments against them."""
+
+    BUCKET_UM = 8.0
 
     def __init__(self):
         self.rects = collections.defaultdict(list)
+        self._index = collections.defaultdict(list)
+        self._extent = None
+        self.own = {}                # id(leg) -> [(plane, net, rects)]: what _leg drew, for rip()
+
+    def rip(self, leg):
+        """Take one drawn leg back out of the model, so another net can use its room."""
+        for plane, net, rs in self.own.pop(id(leg), ()):
+            gone = {id(r) for r in rs}
+            self.rects[(plane, net)] = [r for r in self.rects[(plane, net)] if id(r) not in gone]
+        self.restore(self.rects)
+
+    def _bucket(self, v):
+        return math.floor(v / self.BUCKET_UM)
+
+    def _put(self, plane, net, rects):
+        for r in rects:
+            bs = self._bucket(r[0] - SPACE_UM), self._bucket(r[2] + SPACE_UM)
+            bt = self._bucket(r[1] - SPACE_UM), self._bucket(r[3] + SPACE_UM)
+            e = self._extent
+            self._extent = (min(bs[0], e[0]), min(bt[0], e[1]), max(bs[1], e[2]), max(bt[1], e[3])) if e \
+                else (bs[0], bt[0], bs[1], bt[1])
+            for bx in range(bs[0], bs[1] + 1):
+                for by in range(bt[0], bt[1] + 1):
+                    self._index[(plane, bx, by)].append((net, r))
 
     def add(self, plane, net, rects):
         self.rects[(plane, net)].extend(rects)
+        self._put(plane, net, rects)
+
+    def restore(self, snapshot):
+        """Roll every leg added since `snapshot` (a copy of `rects`) out of the model."""
+        self.rects = collections.defaultdict(list, {k: list(v) for k, v in snapshot.items()})
+        self._index = collections.defaultdict(list)
+        self._extent = None
+        for (plane, net), rs in self.rects.items():
+            self._put(plane, net, rs)
 
     def others(self, plane, net, box):
         x0, y0, x1, y1 = box
-        return [o for (pl, n), rs in self.rects.items() if pl == plane and n != net for o in rs
-                if o[2] > x0 and o[0] < x1 and o[3] > y0 and o[1] < y1]
+        out, seen = [], set()
+        if self._extent is None:
+            return out
+        ex0, ey0, ex1, ey1 = self._extent
+        for bx in range(max(self._bucket(x0), ex0), min(self._bucket(x1), ex1) + 1):
+            for by in range(max(self._bucket(y0), ey0), min(self._bucket(y1), ey1) + 1):
+                for n, o in self._index.get((plane, bx, by), ()):
+                    if n != net and id(o) not in seen and o[2] > x0 and o[0] < x1 and o[3] > y0 and o[1] < y1:
+                        seen.add(id(o))
+                        out.append(o)
+        return out
 
     def free(self, plane, net, rects):
         xs = [r[0] for r in rects] + [r[2] for r in rects]
@@ -182,9 +245,10 @@ def _leg(metal, net, a, b, mid, w, plane):
     drawn[cur].append(_pad(b))
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
         return None
-    for pl, rs in drawn.items():
-        metal.add(pl, net, rs)
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
+    metal.own[id(leg)] = [(pl, net, rs) for pl, rs in drawn.items()]
+    for pl, net_, rs in metal.own[id(leg)]:
+        metal.add(pl, net_, rs)
     if plane != H_ROLE:
         leg["layer_role"] = plane
     return leg
@@ -220,6 +284,152 @@ def _join(metal, block, net, a, b, planes):
     return None
 
 
+def _grid(block, axis, lo, hi, extra):
+    """Candidate maze lines on one axis between lo and hi: the block's own origin on the
+    track pitch, plus `extra` (pin columns and rows, and their stub ends)."""
+    base = block.x0 if axis == 0 else block.y0
+    k0 = math.ceil((lo - base) / MAZE_PITCH_UM - EPS)
+    k1 = math.floor((hi - base) / MAZE_PITCH_UM + EPS)
+    vals = [base + k * MAZE_PITCH_UM for k in range(k0, k1 + 1)]
+    vals += [v for v in extra if lo - EPS <= v <= hi + EPS]
+    return sorted({round(v, 4) for v in vals})
+
+
+def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_ROLE, V_ROLE)):
+    """Least-cost Manhattan path on the track grid from `a`'s stub end to `b`'s stub end
+    or, with `y_top`, to a free Metal3 landing reached vertically on that row. `window`
+    limits how far the top-row search extends to either side of the pin. Horizontal segments
+    use the horizontal plane and vertical ones can use any of `v_planes`, each only where its
+    rectangle keeps SPACE_UM from every other net's metal there. Returns the path as
+    [(x, y, plane of the segment leaving the point)], stub end to stub end, or None when
+    the grid is closed."""
+    sa = _stub_end(a, W_PAD_UM)
+    ends = [sa] + ([_stub_end(b, W_PAD_UM)] if b is not None else [])
+    pins = block.pins
+    lo = (block.x0 - 1.0, block.y0 - 1.0)
+    hi = (block.x1 + 1.0, block.y1 + 1.0 if y_top is None else y_top)
+    if b is not None:
+        goal = ends[1]
+        lo = (max(lo[0], min(sa[0], goal[0]) - MAZE_MARGIN_UM), max(lo[1], min(sa[1], goal[1]) - MAZE_MARGIN_UM))
+        hi = (min(hi[0], max(sa[0], goal[0]) + MAZE_MARGIN_UM), min(hi[1], max(sa[1], goal[1]) + MAZE_MARGIN_UM))
+    elif window is not None:
+        lo, hi = (max(lo[0], a["x"] - window), lo[1]), (min(hi[0], a["x"] + window), hi[1])
+    xs = _grid(block, 0, lo[0], hi[0], {p["x"] for p in pins} | {e[0] for e in ends}
+               | {_stub_end(p, W_PAD_UM)[0] for p in pins if p["dir"] in (0, 180)})
+    ys = _grid(block, 1, lo[1], hi[1], {p["y"] for p in pins} | {e[1] for e in ends} | ({y_top} if y_top is not None else set())
+               | {_stub_end(p, W_PAD_UM)[1] for p in pins if p["dir"] in (90, 270)})
+    xi = {x: i for i, x in enumerate(xs)}
+    yi = {y: j for j, y in enumerate(ys)}
+    start = (xi[round(sa[0], 4)], yi[round(sa[1], 4)])
+    target = None if b is None else (xi[round(ends[1][0], 4)], yi[round(ends[1][1], 4)])
+    top_row = yi[round(y_top, 4)] if target is None and y_top is not None else None
+    ok = {}
+
+    def step(i, j, di, dj):
+        """Planes on which the grid segment leaving (i, j) toward (di, dj) is free: a
+        horizontal one on the horizontal plane only, a vertical one on either plane."""
+        k = (i, j, di, dj)
+        if k not in ok:
+            r = [_seg((xs[i], ys[j]), (xs[i + di], ys[j + dj]), W_PAD_UM)]
+            ok[k] = [(pl, metal.free(pl, net, r)) for pl in ((H_ROLE,) if di else v_planes)]
+        return [pl for pl, good in ok[k] if good]
+
+    best, prev, pq, done = {start: 0.0}, {}, [(0.0, 0.0, start)], None
+    while pq:
+        _, g, n = heapq.heappop(pq)
+        if g > best.get(n, math.inf) + EPS:
+            continue
+        if target is not None and n == target:
+            done = n
+            break
+        i, j = n
+        if j == top_row and n != start:
+            # The trunk rises on Metal3 even when the maze arrives on Metal2.
+            if prev[n][2] and metal.free(V_ROLE, net, [_pad({"x": xs[i], "y": ys[j]})]):
+                done = n
+                break
+            continue
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if not (0 <= i + di < len(xs) and 0 <= j + dj < len(ys)):
+                continue
+            d = abs(xs[i + di] - xs[i]) + abs(ys[j + dj] - ys[j])
+            for plane in step(i, j, di, dj):
+                # a vertical on the vertical plane costs a via ladder at both ends, so a
+                # link takes it only where the horizontal plane has no room
+                m, g2 = (i + di, j + dj), g + d + (VIA_COST_UM if plane == V_ROLE and len(v_planes) > 1 else 0.0)
+                if g2 < best.get(m, math.inf) - EPS:
+                    best[m] = g2
+                    prev[m] = (n, plane, dj != 0)
+                    f = g2 if target is None else g2 + abs(xs[m[0]] - xs[target[0]]) + abs(ys[m[1]] - ys[target[1]])
+                    heapq.heappush(pq, (f, g2, m))
+    if done is None:
+        return None
+    path, planes = [done], []
+    while path[-1] != start:
+        n, plane, _ = prev[path[-1]]
+        path.append(n)
+        planes.append(plane)
+    pts = [(xs[i], ys[j]) for i, j in reversed(path)]
+    return [(p[0], p[1], pl) for p, pl in zip(pts, reversed(planes))] + [pts[-1] + (None,)]
+
+
+def _mid(path):
+    """`_search` output as _leg waypoints and the plane of the first segment: a (x, y, role)
+    entry wherever the plane changes, a plain (x, y) at a bend that stays on it; nothing
+    where the path runs straight on."""
+    mid = []
+    for k in range(1, len(path) - 1):
+        p, q = path[k], path[k + 1]
+        turn = (p[0] != path[k - 1][0]) != (q[0] != p[0])
+        if p[2] != path[k - 1][2]:
+            mid.append((round(p[0], 3), round(p[1], 3), p[2]))
+        elif turn:
+            mid.append((round(p[0], 3), round(p[1], 3)))
+    return mid, path[0][2]
+
+
+def _segments(mid, plane):
+    """A pin -> meeting-point polyline as [(role, p, q)]: a 3-tuple waypoint changes the
+    plane of the segment that leaves it, as in _leg."""
+    segs, cur = [], plane
+    for p, q in zip(mid, mid[1:]):
+        if len(p) > 2:
+            cur = p[2]
+        segs.append((cur, p[:2], q[:2]))
+    return segs
+
+
+def _leave(mid, plane):
+    """The departure polyline of a between-block leg: from the pin to its meeting point on
+    `plane`, the plane the escape starts on. The caller continues upward on the vertical
+    plane, so an escape that arrives otherwise changes plane at its meeting point here."""
+    up = list(mid)
+    segs = _segments(up, plane)
+    if segs and segs[-1][0] != V_ROLE:
+        up.append((up[-1][0], up[-1][1], V_ROLE))
+    return up
+
+
+def _reverse(mid, plane, cur=V_ROLE):
+    """The same polyline walked back from its meeting point to the pin, on plane `cur` as
+    the leg reaches that point: the waypoints an arriving leg follows, a role only where
+    the plane changes."""
+    out = []
+    for r, p, q in [(r, q, p) for r, p, q in _segments(mid, plane)[::-1]]:
+        out.append((round(p[0], 3), round(p[1], 3), r) if r != cur else (p[0], p[1]))
+        cur = r
+    if out:
+        out.append((q[0], q[1]))
+    return out
+
+
+def _maze(metal, net, a, b, path):
+    """The leg `path` (from a's stub end to b's) draws, or None when its rectangles fail
+    the model as a whole (the search tests segments one at a time)."""
+    mid, plane = _mid(path)
+    return _leg(metal, net, a, b, mid, W_PAD_UM, plane)
+
+
 def _link(metal, block, net, new, joined, planes):
     """Join chain `new` to the nearest pin of the already-joined pins `joined`."""
     pairs = sorted(((a, b) for a in new for b in joined),
@@ -228,32 +438,101 @@ def _link(metal, block, net, new, joined, planes):
         leg = _join(metal, block, net, a, b, planes)
         if leg is not None:
             return leg
+    for a, b in pairs:
+        path = _search(metal, block, net, a, b)    # no strip takes the link: a maze path
+        if path is not None:
+            leg = _maze(metal, net, a, b, path)
+            if leg is not None:
+                return leg
     raise PlanError(f"{block.id}: no free path joins {net} pins "
                     f"{pairs[0][0]['port']} and {pairs[0][1]['port']}")
 
 
-def intra(metal, block, rails):
+def _blockers(metal, drawn, box, net, keep):
+    """The drawn links, other than `net`'s and those in `keep`, with metal inside `box`."""
+    return [t for k, (t, leg) in drawn.items() if k not in keep and t[1] != net and any(
+        r[2] > box[0] and r[0] < box[2] and r[3] > box[1] and r[1] < box[3]
+        for _, _, rs in metal.own.get(id(leg), ()) for r in rs)]
+
+
+def _draw_link(metal, block, task, order, drawn, depth, keep):
+    """Draw one chain link `task` = (distance, net, chain, joined) into `drawn`. A link no
+    path can be given -- the strips and tracks around it are taken by links drawn before it
+    -- takes those links back out of the model, draws itself, then redraws them, each by the
+    same rule up to RIP_DEPTH; `keep` are the tasks whose legs must stay (the link being
+    redrawn and the ones above it in that recursion)."""
+    _, net, c, joined = task
+    try:
+        drawn[id(task)] = (task, _link(metal, block, net, c, joined, order))
+        return
+    except PlanError:
+        if depth >= RIP_DEPTH:
+            raise
+    xs, ys = [p["x"] for p in c + joined], [p["y"] for p in c + joined]
+    blockers = _blockers(metal, drawn, (min(xs) - 2.0, min(ys) - 2.0, max(xs) + 2.0, max(ys) + 2.0), net, keep)
+    for t in blockers:
+        metal.rip(drawn.pop(id(t))[1])
+    drawn[id(task)] = (task, _link(metal, block, net, c, joined, order))   # raises if even that is not room
+    for t in blockers:
+        _draw_link(metal, block, t, order, drawn, depth + 1, keep | {id(t)})
+
+
+def _draw_chain(metal, block, net, a, b, order, drawn):
+    """One column-chain leg a -> b on the vertical plane. A straight chain runs 0.46 um from
+    every gate pad in its column, so it jogs through the free gap west of the column, on the
+    vertical plane like every chain, so Metal2 strips still cross it. A jog with no room
+    takes the links walling it in out of the model and redraws them after itself."""
+    def jog():
+        path = _search(metal, block, net, a, b, v_planes=(V_ROLE,))
+        return _maze(metal, net, a, b, path) if path is not None else None
+
+    leg = _straight(metal, net, a, b, V_ROLE) or jog()
+    if leg is not None:
+        return leg
+    blockers = _blockers(metal, drawn, (min(a["x"], b["x"]) - 2.0, min(a["y"], b["y"]) - 2.0,
+                                        max(a["x"], b["x"]) + 2.0, max(a["y"], b["y"]) + 2.0), net, set())
+    for t in blockers:
+        metal.rip(drawn.pop(id(t))[1])
+    leg = jog()
+    if leg is None:
+        raise PlanError(f"{block.id}: {net} chain {a['port']}->{b['port']} has no room on {V_ROLE}")
+    for t in blockers:
+        _draw_link(metal, block, t, order, drawn, 1, {id(t)})
+    return leg
+
+
+def intra(metal, block, rails, device_nets=frozenset()):
     """Legs inside one block as (net, leg): every column chain on the vertical plane, the
     links that make each net one tree, and the ring ties -- every ring port a device pin
-    can still reach, at least one where the net has device pins in the block."""
-    out = []
+    can still reach, at least one where the net has device pins in the block.
+
+    A link, a chain jog or a tie no strip can draw (a gate pad leaves only northward,
+    0.46 um from its unit's source and drain pads, so a one-bend strip cannot reach it
+    across a row; #665) falls back to a maze path; a jog or link that still has no room
+    takes the links around it back out of the model and redraws them after itself."""
+    out, links = [], {}         # out: (net, leg) or, for a link, (net, task) until every leg is final
+    order = (H_ROLE, V_ROLE)      # Metal3 is the vertical plane: links stay off it where they can
     for net in block.nets():
         pins = block.of(net)
-        order = (H_ROLE, V_ROLE)      # Metal3 is the vertical plane: links stay off it where they can
         ch = block.chains(net)
         for c in ch:
             for a, b in zip(c, c[1:]):
-                leg = _straight(metal, net, a, b, V_ROLE)
-                if leg is None:
-                    raise PlanError(f"{block.id}: {net} chain {a['port']}->{b['port']} has no room on {V_ROLE}")
-                out.append((net, leg))
+                out.append((net, _draw_chain(metal, block, net, a, b, order, links)))
         joined = []
         for c in ch:
             if joined:
-                out.append((net, _link(metal, block, net, c, joined, order)))
+                d = min(abs(a["x"] - b["x"]) + abs(a["y"] - b["y"]) for a in c for b in joined)
+                task = (d, net, c, joined[:])
+                _draw_link(metal, block, task, order, links, 0, {id(task)})
+                out.append((net, task))     # the leg a rip-up may yet replace: resolved below
             joined += c
         dev = [p for p in pins if not _is_tap(p)]
         taps = [p for p in pins if _is_tap(p)]
+        if not dev and len(taps) > 1 and net not in device_nets:
+            # a substrate-tie island: its net has no device pin anywhere, only the ring's
+            # own ports, so nothing else can ever cover them (#665)
+            for k in range(1, len(taps)):
+                out.append((net, _link(metal, block, net, taps[k:k + 1], taps[:k], order)))
         # A ring tie hugs the ring's own edge, where the vertical plane is empty: prefer it
         # there so a tie never eats a metal2 strip a signal escape needs.
         tie_order = (V_ROLE, H_ROLE)
@@ -264,23 +543,36 @@ def intra(metal, block, rails):
             tied |= leg is not None
             if leg is not None:
                 out.append((net, leg))
+        if dev and taps and not tied:
+            # no strip ties the ring: a maze path from the nearest device pin, else the ring
+            # stays untied and the router's own completion would be set loose on it
+            for t in taps:
+                near = sorted(dev, key=lambda q: abs(q["y"] - t["y"]) + abs(q["x"] - t["x"]))[:4]
+                leg = next((leg for p in near for path in [_search(metal, block, net, p, t)] if path is not None
+                            for leg in [_maze(metal, net, p, t, path)] if leg is not None), None)
+                if leg is not None:
+                    out.append((net, leg))
+                    tied = True
+                    break
         # A ring is one closed conductor: one tied ring port biases all of them, so the star
         # may land on a port no device pin can reach.
         if dev and taps and not tied:
             raise PlanError(f"{block.id}: no free path ties {net} to its ring")
-    return out
+    return [(n, leg if not isinstance(leg, tuple) else links[id(leg)][1]) for n, leg in out]
 
 
 # --- between blocks -------------------------------------------------------------------------
 
 
 class _End:
-    """One way a between-block leg meets a pin: straight up from it (side None), or through a
-    strip to a corridor line beside the block (side "E" or "W"). `mid` is the polyline from
-    the pin to that meeting point; `x` its column; `y` where the tall vertical leaves it."""
+    """One way a between-block leg meets a pin: straight up from it (side None), through a
+    strip to a corridor line beside the block (side "E" or "W"), or by a maze path to the
+    block's top line (side "T", #665). `mid` is the polyline from the pin to that meeting
+    point, its waypoints carrying a plane where the path bends; `plane` the plane the
+    polyline starts on; `x` its column; `y` where the tall vertical leaves it."""
 
-    def __init__(self, pin, mid, side):
-        self.pin, self.mid, self.side = pin, mid, side
+    def __init__(self, pin, mid, side, plane=H_ROLE):
+        self.pin, self.mid, self.side, self.plane = pin, mid, side, plane
         self.x = mid[-1][0]
         self.y = mid[-1][1]
 
@@ -290,8 +582,8 @@ def _options(metal, block, pin):
     else through the nearest free strips out each side on the horizontal plane -- straight
     out of the pin's own column where that column is free, else jogged: along the pin's own
     row to a neighbouring track column (array pin columns pitch 0.46 um, so the pin's own
-    column often sits a pad width from the next net's escape), up it to a strip, then out.
-    Nothing is drawn."""
+    column often sits a pad width from the next net's escape), up it to a strip, then out --
+    and, failing both, a maze path to the block's top line. Nothing is drawn."""
     P, net = _xy(pin), pin["net"]
     out = []
     if metal.free(V_ROLE, net, [_seg(P, (pin["x"], block.y1 + 1.0), W_PAD_UM)]):
@@ -311,6 +603,13 @@ def _options(metal, block, pin):
         for mid in mids:
             if metal.free(H_ROLE, net, [_seg(a, b, W_PAD_UM) for a, b in zip(mid, mid[1:])]):
                 out.append(_End(pin, mid, side))
+    if not out:
+        # no strip out of either side: a maze path to the block's top line, near the pin first
+        path = _search(metal, block, net, pin, y_top=block.y1 + 1.0, window=12.0) \
+            or _search(metal, block, net, pin, y_top=block.y1 + 1.0)
+        if path is not None:
+            bends, plane = _mid(path)
+            out.append(_End(pin, [path[0][:2]] + bends + [path[-1][:2]], "T", plane))
     return out
 
 
@@ -389,13 +688,13 @@ def finish(metal, blocks, order, legs, y_top):
     snapshot = {k: list(v) for k, v in metal.rects.items()}
     dead = set()
     for _ in range(PLAN_RETRIES):
-        metal.rects = {k: list(v) for k, v in snapshot.items()}
+        metal.restore(snapshot)
         for L in legs:
             L["dep"], L["arr"] = L["pairs"][min(L["k"], len(L["pairs"]) - 1)]
         users = collections.defaultdict(list)
         for L in legs:
             for end, i in ((L["dep"], L["bi"][0]), (L["arr"], L["bi"][1])):
-                if end.side:
+                if end.side in ("E", "W"):
                     users[_corridor(order, i, end.side)].append(end)
         for key, us in users.items():
             base, sgn = _corridor_base(blocks, order, key)
@@ -416,13 +715,14 @@ def finish(metal, blocks, order, legs, y_top):
         drawn, failed = [], []
         for L in sorted(legs, key=_draw_key):
             d, a, h = L["dep"], L["arr"], L["h"]
-            Pd, Pa = _xy(d.pin), _xy(a.pin)
-            # d.mid / a.mid are full pin->corridor polylines (straight, or jogged through a
-            # neighbouring track column); the arrival follows its escape in reverse.
-            up = [Pd] if d.side is None else list(d.mid) + [(d.x, d.y, V_ROLE)]
-            down = [Pa] if a.side is None else [(a.x, a.y, H_ROLE)] + a.mid[::-1][1:]
+            # d.mid / a.mid are full pin->corridor polylines (straight, jogged through a
+            # neighbouring track column, or a maze path to the block's top line); the arrival
+            # follows its escape in reverse, on the planes its bends name.
+            plane = d.plane if d.side else V_ROLE
+            up = _leave(d.mid, plane)
+            down = [_xy(a.pin)] if a.side is None else _reverse(a.mid, a.plane)
             mid = up + [(d.x, h), (d.x, h, H_ROLE), (a.x, h), (a.x, h, V_ROLE)] + down
-            leg = _leg(metal, L["net"], d.pin, a.pin, mid, W_PAD_UM, H_ROLE if d.side else V_ROLE)
+            leg = _leg(metal, L["net"], d.pin, a.pin, mid, W_PAD_UM, plane)
             if leg is None:
                 failed.append(L)
             else:
@@ -458,14 +758,17 @@ def plan(blocks, order, rails, y_top):
     the rectangle model itself -- callers use it to place port labels on clear ground)."""
     metal = _Metal()
     pins_of = collections.defaultdict(list)
+    device_nets = set()
     for b in blocks.values():
         for p in b.pins:
             metal.add(H_ROLE, p["net"], [_pad(p)])
             metal.add(V_ROLE, p["net"], [_pad(p)])
             pins_of[p["net"]].append(p)
+            if not _is_tap(p):
+                device_nets.add(p["net"])
     conn = {n: {"pins": [_ref(p) for p in ps], "legs": []} for n, ps in pins_of.items()}
     for bid in order:
-        for net, leg in intra(metal, blocks[bid], rails):
+        for net, leg in intra(metal, blocks[bid], rails, device_nets):
             conn[net]["legs"].append(leg)
     rejected = []
     for net, leg in finish(metal, blocks, order, inter(metal, blocks, order, pins_of, rails), y_top):
@@ -515,11 +818,10 @@ def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
                                         mid[-1] = (blocks[end.pin["block"]].x0 - CORRIDOR0_UM
                                                    - line * CORRIDOR_PITCH_UM, mid[-1][1])
                                 ex, fx = emid[-1][0], fmid[-1][0]
-                                ey = emid[-1][1]
-                                mid = emid + ([(ex, ey, V_ROLE), (ex, ty), (ex, ty, H_ROLE)]
-                                              if e.side else [(ex, ty), (ex, ty, H_ROLE)]) \
-                                    + [(fx, ty), (fx, ty, V_ROLE)] + fmid[::-1]
-                                leg = _leg(metal, net, p, q, mid, W_PAD_UM, H_ROLE if e.side else V_ROLE)
+                                epl = e.plane if e.side else V_ROLE
+                                mid = _leave(emid, epl) + [(ex, ty), (ex, ty, H_ROLE), (fx, ty), (fx, ty, V_ROLE)] \
+                                    + (fmid[::-1] if f.side in (None, "E", "W") else _reverse(fmid, f.plane))
+                                leg = _leg(metal, net, p, q, mid, W_PAD_UM, epl)
                                 if leg is not None:
                                     conn[net]["legs"].append(leg)
                                     covered.add((p["block"], p["port"]))
