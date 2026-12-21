@@ -21,6 +21,32 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
   requests for the PDK `sg13g2.lvs`. Both bind the pinned VCO's three model-less resistors (`RTE`, `RREF`, `RRE`) with
   `reference.ideal_passives`; the model and geometry are the pinned VCO's own (last section).
 
+## Refresh the committed LVS reports
+
+After changing `layout/top.gds`, run the replay command from the repository root.
+Preview the request directories, tool arguments and final report paths with
+`python3 scripts/lvs_replay.py --dry-run`. It lists all 12 per-cell comparisons
+and both native top-level comparisons. The curated top-level `request.json` is
+a separate diagnostic.
+
+```sh
+python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
+```
+
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `3115dce0…`,
+the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
+0.30.13 for cells and `0.10.10.dev175+g9d5339f659a0` with Python KLayout
+0.30.12 for the top level. Both use native KLayout 0.30.12. Each option
+defaults to `klt` on PATH. The three native comparisons use
+`layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs`.
+Point `layout/build/pdk` at the IHP-Open-PDK v0.3.0 install as shown below,
+or pass `--deck-file PATH`.
+
+The command stages every report, checks its comparison verdict and stream hash,
+and runs `klt lvs --check` with the same executable from the request directory.
+A `mismatch` with exit 3 completes a comparison. The replay replaces the reports
+only after all comparisons and input checks succeed.
+
 ## Result (2026-11-12, `klt 0.9.2.dev868+g937ab1c98ca5`, single local runs)
 
 | Run | Outcome |
