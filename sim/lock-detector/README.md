@@ -72,7 +72,7 @@ measured.** 60 of 63 corners graded; the three that were not are below.
 |---|---|---|---|
 | `20261221-184416-52fb2c0-nominal.md` | 1 (`mos_tt`/`cap_typ`/`res_typ`, 27 C, 3.3 V) | trips 1.076 V / 2.138 V; delay window 5.199 ns rise / 3.680 ns fall; VWIN-rising trip at 7632 ps (+) / 7853 ps (-); VWIN-falling trip at 9800 ps (+) / 9962 ps (-) | same trips and delay window; 7632 / 7810 ps; 9978 / n/a ps |
 | `20261221-184416-52fb2c0-grid2.md` | 18 supply sub-corners, all graded | smallest delay window 2.70 ns (SLOW, 27 C); rising trip 5.11-9.55 ns (+, 16 corners) and 5.00-9.87 ns (-, 17), no crossing in 2 and 1; falling trip 6.80-9.90 ns (+, 9) and 6.87-9.90 ns (-, 9), no crossing in 9 and 9 | 2.70 ns; 4.98-9.53 / 5.00-9.85 ns; 6.88-9.88 / 6.92-9.86 ns; same counts |
-| `20261221-184416-52fb2c0-grid1/` (no record file, see below) | 45 at 3.3 V, **42 graded** | smallest delay window 2.83 ns (`mos_fs-wcs`, 27 C); rising trip 5.53-9.98 ns (+, 40 corners) and 5.09-9.90 ns (-, 40); falling trip 6.70-9.92 ns (+, 19) and 6.59-9.96 ns (-, 19) | 2.83 ns; 5.53-9.93 / 5.16-9.89 ns over 43; 6.71-9.98 / 6.81-9.84 ns over 21 and 20 |
+| `20261221-184416-52fb2c0-grid1/` (no record file, see below) | 45 at 3.3 V, **42 graded** | smallest delay window 2.83 ns (`mos_fs-wcs`, 27 C); rising trip 5.53-9.98 ns (+, 40 corners) and 5.09-9.90 ns (-, 40); falling trip 6.70-9.92 ns (+, 19) and 6.59-9.96 ns (-, 19) | same 42 corners: 2.83 ns; 5.53-9.93 / 5.16-9.89 ns over 40 and 40; 6.71-9.98 / 6.81-9.84 ns over 19 and 18 |
 
 **Verdict unchanged: gate G5, lock detector, not closed.** The delay-window criterion (>= 2.5 ns) holds at every
 graded corner, the smallest being 2.70 ns. The lock thresholds still sit at 25-50 % of T_ref, `LOCK` is still active-low,
@@ -80,13 +80,16 @@ and the falling trip is still unreachable inside |phi| <= T_ref/2 in about half 
 and delay-window delays are identical to the 2026-11-03 values in every graded corner (240 of 240 numbers compared
 exactly); the pulse-width tables agree to the printed digit. The threshold phases interpolated from the `I_net`
 balance currents, which differ between the two engines at the numerical-noise level (sub-uA near zero), move by up
-to about 0.3 ns, which moves two stage-1 corners across the edge of the swept phase range for the falling trip on
-the + side (21 -> 19 crossings) and one on the - side (20 -> 19).
+to 0.38 ns across the common graded corners. Comparing the 42 common graded stage-1 corners by corner ID, the positive-side falling-trip
+crossings remain at the same 19 corners. The negative-side count rises from 18 to 19, gaining a crossing at
+`mos_tt-typ`, 27 °C. Both rising-trip counts remain at 40 of 42.
 
 **Three stage-1 corners are not graded on the corrected deck:** `mos_ss-{typ,bcs,wcs}` at -40 C, 3.3 V. ngspice
 aborted each at the transient operating point (`Dynamic gmin stepping failed`, `Transient op failed, timestep too
-small`), so they carry 0 of 244 measurements and count as "no crossing" in the summary above (the 2 and 2 corners of
-2026-11-03 read 5 and 5, the 24 and 25 read 26 and 26). They passed on 2026-11-03. A control isolated the cause: the
+small`), so they carry 0 of 244 valid measurements and are ungraded. All three passed on 2026-11-03.
+The stage-1 table compares the same 42 graded corners in both runs. In the corrected run, the rising trip has
+2 no-crossing corners on each side, and the falling trip has 23 on each side, among those 42. The older run
+had 2 and 2 rising-trip no-crossing corners and 23 and 24 falling-trip no-crossing corners over the same set. A control isolated the cause: the
 same three units with the **previous** deck (`sub!` grounded through `VSUB`, the pin's `lock_detector.spice`) on the
 same fleet engine pass 3 of 3 with 244 measurements, each only after `DC operating point recovered via dynamic gmin
 stepping` (`mos_ss-typ`: delay window 5.86 / 3.18 ns, the 2026-11-03 row). Resubmitted alone with the committed

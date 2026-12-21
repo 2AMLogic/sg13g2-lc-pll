@@ -55,8 +55,12 @@ under the same name keeps the adoption contract legible and the diff to the pin 
   card, including `XMPD w=0.25u l=12u` and `XCW w=45u l=45u`, is byte-identical. `design/netlist/lock_detector.spice`
   differs from the pin's own `design/netlist/lock_detector.spice` only in header, stamps and that card.
   `design/netlist.sh --check` passes for both blocks.
+- **Layout.** Regenerated from the corrected `pll_top.spice` using the recorded layout build
+  (`klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, PDK v0.3.0). The existing VSS nMOS
+  rings cover the resistor substrate, so the redundant `sub!` tap island is omitted. Both PFD and
+  lock-detector cell checks and the integrated layout check pass.
 - **LVS** (`layout/lvs/README.md`, section "Lock-detector resistor body resolved (#677)"): flattened per-cell
-  compare of `lcpll_lockdet` on stream `3115dce0…` against the unmodified `design/netlist/pll_top.spice`,
+  compare of `lcpll_lockdet` on stream `313a9f3f…` against the unmodified `design/netlist/pll_top.spice`,
   `klt 0.10.10.dev246+gee6e74a21e78`: `match`, 40 / 40 / 40 devices, 23 / 23 / 23 nets, 5 / 5 / 5 pins, 0
   errors. `ignore_mos_bulk` is `false`, `body_verification` is `verified` (37 MOS bodies inspected) and
   `sg13g2_passive_pairing` is `all_devices_paired`, so the resistor is paired as a device, not waived.
@@ -75,7 +79,7 @@ under the same name keeps the adoption contract legible and the diff to the pin 
 - The divergence is a connectivity correction, not a sizing or topology change. The two decks hold the resistor
   body at 0 V (the old bench grounded `sub!` through `VSUB`; it is now on `VSS`, the bench ground), so they are the
   same circuit, and the trip voltages and delay windows of every graded corner reproduce the earlier readings
-  exactly (the interpolated threshold phases move by up to about 0.3 ns with the engine).
+  exactly (the interpolated threshold phases move by up to 0.38 ns across the common graded corners).
 - **Three stage-1 corners are not graded on the corrected deck:** `mos_ss-{typ,bcs,wcs}` at -40 C, 3.3 V abort at
   the transient operating point on `ngspice-47`, again when the three units are resubmitted alone. A control with
   the previous deck passes the same three units on the

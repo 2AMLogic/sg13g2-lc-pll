@@ -92,8 +92,9 @@ target cell's reader sees it).
 **PFD / lock detector: adopted by method, not by stream.** `sg13g2-pll@e71ff61` has no PFD- or
 lock-detector-specific layout, only `layout/bin/pll_layout.py`, a generic netlist-to-`klt gen` planner for
 its own ring-oscillator netlists. Its method is reused here (attributed in `cells/common.py`) on this repo's
-`pfd` and `lock_detector` subckts, whose netlists are the pinned inputs (`reuse.lock.json`). No upstream
-layout file exists to hash-pin.
+`pfd` and `lock_detector` subckts. The PFD uses the pinned source (`reuse.lock.json`), and the lock detector
+uses the same source with the recorded RPU body correction ([DR-009](../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)).
+No upstream layout file exists to hash-pin.
 
 **Pin check.** `klt interface-check` pairs the labels of two placed blocks, so it cannot compare one cell to
 its `.subckt`; `scripts/test-layout-cells.sh` counts each cell's own labels per port name against the port
@@ -170,11 +171,11 @@ in the netlists (#164, PR #169), so the resistors are drawn with `klt gen res_ar
   | `lcpll_loopfilter` | **routed** (#343): `layout/cells/routing.py` plans one explicit leg per connection and `klt gen-compose` draws them on the metal2/metal3 plane pair, 4 of 4 nets; no MOS, so a `guard_ring` substrate-tie island on `VSS` covers the `rppd` bodies; the two `rppd` are folded onto 2 rows | **`match`** (16 of 16 devices — 14 `cap_cmim`, 2 `rppd` — 4 of 4 nets, 3 of 3 pins; passive values are placeholder-excluded, see `layout/lvs/README.md`) |
   | `lcpll_cp` | **routed** (#343, 2026-12-21; the #346 trial with the automatic router left 11 of 18 nets unrouted): same explicit-leg plan, 18 of 18 nets, `nfet` rings on `VSS` and `pfet` rings / n-wells on `VDD` | **`match`** against the flattened reference (`request.flatten.json`, `options.flatten_reference`): 63 of 63 devices — `nfet` 35, `pfet` 28 — 18 of 18 nets, 6 of 6 pins. The hierarchical request stays `mismatch` (`topology.hierarchy_mismatch`) |
   | `lcpll_pfd` | Routed 37/37 nets | **`match`** against flattened `pfd`, 66/66 devices, 37/37 nets and 6/6 pins |
-  | `lcpll_lockdet` | Routed 24/24 nets, including the substrate-tie island | **`mismatch`** against flattened `lock_detector`, 39/40 devices. The pull-up body uses the common substrate in layout and `sub!` in the reference (#677). |
+  | `lcpll_lockdet` | Routed 23/23 nets, using the existing VSS tap rings | **`match`** against flattened `lock_detector`, 40/40 devices, 23/23 nets and 5/5 pins (#677). |
   | `lcpll_divider` | **not routed**: trial left 36 of 288 nets routed, 252 unrouted (crosses; `IREF`, `VDD`, `VSS` all partial; single-pin `INP`/`INN` kept out of the request) — stays placement-only | `mismatch` (667 layout devices since the 2026-12-21 regeneration, 617 at the trial — the 4 HBT units are not a curated-deck class — 0 paired; hierarchy mismatch) |
   | `lcpll_prescaler` | **not routed**: trial left 3 of 138 nets routed, 135 unrouted (`IREF` and `VDD` routed, `VSS` partial; other nets report crossing `IREF` or `VDD`; single-pin `INP`/`INN`/`MC` kept out) — stays placement-only | `mismatch` (80 layout devices — the 129 HBT units are not a curated-deck class — 0 paired; 29 reference `NPN13G2V` calls unresolved) |
 
-  The PFD, charge pump and loop filter each pass a single-device swapped-net control.
+  The PFD, charge pump, loop filter and lock detector each pass a single-device swapped-net control.
   The four routed cells with MOS or resistor bodies carry ring or substrate contacts. The prescaler
   and divider have physical nMOS tap rings and still need intra-cell routes. Areas are bounding
   boxes. The loop-filter cell is 166407 um2: the schematic's `cap_cmim` units (12 x 70.9 um square) are drawn as
@@ -528,7 +529,25 @@ occupies 42,391.3 µm² at (−185, −550) µm south of the loop filter. The pr
 240 µm apart. VOP and VON measure 110.775 µm and 102.775 µm. The inductor clearance is 23.00 µm.
 The keep-out check identifies the three previously recorded VCTRL intrusions.
 
-The integrated stream `3115dce0…` passes curated DRC and native DRC (zero violations, 590/590 native
+The integrated stream at #665, `3115dce0…`, passed curated DRC and native DRC (zero violations, 590/590 native
 rule categories). ERC reports `clean_partial` with one island per declared net and zero findings.
 The signoff grader records items 2 and 3 as `met` and item 4 as `unmet`. The PFD matches its
-design reference. The lock-detector resistor body and the two HBT cells remain open. [LVS evidence](lvs/README.md)
+design reference. At #665 the lock-detector resistor body and the two HBT cells remained open. [LVS evidence](lvs/README.md)
+
+## Lock-detector RPU body on VSS (#677, DR-009)
+
+The nMOS tap rings already connect the corrected `pll_top.spice` resistor substrate to VSS. Regenerating with `klt 0.9.3.dev5517+g9fff520e45e2`,
+KLayout Python 0.30.13 and IHP Open PDK v0.3.0 removes `lcpll_lockdet_subtap` and its route.
+The lock detector occupies 40,879.5 µm² and retains all 40 device units and 23/23 routed nets.
+The PFD geometry and the other four loop-cell geometries are identical to #665. Both PFD and
+lock-detector provenance now pin `pll_top.spice` sha256 `f8c34e6b…`.
+
+`layout/gen_cells.py --blocks lcpll_pfd,lcpll_lockdet --check` and `layout/gen_integrated.py --check`
+pass after regeneration. The shipped stream is `313a9f3f…` (geometry `fa8eaa62…`), with the same top-level
+placements and routes. `scripts/test-layout-top.sh` passes all 50 checks, including
+the pinned VCO subtree, integrated connectivity, three recorded VCTRL keep-out intrusions and
+23.00 µm inductor clearance. Curated and native DRC are clean. ERC is `clean_partial` with zero
+findings and all six declared nets one island each. All 14 LVS envelopes were replayed with their
+recorded tools, and the lock detector matches 40/40 devices with body checks retained.
+Items 2 and 3 remain met and the signoff record remains 5/11 T1 items met.
+[DRC evidence](drc/README.md) · [LVS evidence](lvs/README.md)

@@ -42,7 +42,14 @@ sel_grid() { # <stage> -> GRID_SEL = newest complete archive for that stage
 sel_grid grid1; GRID1="${GRID_SEL}"
 sel_grid grid2; GRID2="${GRID_SEL}"
 
-for GRID in "${GRID1}" "${GRID2}"; do
+# Exercise both archived cell versions, including the legacy deck with VSUB and the corrected
+# deck with the resistor body on VSS. Future append-only records cannot replace these fixtures.
+legacy="${ROOT}/sim/lock-detector/records/20261103-013402-7fb70bf-dirty-grid1"
+corrected="${ROOT}/sim/lock-detector/records/20261221-184416-52fb2c0-grid2"
+fixtures=("${GRID1}" "${GRID2}")
+[ "${GRID1}" = "${legacy}" ] || fixtures+=("${legacy}")
+[ "${GRID2}" = "${corrected}" ] || fixtures+=("${corrected}")
+for GRID in "${fixtures[@]}"; do
   NAME="$(basename "${GRID}")"
   D="${T}/${NAME}"; cp -r "${GRID}" "${D}"
   ARCHIVED="${GRID}.md"
@@ -78,6 +85,16 @@ for GRID in "${GRID1}" "${GRID2}"; do
     echo "ok   ${NAME}: lead paragraph, run-history numbers and results identical to the archived record"
   else
     echo "FAIL ${NAME}: replayed record diverges from the archived one below the provenance line"; diff "${ARCHIVED}" "${SCRATCH_MD}" | head -20; fail=1
+  fi
+
+  # The shared Method must describe the common stimulus without claiming either cell version.
+  # The saved Cells line below provides the version-specific identity.
+  METHOD="$(sed -n '/^## Method /,/^## Results /p' "${SCRATCH_MD}" | sed '$d')"
+  if grep -Fq "The PFD's UP/DN drive the lock-detector cell. The Cells provenance above identifies the netlists used for the run." <<< "${METHOD}" \
+    && ! grep -Eq 'DR-009|sub!|VSS|design/netlist/lock_detector.spice|VSUB' <<< "${METHOD}"; then
+    echo "ok   ${NAME}: Method describes the stimulus independently of the archived cell version"
+  else
+    echo "FAIL ${NAME}: Method asserts cell provenance independently of the saved report"; fail=1
   fi
 
   # Simulation provenance comes from the saved report: the recorded netlist hashes are quoted, the

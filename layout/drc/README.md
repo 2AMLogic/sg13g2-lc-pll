@@ -671,3 +671,21 @@ required categories observed), both with zero violations. The commands above rep
 reports with `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, native KLayout 0.30.12
 and IHP Open PDK v0.3.0. The crosscheck supplied `--deck-var threads=2`. The re-stamped
 manifest grades item 3 as `met`. ERC on the same stream reports `clean_partial` and zero findings.
+
+### Lock-detector body correction (#677, DR-009, 2026-12-21)
+
+Regeneration removes the redundant `lcpll_lockdet_subtap` ring and its route. The new
+`layout/top.gds` is `313a9f3f…` (see [layout README](../README.md)). Repeated both DRC commands
+from the #670 section, with `--deck-var threads=2` on the crosscheck. The producer builds, deck
+digests and PDK are the same as in #665.
+
+| Engine | Result |
+|---|---|
+| Curated | 0 violations, 68 rules checked |
+| Native | 0 violations, 590/590 required rule categories observed |
+
+Both `klt drc --check` commands pass. The DRC coverage limitations described above still apply.
+The supply ERC on the new stream is `clean_partial`, with 0 findings and 1/1 island for each of
+the six declared nets. `klt erc --check layout/erc/top.erc.json` passes.
+The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
+Both manifest citations use the current stream. Item 3 remains met.

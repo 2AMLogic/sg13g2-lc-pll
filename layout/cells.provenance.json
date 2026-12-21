@@ -1694,7 +1694,7 @@
     }
    ],
    "netlist": "design/netlist/pll_top.spice",
-   "netlist_sha256": "8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
+   "netlist_sha256": "f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f",
    "port_labels": {
     "DN": {
      "layer": "8/25",
@@ -2059,12 +2059,12 @@
    "undrawn_only_ports": []
   },
   {
-   "area_um2": 42391.3,
+   "area_um2": 40879.5,
    "bbox_um": [
     -0.63,
     -1.79,
-    524.86,
-    78.88
+    511.26,
+    78.07
    ],
    "cell": "lcpll_lockdet",
    "commands": [
@@ -2075,13 +2075,12 @@
     "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 15, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l0p5 -o lcpll_lockdet_pfet_w5_l0p5.gds --format json",
     "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 2.0, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_lockdet_pfet_w5_l2 -o lcpll_lockdet_pfet_w5_l2.gds --format json",
     "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 500.0, \\\"num\\\": 1, \\\"rows\\\": 2, \\\"width_um\\\": 0.5}\" --cell-name lcpll_lockdet_resrhigh_w0p5_l500 -o lcpll_lockdet_resrhigh_w0p5_l500.gds --format json",
-    "klt gen guard_ring --pdk ihp-sg13g2 --params \"{\\\"add_well\\\": false, \\\"contacts_per_side\\\": 2, \\\"inner_height_um\\\": 2.0, \\\"inner_width_um\\\": 3.0, \\\"ring_width_um\\\": 0.42}\" --cell-name lcpll_lockdet_subtap -o lcpll_lockdet_subtap.gds --format json",
     "klt gen-compose lcpll_lockdet.compose.json --format json"
    ],
    "device_units": 40,
    "gds": "layout/build/cells/lcpll_lockdet.gds",
    "generator": "python layout/gen_cells.py --blocks lcpll_lockdet",
-   "geometry_sha256": "3df1e5ac1b06367796ed02b5dd52eda32f34795b98d44049bcfea822faac9738",
+   "geometry_sha256": "fc8a528fbfcb32df86850fa6f7d536516fbdbe291bb0728a4af8303399aa0d73",
    "groups": [
     {
      "bbox_um": [
@@ -2283,34 +2282,10 @@
       "width_um": 0.5
      },
      "units": 1
-    },
-    {
-     "bbox_um": [
-      -0.18,
-      -0.18,
-      4.0200000000000005,
-      3.02
-     ],
-     "generator": "guard_ring",
-     "id": "lcpll_lockdet_subtap",
-     "klass": "ptap",
-     "origin_um": {
-      "x": 520.84,
-      "y": 0.0
-     },
-     "params": {
-      "add_well": false,
-      "contacts_per_side": 2,
-      "inner_height_um": 2.0,
-      "inner_width_um": 3.0,
-      "ring_width_um": 0.42
-     },
-     "tap_net": "sub!",
-     "units": 0
     }
    ],
    "netlist": "design/netlist/pll_top.spice",
-   "netlist_sha256": "8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
+   "netlist_sha256": "f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f",
    "port_labels": {
     "DN": {
      "layer": "8/25",
@@ -2372,8 +2347,7 @@
      "XXOR.n1": 6,
      "XXOR.n2": 4,
      "XXOR.n3": 4,
-     "nwide": 4,
-     "sub!": 1
+     "nwide": 4
     },
     "nets": [
      {
@@ -2536,13 +2510,6 @@
       "net": "VSS",
       "routed": true,
       "status": "routed"
-     },
-     {
-      "landed_on_block": true,
-      "length_um": 155.8400000000001,
-      "net": "sub!",
-      "routed": true,
-      "status": "routed"
      }
     ],
     "planes": {
@@ -2552,8 +2519,7 @@
     "planner": "layout/cells/routing.py",
     "rails": [
      "VDD",
-     "VSS",
-     "sub!"
+     "VSS"
     ],
     "requested": true,
     "single_pin_nets": [],
