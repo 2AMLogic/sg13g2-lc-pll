@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-cell LVS negative control (#343): `klt lvs` reads `status: match` for the routed
-# lcpll_loopfilter and lcpll_cp cells against their own .subckt references. A compare that
+# lcpll_loopfilter, lcpll_cp and lcpll_pfd cells against their own .subckt references. A compare that
 # cannot fail would not be evidence, so this control corrupts a scratch copy of each
 # reference -- ONE device card gets one of its nets swapped for another net of the same
 # subckt (a single-line edit; swapping two net NAMES token-for-token is not a control at
@@ -73,6 +73,11 @@ negative lcpll_loopfilter layout/lvs/cells/lcpll_loopfilter/request.json \
 negative lcpll_cp layout/lvs/cells/lcpll_cp/request.flatten.json \
   's/^XIUP_N UPB UP /XIUP_N UPB DN /' \
   "XIUP_N's gate moved from UP to DN"
+
+# The PFD instantiates inv2x_hv once. Short its nMOS gate to its source.
+negative lcpll_pfd layout/lvs/cells/lcpll_pfd/request.flatten.json \
+  's/^XMN Y A VSS VSS sg13_hv_nmos w=4u /XMN Y VSS VSS VSS sg13_hv_nmos w=4u /' \
+  "inv2x_hv XMN's gate moved from A to VSS"
 
 if [ "${bad}" = 0 ]; then echo "lvs cell negative controls: ${pass} passed, ${bad} failed"; fi
 exit $((bad > 0))

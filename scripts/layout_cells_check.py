@@ -533,6 +533,23 @@ def cmd_legs(root):
     order, y_top = ["w", "e"], 2.0
     fail = 0
 
+    conn, _, _ = R.channel_plan(blocks, y_top)
+    ok = all(len(conn[n]["legs"]) == 1 and len(conn[n]["pins"]) == 2 for n in ("M", "N"))
+    print(("PASS" if ok else "FAIL") + " legs: each channel net connects its two pins")
+    fail += 0 if ok else 1
+    # Move an unrelated terminal into N's vertical escape. The channel must
+    # refuse the whole plan, including when the obstacle needs no leg itself.
+    obstacle = dict(pin("obstacle", "P", "single", 1.0), y=2.0)
+    blocked = dict(blocks, obstacle=R.Block("obstacle", (0, 1, 2, 3), [obstacle]))
+    try:
+        R.channel_plan(blocked, 3.0)
+    except R.PlanError as exc:
+        ok = "N: channel blocked" in str(exc)
+    else:
+        ok = False
+    print(("PASS" if ok else "FAIL") + " NEG legs: a blocked escape refuses the channel plan")
+    fail += 0 if ok else 1
+
     def model():
         """Pins on both planes, as plan() seeds them; returns the legs inter() plans."""
         metal, pins_of = R._Metal(), collections.defaultdict(list)
