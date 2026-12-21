@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: cml2cmos -- CML (prescaler OUTP/OUTN, common mode near VDD) to CMOS clock: AC-coupled (0.29 pF MIM) HV-NMOS differential pair biased at VDD/2 (ideal 50 k resistors, like the prescaler's), PMOS mirror load, tail 8 x IREF from the prescaler reference node (Nx = 8 npn13G2v + 300 ohm, the same k x IREF rule as the prescaler). Issue #97: the output inverter (two pinned inv2x_hv in parallel) is AC-coupled from cmo (0.054 pF MIM) and self-biased by a 100 k feedback resistor from CK, so its switching point tracks the cmo common mode (60-65 % of VDD at the failing corners) and the clock keeps a 50 % duty. Coupling is needed because a DC-coupled NMOS pair at the CML common mode (about 3.2 V) puts its tail near 1.8 V and the low output never reaches the inverter threshold. Issue #97 (modulus-control race): the pair's inputs are swapped (INP to gn, INN to gp) and the second inv_hv is dropped, so CK follows INP as before with one CMOS stage fewer between the prescaler output and the counter clock; the divider's CKL buffer carries the drive. The pair's output (about 2.5 V into the coupling cap) slewed for about 0.5 ns with 4 x IREF into 0.095 pF at SLOW/125 C, the larger half of the prescaler-output-to-CKL delay; the tail is 8 x IREF and the coupling cap 0.054 pF (still over 1.5 V at xin), so that slew halves. The output inverter is two inv2x_hv in parallel: at SLOW/125 C a single one pulled CK up through 64 fF in 0.47 ns (its PMOS edge), the slowest edge of the chain; the pair halves that at the cost of a 53 fF xin (about 1.2 V step). Sized by hand, checked at one corner only (see design/README.md).
+sg13g2-lc-pll :: cml2cmos -- CML (prescaler OUTP/OUTN, common mode near VDD) to CMOS clock: AC-coupled (0.29 pF MIM) HV-NMOS differential pair biased at VDD/2 (ideal 50 k resistors, like the prescaler's), PMOS mirror load, tail 8 x IREF from the prescaler reference node (Nx = 8 npn13G2v + 300 ohm, the same k x IREF rule as the prescaler). Issue #97: the output inverter (one pinned inv2x_hv) is AC-coupled from cmo (0.054 pF MIM) and self-biased by a 100 k feedback resistor from CK, so its switching point tracks the cmo common mode (60-65 % of VDD at the failing corners) and the clock keeps a 50 % duty. Coupling is needed because a DC-coupled NMOS pair at the CML common mode (about 3.2 V) puts its tail near 1.8 V and the low output never reaches the inverter threshold. Issue #97 (modulus-control race): the pair's inputs are swapped (INP to gn, INN to gp) and the second inv_hv is dropped, so CK follows INP as before with one CMOS stage fewer between the prescaler output and the counter clock; the divider's CKL buffer carries the drive. The pair's output (about 2.5 V into the coupling cap) slewed for about 0.5 ns with 4 x IREF into 0.095 pF at SLOW/125 C, the larger half of the prescaler-output-to-CKL delay; the tail is 8 x IREF and the coupling cap 0.054 pF (still over 1.5 V at xin), so that slew halves. Sized by hand, checked at one corner only (see design/README.md).
 }
 G {}
 K {}
@@ -53,11 +53,6 @@ C {lab_pin.sym} 2980 600 0 0 {name=l32 lab=d1}
 C {lab_pin.sym} 3020 570 2 0 {name=l33 lab=VDD}
 C {lab_pin.sym} 3020 600 2 0 {name=l34 lab=VDD}
 C {inv2x_hv.sym} 0 1200 0 0 {name=XI1}
-C {inv2x_hv.sym} 0 1400 0 0 {name=XI1B}
-C {lab_pin.sym} -40 1400 0 0 {name=l47 lab=xin}
-C {lab_pin.sym} 40 1400 2 0 {name=l48 lab=CK}
-C {lab_pin.sym} -20 1360 0 0 {name=l49 lab=VDD}
-C {lab_pin.sym} 20 1440 2 0 {name=l50 lab=VSS}
 C {lab_pin.sym} -40 1200 0 0 {name=l35 lab=xin}
 C {lab_pin.sym} 40 1200 2 0 {name=l36 lab=CK}
 C {lab_pin.sym} -20 1160 0 0 {name=l37 lab=VDD}

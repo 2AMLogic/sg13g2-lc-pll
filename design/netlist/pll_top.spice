@@ -341,7 +341,6 @@ XM2 cmo gn tail VSS sg13_hv_nmos w=10u l=0.5u ng=1 m=1
 XP1 d1 d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XP2 cmo d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XI1 xin CK VDD VSS inv2x_hv
-XI1B xin CK VDD VSS inv2x_hv
 XCI1 cmo xin cap_cmim w=6u l=6u m=1
 XRF1 xin CK VSS rhigh w=0.5u l=30.8u m=1 b=0
 .ends
