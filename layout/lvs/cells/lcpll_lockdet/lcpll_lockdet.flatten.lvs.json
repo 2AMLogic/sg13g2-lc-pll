@@ -20,7 +20,7 @@
   "options": {
     "combine_devices": false,
     "combine_devices_per_circuit": null,
-    "combine_devices_max_attempts": 5,
+    "combine_devices_max_attempts": 25,
     "flatten_layout": false,
     "flatten_reference": true,
     "netgen_setup": null,
@@ -39,11 +39,12 @@
       "VPWR",
       "VSS"
     ],
-    "finfet_bulk": null
+    "finfet_bulk": null,
+    "normalize_stacks": false
   },
   "hints_applied": null,
   "constant_nets_applied": null,
-  "status": "mismatch",
+  "status": "match",
   "power_connectivity": {
     "status": "unchecked",
     "reason": "reference.form is 'subckt-call', whose reference netlist carries its own power/ground pins and nets -- they take part in the ordinary compare, so this check (which exists to cover the signal-only 'gate-level-verilog' form) does not apply",
@@ -53,6 +54,8 @@
     "expected_nets": null,
     "unchecked_expected_pins": [],
     "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
     "findings": [],
     "finding_count": 0
   },
@@ -64,6 +67,10 @@
     "inspected_count": 37,
     "findings": [],
     "finding_count": 0
+  },
+  "top_level_pin_anchoring": {
+    "enabled": false,
+    "anchored_pin_count": 0
   },
   "device_parameter_coverage": [
     {
@@ -174,30 +181,25 @@
     }
   ],
   "mismatches_omitted": false,
-  "mismatch_count": 8,
-  "error_count": 2,
+  "mismatch_count": 6,
+  "error_count": 0,
   "category_counts": {
     "device.geometry_not_compared": 2,
     "device.placeholder_value": 2,
-    "device.unmatched": 1,
-    "net.merged": 1,
     "topology": 1,
     "topology.flattened": 1
   },
-  "category_error_counts": {
-    "device.unmatched": 1,
-    "net.merged": 1
-  },
+  "category_error_counts": {},
   "counts": {
     "nets": {
       "layout": 23,
-      "reference": 24,
-      "matched": 20
+      "reference": 23,
+      "matched": 23
     },
     "devices": {
       "layout": 40,
       "reference": 40,
-      "matched": 39
+      "matched": 40
     },
     "pins": {
       "layout": 5,
@@ -338,7 +340,7 @@
   ],
   "warnings": [],
   "sg13g2_passive_pairing": {
-    "status": "insufficient_evidence",
+    "status": "all_devices_paired",
     "findings": []
   },
   "device_classes": [
@@ -351,25 +353,33 @@
     "resistor",
     "dantenna",
     "dpantenna",
-    "inductor"
+    "inductor",
+    "inductor3"
   ],
   "environment": {
     "engine": "klayout",
-    "engine_version": "0.30.13",
+    "engine_version": "0.30.14",
     "netgen_binary": null,
     "layout_sha256": "3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
-    "reference_sha256": "8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
+    "reference_sha256": "f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f",
+    "reference_netlist_closure": [
+      {
+        "path": "design/netlist/pll_top.spice",
+        "scope": "repo",
+        "sha256": "f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f"
+      }
+    ],
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.9.3.dev5517+g9fff520e45e2",
-    "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klayout_version": "0.30.13",
+    "klt_version": "0.10.10.dev246+gee6e74a21e78",
+    "klt_git_commit": "ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
+    "klayout_version": "0.30.14",
     "pdk": null,
     "deck": {
       "name": "sg13g2",
-      "content_hash": "sha256:b2634caf6d96c00579ce3340e47a24b84d8671937d9886ff3aa92f7cdc539ea8",
+      "content_hash": "sha256:789879d45726d1c53e23e10c81beadab09be23121de330965428cb7df882d592",
       "released": false
     },
     "input": {
@@ -484,41 +494,6 @@
       "subcircuit": null
     },
     {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "device has no counterpart on the other side",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": "\\$40",
-        "reference": "PU",
-        "class": "rhigh"
-      },
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.merged",
-      "severity": "error",
-      "description": "multiple reference nets were collapsed into one layout net",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "layout_id": null,
-        "reference": "SUB!",
-        "reference_id": 10
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
-    {
       "category": "topology",
       "severity": "warning",
       "description": "device class has no counterpart on the other side, but no devices of this class were extracted either -- not a real topology mismatch: 'RPPD'",
@@ -553,141 +528,530 @@
     {
       "layout": "DN",
       "layout_id": 10,
+      "layout_structural_id": "$21.g,$24.g,$3.g,$6.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 132.6,
+          "bottom": 0.0,
+          "right": 133.1,
+          "top": 2.92
+        }
+      },
       "reference": "DN",
       "reference_id": 1,
+      "reference_structural_id": "XOR.N1.N2.g,XOR.N1.P2.g,XOR.N3.N1.g,XOR.N3.P1.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": true
     },
     {
       "layout": "\\$16",
       "layout_id": 14,
+      "layout_structural_id": "$10.d,$11.g,$28.d,$29.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 162.52,
+          "bottom": 0.0,
+          "right": 163.02,
+          "top": 2.92
+        }
+      },
       "reference": "DW_D1",
-      "reference_id": 19,
+      "reference_id": 18,
+      "reference_structural_id": "DW.I1.N.d,DW.I1.P.d,DW.I2.N.g,DW.I2.P.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$17",
       "layout_id": 15,
+      "layout_structural_id": "$11.d,$12.g,$29.d,$30.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 166.26,
+          "bottom": 0.0,
+          "right": 166.76,
+          "top": 2.92
+        }
+      },
       "reference": "DW_D2",
-      "reference_id": 20,
+      "reference_id": 19,
+      "reference_structural_id": "DW.I2.N.d,DW.I2.P.d,DW.I3.N.g,DW.I3.P.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$6",
       "layout_id": 4,
+      "layout_structural_id": "$12.d,$13.g,$30.d,$31.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 170.0,
+          "bottom": 0.0,
+          "right": 170.5,
+          "top": 2.92
+        }
+      },
       "reference": "DW_D3",
-      "reference_id": 21,
+      "reference_id": 20,
+      "reference_structural_id": "DW.I3.N.d,DW.I3.P.d,DW.I4.N.g,DW.I4.P.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$15",
       "layout_id": 13,
+      "layout_structural_id": "$10.g,$14.g,$26.d,$27.d,$28.g,$32.g,$8.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 158.78,
+          "bottom": 0.0,
+          "right": 159.28,
+          "top": 2.92
+        }
+      },
       "reference": "ERR",
       "reference_id": 5,
+      "reference_structural_id": "DW.I1.N.g,DW.I1.P.g,NW.N1.g,NW.P1.g,XOR.N4.N1.d,XOR.N4.P1.d,XOR.N4.P2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$21",
       "layout_id": 19,
+      "layout_structural_id": "$13.d,$15.g,$31.d,$33.g,$38.b",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 177.48,
+          "bottom": 0.0,
+          "right": 177.98,
+          "top": 2.92
+        }
+      },
       "reference": "ERRD",
       "reference_id": 6,
+      "reference_structural_id": "DW.1.a,DW.I4.N.d,DW.I4.P.d,NW.N2.g,NW.P2.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "LOCK",
       "layout_id": 17,
+      "layout_structural_id": "$17.d,$19.g,$36.d,$37.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 205.54,
+          "bottom": 0.0,
+          "right": 207.54,
+          "top": 2.92
+        }
+      },
       "reference": "LOCK",
       "reference_id": 2,
+      "reference_structural_id": "SCH.N1.d,SCH.N3.g,SCH.P2.d,SCH.P3.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": true
     },
     {
       "layout": "\\$18",
       "layout_id": 16,
+      "layout_structural_id": "$14.d,$16.g,$32.d,$33.d,$34.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 181.22,
+          "bottom": 0.0,
+          "right": 181.72,
+          "top": 2.92
+        }
+      },
       "reference": "NWIDE",
       "reference_id": 7,
+      "reference_structural_id": "IW.N.g,IW.P.g,NW.N1.d,NW.P1.d,NW.P2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$7",
       "layout_id": 5,
+      "layout_structural_id": "$14.s,$15.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 173.45,
+          "bottom": 0.92,
+          "right": 173.61,
+          "top": 1.08
+        }
+      },
       "reference": "NW_MID1",
-      "reference_id": 11,
+      "reference_id": 10,
+      "reference_structural_id": "NW.N1.s,NW.N2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$9",
       "layout_id": 7,
+      "layout_structural_id": "$17.s,$18.d,$19.s",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 194.77,
+          "bottom": 0.92,
+          "right": 194.93,
+          "top": 1.08
+        }
+      },
       "reference": "SCH_NN",
-      "reference_id": 23,
+      "reference_id": 22,
+      "reference_structural_id": "SCH.N1.s,SCH.N2.d,SCH.N3.s",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$10",
       "layout_id": 8,
+      "layout_structural_id": "$35.d,$36.s,$37.s",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 290.29,
+          "bottom": 2.42,
+          "right": 290.45,
+          "top": 2.58
+        }
+      },
       "reference": "SCH_NP",
-      "reference_id": 22,
+      "reference_id": 21,
+      "reference_structural_id": "SCH.P1.d,SCH.P2.s,SCH.P3.s",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "UP",
       "layout_id": 9,
+      "layout_structural_id": "$2.g,$20.g,$22.g,$4.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 128.86,
+          "bottom": 0.0,
+          "right": 129.36,
+          "top": 2.92
+        }
+      },
       "reference": "UP",
       "reference_id": 0,
+      "reference_structural_id": "XOR.N1.N1.g,XOR.N1.P1.g,XOR.N2.N1.g,XOR.N2.P1.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": true
+    },
+    {
+      "layout": "VDD",
+      "layout_id": 18,
+      "layout_structural_id": "$19.d,$20.b,$20.s,$21.b,$21.s,$22.b,$22.s,$23.b,$23.s,$24.b,$24.s,$25.b,$25.s,$26.b,$26.s,$27.b,$27.s,$28.b,$28.s,$29.b,$29.s,$30.b,$30.s,$31.b,$31.s,$32.b,$32.s,$33.b,$33.s,$34.b,$34.s,$35.b,$35.s,$36.b,$37.b,$40.a",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 10.0,
+          "bottom": 58.34,
+          "right": 10.42,
+          "top": 58.84
+        }
+      },
+      "reference": "VDD",
+      "reference_id": 3,
+      "reference_structural_id": "DW.I1.P.b,DW.I1.P.s,DW.I2.P.b,DW.I2.P.s,DW.I3.P.b,DW.I3.P.s,DW.I4.P.b,DW.I4.P.s,IW.P.b,IW.P.s,NW.P1.b,NW.P1.s,NW.P2.b,NW.P2.s,PU.a,SCH.N3.d,SCH.P1.b,SCH.P1.s,SCH.P2.b,SCH.P3.b,XOR.N1.P1.b,XOR.N1.P1.s,XOR.N1.P2.b,XOR.N1.P2.s,XOR.N2.P1.b,XOR.N2.P1.s,XOR.N2.P2.b,XOR.N2.P2.s,XOR.N3.P1.b,XOR.N3.P1.s,XOR.N3.P2.b,XOR.N3.P2.s,XOR.N4.P1.b,XOR.N4.P1.s,XOR.N4.P2.b,XOR.N4.P2.s",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
+      "pin": true
+    },
+    {
+      "layout": "VSS",
+      "layout_id": 22,
+      "layout_structural_id": "$1.b,$1.s,$10.b,$10.s,$11.b,$11.s,$12.b,$12.s,$13.b,$13.s,$14.b,$15.b,$15.s,$16.b,$16.s,$17.b,$18.b,$18.s,$19.b,$2.b,$3.b,$3.s,$37.d,$38.a,$39.a,$4.b,$40.w,$5.b,$5.s,$6.b,$7.b,$7.s,$8.b,$9.b,$9.s",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 101.96,
+          "bottom": 0.25,
+          "right": 102.12,
+          "top": 0.41
+        }
+      },
+      "reference": "VSS",
+      "reference_id": 4,
+      "reference_structural_id": "DW.1.b,DW.I1.N.b,DW.I1.N.s,DW.I2.N.b,DW.I2.N.s,DW.I3.N.b,DW.I3.N.s,DW.I4.N.b,DW.I4.N.s,IW.N.b,IW.N.s,NW.N1.b,NW.N2.b,NW.N2.s,PD.b,PD.s,PU.w,SCH.N1.b,SCH.N2.b,SCH.N2.s,SCH.N3.b,SCH.P3.d,W.b,XOR.N1.N1.b,XOR.N1.N2.b,XOR.N1.N2.s,XOR.N2.N1.b,XOR.N2.N2.b,XOR.N2.N2.s,XOR.N3.N1.b,XOR.N3.N2.b,XOR.N3.N2.s,XOR.N4.N1.b,XOR.N4.N2.b,XOR.N4.N2.s",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
+      "pin": true
+    },
+    {
+      "layout": "\\$22",
+      "layout_id": 20,
+      "layout_structural_id": "$1.d,$17.g,$18.g,$35.g,$36.g,$39.b,$40.b",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 195.06,
+          "bottom": 0.0,
+          "right": 197.06,
+          "top": 2.92
+        }
+      },
+      "reference": "VWIN",
+      "reference_id": 9,
+      "reference_structural_id": "PD.d,PU.b,SCH.N1.g,SCH.N2.g,SCH.P1.g,SCH.P2.g,W.a",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
+      "pin": false
     },
     {
       "layout": "\\$8",
       "layout_id": 6,
+      "layout_structural_id": "$1.g,$16.d,$34.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 103.42,
+          "bottom": 0.0,
+          "right": 115.42,
+          "top": 1.64
+        }
+      },
       "reference": "WIDE",
       "reference_id": 8,
+      "reference_structural_id": "IW.N.d,IW.P.d,PD.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$23",
       "layout_id": 21,
+      "layout_structural_id": "$2.d,$20.d,$21.d,$23.g,$25.g,$5.g,$7.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 140.08,
+          "bottom": 0.0,
+          "right": 140.58,
+          "top": 2.92
+        }
+      },
       "reference": "XOR_N1",
-      "reference_id": 12,
+      "reference_id": 11,
+      "reference_structural_id": "XOR.N1.N1.d,XOR.N1.P1.d,XOR.N1.P2.d,XOR.N2.N2.g,XOR.N2.P2.g,XOR.N3.N2.g,XOR.N3.P2.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$2",
       "layout_id": 0,
+      "layout_structural_id": "$2.s,$3.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 128.57,
+          "bottom": 0.92,
+          "right": 128.73,
+          "top": 1.08
+        }
+      },
       "reference": "XOR_N1_MID1",
-      "reference_id": 15,
+      "reference_id": 14,
+      "reference_structural_id": "XOR.N1.N1.s,XOR.N1.N2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$13",
       "layout_id": 11,
+      "layout_structural_id": "$22.d,$23.d,$26.g,$4.d,$8.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 151.3,
+          "bottom": 0.0,
+          "right": 151.8,
+          "top": 2.92
+        }
+      },
       "reference": "XOR_N2",
-      "reference_id": 13,
+      "reference_id": 12,
+      "reference_structural_id": "XOR.N2.N1.d,XOR.N2.P1.d,XOR.N2.P2.d,XOR.N4.N1.g,XOR.N4.P1.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$3",
       "layout_id": 1,
+      "layout_structural_id": "$4.s,$5.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 136.05,
+          "bottom": 0.92,
+          "right": 136.21,
+          "top": 1.08
+        }
+      },
       "reference": "XOR_N2_MID1",
-      "reference_id": 16,
+      "reference_id": 15,
+      "reference_structural_id": "XOR.N2.N1.s,XOR.N2.N2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$14",
       "layout_id": 12,
+      "layout_structural_id": "$24.d,$25.d,$27.g,$6.d,$9.g",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 5,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 155.04,
+          "bottom": 0.0,
+          "right": 155.54,
+          "top": 2.92
+        }
+      },
       "reference": "XOR_N3",
-      "reference_id": 14,
+      "reference_id": 13,
+      "reference_structural_id": "XOR.N3.N1.d,XOR.N3.P1.d,XOR.N3.P2.d,XOR.N4.N2.g,XOR.N4.P2.g",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$4",
       "layout_id": 2,
+      "layout_structural_id": "$6.s,$7.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 143.53,
+          "bottom": 0.92,
+          "right": 143.69,
+          "top": 1.08
+        }
+      },
       "reference": "XOR_N3_MID1",
-      "reference_id": 17,
+      "reference_id": 16,
+      "reference_structural_id": "XOR.N3.N1.s,XOR.N3.N2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     },
     {
       "layout": "\\$5",
       "layout_id": 3,
+      "layout_structural_id": "$8.s,$9.d",
+      "layout_circuit": "lcpll_lockdet",
+      "layout_anchor": {
+        "cell": "lcpll_lockdet",
+        "layer": 6,
+        "datatype": 0,
+        "bbox_um": {
+          "left": 151.01,
+          "bottom": 0.92,
+          "right": 151.17,
+          "top": 1.08
+        }
+      },
       "reference": "XOR_N4_MID1",
-      "reference_id": 18,
+      "reference_id": 17,
+      "reference_structural_id": "XOR.N4.N1.s,XOR.N4.N2.d",
+      "reference_circuit": "LOCK_DETECTOR",
+      "reference_anchor": null,
       "pin": false
     }
   ]

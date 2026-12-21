@@ -175,7 +175,9 @@ are the pin's bytes with that one attribute changed (`l=500u` kept). They shadow
 refuses any other difference or a pin that no longer carries `body=sub!` (then the local copy is redundant and is
 dropped). `design/netlist/lock_detector.spice` is its committed derived netlist; `design/netlist/pll_top.spice`
 embeds the same subckt. Spec section 7 makes the
-adoption conditional on a 50 MHz re-grade (gate G5). That re-grade is recorded in [`sim/lock-detector/`](../sim/lock-detector/README.md) (simulated; nominal and the C-grid, no layout): the delay window clears the 2.5 ns floor, but the lock thresholds sit at 25-50 % of T_ref and `LOCK` is active-low as netlisted, so the cell is adopted with that finding, not as a graded pass.
+adoption conditional on a 50 MHz re-grade (gate G5). That re-grade is recorded in [`sim/lock-detector/`](../sim/lock-detector/README.md) (simulated; nominal and the C-grid, no layout): the delay window clears the 2.5 ns floor, but the lock thresholds sit at 25-50 % of T_ref and `LOCK` is active-low as netlisted, so the cell is adopted with that finding, not as a graded pass. The bench was re-run on that source
+([last section](../sim/lock-detector/README.md)): verdict unchanged, and three cold-SLOW stage-1 corners do not
+converge on the corrected deck (recorded there with the isolating control).
 
 **Top.** `pll_top` wires `REF` -> `pfd` -> `cp` -> `loopfilter` -> `vco` -> `prescaler` -> `divider` -> `pfd`
 (`FB`), with `lock_detector` on `UP`/`DN`. Ports: `REF`, `IREFCP` (charge pump, 20 uA), `IREFPS` (prescaler

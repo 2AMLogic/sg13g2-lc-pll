@@ -1,9 +1,9 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
 **Item 4 remains `unmet`.** On the shipped stream `3115dce0…`, the subcircuit-call runset comparison
-pairs 175 devices, 70 nets and eight pins. Both top-level reports return `mismatch`. The PFD, charge pump
-and loop filter each match their own design subcircuit. The lock detector pairs 39 of 40 devices.
-The remaining resistor-body discrepancy is tracked in [#677](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677).
+pairs 176 devices, 71 nets and eight pins. Both top-level reports return `mismatch`. The PFD, charge pump,
+loop filter and lock detector each match their own design subcircuit (the lock detector since its resistor body
+went on `VSS`, [#677](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677), last section).
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -579,3 +579,51 @@ Both top-level requests ran with `klt 0.10.10.dev175+g9d5339f659a0` and native K
 `top.subckt.lvs.json` records 1058 / 1033 / 175 devices, 2620 / 514 / 70 nets and 21 / 9 / 8 pins.
 The preceding stream paired 70 devices, 17 nets and five pins. The raw-card runset pairs zero.
 Every envelope passed `klt lvs --check` from its report directory.
+
+## Lock-detector resistor body resolved (#677, 2026-12-21, DR-009)
+
+Only the reference moved. The stream is still `layout/top.gds` `3115dce0…`. `design/netlist/pll_top.spice` was
+regenerated through `design/netlist.sh` (`klt netlist`) from the repo-local `design/lock_detector.sch`, the
+pinned cell with one recorded change, `RPU`'s body on `VSS` instead of the floating `sub!`
+([`DR-009`](../../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)); its `lock_detector` card is
+now `XRPU VDD VWIN VSS rhigh w=0.5u l=500u m=1 b=0`, and no other card changed. `top.reference.spice` was
+rebuilt by `build_reference.py` (the same three lines move). The six envelopes whose reference input is one of
+those two files were re-run with their committed requests by `scripts/lvs_replay.py`; the eight whose inputs did
+not move are left as recorded. Tool: `klt 0.10.10.dev246+gee6e74a21e78`, KLayout module 0.30.14 for the curated
+compares and native KLayout 0.30.12 for the runset ones. Counts are layout / reference / paired.
+
+| Envelope | Verdict | Devices | Nets | Pins | Reading |
+|---|---|---|---|---|---|
+| `cells/lcpll_lockdet/lcpll_lockdet.flatten.lvs.json` | **match** | 40 / 40 / 40 | 23 / 23 / 23 | 5 / 5 / 5 | was `mismatch`, 39 / 20 paired with `device.unmatched` on `PU` and `net.merged` on `SUB!` |
+| `cells/lcpll_lockdet/lcpll_lockdet.lvs.json` | `mismatch` | 40 / 3 / 0 | 23 / 10 / 0 | 5 / 5 / 0 | hierarchical reference against the flat cell, as for `pfd` and `cp`; unchanged reading |
+| `cells/lcpll_pfd/lcpll_pfd.flatten.lvs.json` | match | 66 / 66 / 66 | 37 / 37 / 37 | 6 / 6 / 6 | unchanged reading |
+| `cells/lcpll_pfd/lcpll_pfd.lvs.json` | `mismatch` | 66 / 0 / 0 | 37 / 14 / 0 | 6 / 6 / 0 | unchanged reading |
+| `top.subckt.lvs.json` | `mismatch` | 1058 / 1033 / 176 | 2620 / 513 / 71 | 21 / 9 / 8 | was 175 / 70 paired of 514 reference nets: one device and one net more pair, and the reference has one net fewer, which is `SUB!` leaving it |
+| `top.lvs.json` | `mismatch` | 1058 / 3 / 0 | 2620 / 5 / 0 | 21 / 2 / 0 | unchanged reading |
+
+The lock detector now pairs all 19 nMOS, 18 pMOS, both MIM capacitors and the `rhigh`. **Body checks are
+retained, not waived**: `options.ignore_mos_bulk` is `false`, `body_verification` is `verified` (37 MOS bodies
+inspected, no finding) and `sg13g2_passive_pairing` is `all_devices_paired`, where it read
+`insufficient_evidence` before. `net_correspondence` pairs the layout net `$22` with `VWIN`, and their
+structural ids both carry the resistor's body terminal (`$40.b` against `PU.b`). The envelope holds no `SUB!`. The six remaining
+`mismatches` are warnings that say what a `match` does not compare: placeholder C and R values, secondary
+capacitor A/P and resistor L/W/A/P, the reference `RPPD` class with no layout device, and the flattening.
+
+**Swapped-net control.** `scripts/test-lvs-cells-negative.sh` gained the lock-detector case, and the control now
+runs for this cell because its baseline matches. With only `XRPU`'s body moved from `VSS` to `VDD` in a scratch
+copy of the reference, the same `request.flatten.json` returns `mismatch`: 39 of 40 devices and 20 of 23 nets
+paired, `device.unmatched` on `PU` (layout `$40`, `rhigh`) and `net.merged` on the reference net with structural
+id `PU.b`. The resistor's two terminals are unchanged in that copy, so the compare flips on the body terminal
+alone. The loop-filter, charge-pump and PFD cases still flip; 4 of 4 pass.
+
+**Freshness.** All 14 committed envelopes name the shipped stream, and the layout and reference sha256 each
+records equal the files in the tree (14 of 14). `klt lvs --check` passes from the report directory for the six
+re-run here. For the eight left as recorded it reports `[DRIFT] provenance.klayout_version: 0.30.13 (report) vs
+0.30.14 (current)` on the seven curated ones: a tool-version difference on this host, not an input change (the
+runset one, native KLayout 0.30.12, passes). A full `scripts/lvs_replay.py` on this klt also moves readings
+that have nothing to do with this change, among them the loop-filter runset turning `match`, error counts of
+14 -> 15 (`lcpll_divider`), 251 -> 254 and 41 -> 47 (`lcpll_prescaler`), and far more mismatch detail in the
+two flattened envelopes; it belongs to its own change.
+
+Item 4 stays `unmet` with #37: the per-cell lock-detector compare is now a `match`, and the integrated-top
+compare still is not.

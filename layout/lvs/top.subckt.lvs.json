@@ -386,27 +386,27 @@
     "status": "insufficient_evidence",
     "findings": []
   },
-  "mismatch_count": 4739,
-  "error_count": 4725,
+  "mismatch_count": 4735,
+  "error_count": 4721,
   "category_counts": {
-    "device.unmatched": 1741,
-    "net.unmatched": 2984,
+    "device.unmatched": 1739,
+    "net.unmatched": 2982,
     "pin.unmatched": 14
   },
   "category_error_counts": {
-    "device.unmatched": 1741,
-    "net.unmatched": 2984
+    "device.unmatched": 1739,
+    "net.unmatched": 2982
   },
   "counts": {
     "nets": {
       "layout": 2620,
-      "reference": 514,
-      "matched": 70
+      "reference": 513,
+      "matched": 71
     },
     "devices": {
       "layout": 1058,
       "reference": 1033,
-      "matched": 175
+      "matched": 176
     },
     "pins": {
       "layout": 21,
@@ -466,20 +466,20 @@
     "klayout_binary": "klayout",
     "netgen_binary": null,
     "layout_sha256": "3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
-    "reference_sha256": "88860ae6be1c0d1b2c1c1c1e47143cc3db911f82823530a386764592e6e83c37",
+    "reference_sha256": "e8ef6fad51a2acfa8bf7418d3efb35d36b3a84aa87d65dac9b7672756522c68e",
     "reference_netlist_closure": [
       {
         "path": "layout/lvs/top.reference.spice",
         "scope": "repo",
-        "sha256": "88860ae6be1c0d1b2c1c1c1e47143cc3db911f82823530a386764592e6e83c37"
+        "sha256": "e8ef6fad51a2acfa8bf7418d3efb35d36b3a84aa87d65dac9b7672756522c68e"
       }
     ],
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.10.10.dev175+g9d5339f659a0",
-    "klt_git_commit": "9d5339f659a09e3dfbc9513c0c8459a1916ec697",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9d5339f659a09e3dfbc9513c0c8459a1916ec697",
+    "klt_version": "0.10.10.dev246+gee6e74a21e78",
+    "klt_git_commit": "ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
     "klayout_version": "0.30.12",
     "pdk": null,
     "deck": {
@@ -491,7 +491,7 @@
       "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
       "role": "layout"
     },
-    "klayout_module_version": "0.30.12",
+    "klayout_module_version": "0.30.14",
     "runset": {
       "deck_file": "../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
       "deck_vars": {},
@@ -10671,10 +10671,6 @@
         },
         {
           "severity": "error",
-          "message": "Net $21 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net NBIAS is not matching any net from reference netlist"
         },
         {
@@ -10896,26 +10892,6 @@
         "layout": "101",
         "reference": null,
         "class": "sg13_hv_nmos"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1010' (class 'rhigh') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1010",
-        "reference": null,
-        "class": "rhigh"
       },
       "property": null,
       "details": null,
@@ -41589,26 +41565,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'LD.XRPU' (class 'RHIGH') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "LD.XRPU",
-        "class": "RHIGH"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "reference device 'PS.89.C23.CK.XDF1' (class 'NPN13G2V') has no counterpart",
       "side": "reference",
       "net": null,
@@ -45517,25 +45473,6 @@
         "reference": "VCO.L1",
         "class": "INDUCTOR"
       },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "nets '$21' / 'LD.VWIN' were paired but their connectivity differs",
-      "side": "both",
-      "net": {
-        "layout": "$21",
-        "reference": "LD.VWIN"
-      },
-      "device": null,
       "property": null,
       "details": null,
       "circuit": {
@@ -99641,25 +99578,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "reference net 'LD.SUB!' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "LD.SUB!"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "reference net 'MC' has no counterpart",
       "side": "reference",
       "net": {
@@ -102603,6 +102521,11 @@
     {
       "layout": "\\$18",
       "reference": "LD_SCH_NP",
+      "pin": false
+    },
+    {
+      "layout": "\\$21",
+      "reference": "LD_VWIN",
       "pin": false
     },
     {
