@@ -1,6 +1,31 @@
 {
   "schema_version": 3,
   "engine": "klayout-runset",
+  "reference_conversion": {
+    "form": "plain-element",
+    "ideal_passives": {
+      "vco": {
+        "RTE": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "7.468u"
+        },
+        "RREF": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "79.048u"
+        },
+        "RRE": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "15.206u"
+        }
+      }
+    }
+  },
   "layout": {
     "path": "layout/top.gds",
     "scope": "repo"
@@ -22,6 +47,8 @@
     "expected_nets": null,
     "unchecked_expected_pins": [],
     "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
     "findings": [],
     "finding_count": 0
   },
@@ -31,6 +58,7 @@
     "schema_version": 1,
     "known": true,
     "checked": [
+      "RPPD",
       "cap_cmim",
       "inductor",
       "npn13G2v",
@@ -42,10 +70,6 @@
       "sg13_hv_svaricap"
     ],
     "skipped": [
-      {
-        "id": "<unnamed>",
-        "reason": "unnamed_device_class"
-      },
       {
         "id": "dantenna",
         "reason": "declared_not_recognized"
@@ -187,7 +211,6 @@
     "unknown": [],
     "nothing_checked": false,
     "nothing_checked_reasons": [],
-    "unnamed_device_instances": 3,
     "declared_device_classes": {
       "layout": [
         "cap_cmim",
@@ -234,7 +257,9 @@
         "sg13_lv_nmos",
         "sg13_lv_pmos"
       ],
-      "reference": []
+      "reference": [
+        "RPPD"
+      ]
     },
     "recognized_device_classes": {
       "layout": [
@@ -248,7 +273,9 @@
         "sg13_hv_pmos",
         "sg13_hv_svaricap"
       ],
-      "reference": []
+      "reference": [
+        "RPPD"
+      ]
     },
     "declared_not_recognized": [
       "dantenna",
@@ -299,9 +326,11 @@
       "inductor": 2,
       "ptap1": 1
     },
-    "reference": {},
+    "reference": {
+      "RPPD": 3
+    },
     "reference_source": {
-      "RES": 3
+      "RPPD": 3
     },
     "reference_source_subcircuits": {}
   },
@@ -339,6 +368,7 @@
       "matched": 0
     }
   },
+  "warnings": [],
   "device_classes": [
     "cap_cmim",
     "dantenna",
@@ -391,13 +421,20 @@
     "netgen_binary": null,
     "layout_sha256": "0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
     "reference_sha256": "c2b5591728dd3635ed515f48f88b156188c6184a9ea2be9d0fd9f9d2a01e27cf",
+    "reference_netlist_closure": [
+      {
+        "path": "layout/lvs/top.reference.spice",
+        "scope": "repo",
+        "sha256": "c2b5591728dd3635ed515f48f88b156188c6184a9ea2be9d0fd9f9d2a01e27cf"
+      }
+    ],
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.9.3.dev5517+g9fff520e45e2",
-    "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klayout_version": "0.30.13",
+    "klt_version": "0.10.10.dev164+g4807f4dd4b42",
+    "klt_git_commit": "4807f4dd4b42d60f24423c6b651d497dcc702cd3",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@4807f4dd4b42d60f24423c6b651d497dcc702cd3",
+    "klayout_version": "0.30.12",
     "pdk": null,
     "deck": {
       "name": "sg13g2.lvs",
@@ -408,6 +445,7 @@
       "content_hash": "sha256:0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
       "role": "layout"
     },
+    "klayout_module_version": "0.30.14",
     "runset": {
       "deck_file": "../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
       "deck_vars": {},
@@ -11929,7 +11967,8 @@
           "severity": "error",
           "message": "Net A0,A1,M0,M1,VSS is not matching any net from reference netlist"
         }
-      ]
+      ],
+      "comparison_mode": "foundry_runset"
     }
   },
   "mismatches": [
@@ -33116,13 +33155,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.RE' (class '') has no counterpart",
+      "description": "reference device 'VCO.RE' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
         "reference": "VCO.RE",
-        "class": ""
+        "class": "RPPD"
       },
       "property": null,
       "details": null,
@@ -33136,13 +33175,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.REF' (class '') has no counterpart",
+      "description": "reference device 'VCO.REF' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
         "reference": "VCO.REF",
-        "class": ""
+        "class": "RPPD"
       },
       "property": null,
       "details": null,
@@ -33156,13 +33195,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.TE' (class '') has no counterpart",
+      "description": "reference device 'VCO.TE' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
         "reference": "VCO.TE",
-        "class": ""
+        "class": "RPPD"
       },
       "property": null,
       "details": null,

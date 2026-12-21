@@ -4,7 +4,32 @@
   "reference_conversion": {
     "form": "subckt-call",
     "deck": null,
-    "device_map": null
+    "device_map": null,
+    "ideal_passives": {
+      "vco": {
+        "RTE": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "7.468u"
+        },
+        "RREF": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "79.048u"
+        },
+        "RRE": {
+          "model": "rppd",
+          "substrate": "VSS",
+          "w": "1.0u",
+          "l": "15.206u"
+        }
+      }
+    },
+    "passthrough_callees": [],
+    "passthrough_cards": 0,
+    "native_cards": true
   },
   "layout": {
     "path": "layout/top.gds",
@@ -15,7 +40,15 @@
   "reference_top": "pll_top",
   "deck_file": "../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
   "deck_vars": {},
-  "options": {},
+  "options": {
+    "power_connectivity": {
+      "expected_nets": {
+        "VDD": "VDD",
+        "VDDV": "VDDV",
+        "VSS": "VSS"
+      }
+    }
+  },
   "hints_applied": null,
   "status": "mismatch",
   "power_connectivity": {
@@ -27,6 +60,8 @@
     "expected_nets": null,
     "unchecked_expected_pins": [],
     "excluded_pins": [],
+    "well_pin_method": null,
+    "substrate_pin_method": null,
     "findings": [],
     "finding_count": 0
   },
@@ -53,10 +88,6 @@
       "sg13_hv_svaricap"
     ],
     "skipped": [
-      {
-        "id": "<unnamed>",
-        "reason": "unnamed_device_class"
-      },
       {
         "id": "dantenna",
         "reason": "declared_not_recognized"
@@ -198,7 +229,6 @@
     "unknown": [],
     "nothing_checked": false,
     "nothing_checked_reasons": [],
-    "unnamed_device_instances": 3,
     "declared_device_classes": {
       "layout": [
         "cap_cmim",
@@ -333,47 +363,58 @@
       "sg13_hv_nmos": 365,
       "CAP_CMIM": 9,
       "NPN13G2V": 121,
-      "RPPD": 83,
+      "RPPD": 86,
       "INDUCTOR": 2,
       "SG13_HV_SVARICAP": 32,
       "sg13_hv_pmos": 363
     },
-    "reference_source": null
+    "reference_source": {
+      "CAP_CMIM": 9,
+      "INDUCTOR": 2,
+      "NPN13G2V": 34,
+      "RHIGH": 6,
+      "RPPD": 30,
+      "SG13_HV_NMOS": 29,
+      "SG13_HV_PMOS": 25,
+      "SG13_HV_SVARICAP": 32
+    },
+    "reference_source_subcircuits": {}
   },
   "sg13g2_passive_pairing": {
     "status": "insufficient_evidence",
     "findings": []
   },
-  "mismatch_count": 5341,
-  "error_count": 5317,
+  "mismatch_count": 5251,
+  "error_count": 5231,
   "category_counts": {
-    "device.property": 1,
-    "device.unmatched": 1982,
-    "net.unmatched": 3334,
-    "pin.unmatched": 24
+    "device.connectivity": 1,
+    "device.unmatched": 1905,
+    "net.unmatched": 3325,
+    "pin.unmatched": 20
   },
   "category_error_counts": {
-    "device.property": 1,
-    "device.unmatched": 1982,
-    "net.unmatched": 3334
+    "device.connectivity": 1,
+    "device.unmatched": 1905,
+    "net.unmatched": 3325
   },
   "counts": {
     "nets": {
       "layout": 2878,
       "reference": 493,
-      "matched": 14
+      "matched": 17
     },
     "devices": {
       "layout": 1059,
-      "reference": 975,
-      "matched": 25
+      "reference": 984,
+      "matched": 68
     },
     "pins": {
       "layout": 21,
       "reference": 9,
-      "matched": 3
+      "matched": 5
     }
   },
+  "warnings": [],
   "device_classes": [
     "cap_cmim",
     "dantenna",
@@ -426,13 +467,20 @@
     "netgen_binary": null,
     "layout_sha256": "0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
     "reference_sha256": "c2b5591728dd3635ed515f48f88b156188c6184a9ea2be9d0fd9f9d2a01e27cf",
+    "reference_netlist_closure": [
+      {
+        "path": "layout/lvs/top.reference.spice",
+        "scope": "repo",
+        "sha256": "c2b5591728dd3635ed515f48f88b156188c6184a9ea2be9d0fd9f9d2a01e27cf"
+      }
+    ],
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.9.3.dev5517+g9fff520e45e2",
-    "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
-    "klayout_version": "0.30.13",
+    "klt_version": "0.10.10.dev164+g4807f4dd4b42",
+    "klt_git_commit": "4807f4dd4b42d60f24423c6b651d497dcc702cd3",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@4807f4dd4b42d60f24423c6b651d497dcc702cd3",
+    "klayout_version": "0.30.12",
     "pdk": null,
     "deck": {
       "name": "sg13g2.lvs",
@@ -443,6 +491,7 @@
       "content_hash": "sha256:0abf2a0360018c735f5ee50303381102331e1f9553bf3507b2ccde79eda2e16f",
       "role": "layout"
     },
+    "klayout_module_version": "0.30.14",
     "runset": {
       "deck_file": "../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs",
       "deck_vars": {},
@@ -11854,23 +11903,11 @@
         },
         {
           "severity": "error",
-          "message": "Net VCTRL is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net NBIAS is not matching any net from reference netlist"
         },
         {
           "severity": "error",
           "message": "Net INP,LB,OUTP,VOP is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net INN,LB,OUTN,VON is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net VIN,VOUT is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -11908,14 +11945,15 @@
           "severity": "error",
           "message": "Net A0,A1,M0,M1,VSS is not matching any net from reference netlist"
         }
-      ]
+      ],
+      "comparison_mode": "foundry_runset"
     }
   },
   "mismatches": [
     {
-      "category": "device.property",
+      "category": "device.connectivity",
       "severity": "error",
-      "description": "devices '373' / 'PFD.LU.NQ.XMN1' were paired but do not compare equal",
+      "description": "devices '373' / 'PFD.LU.NQ.XMN1' were paired but their terminal connectivity differs",
       "side": "both",
       "net": null,
       "device": {
@@ -12186,26 +12224,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1009' (class 'rppd') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1009",
-        "reference": null,
-        "class": "rppd"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '101' (class 'sg13_hv_nmos') has no counterpart",
       "side": "layout",
       "net": null,
@@ -12346,46 +12364,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1016' (class 'cap_cmim') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1016",
-        "reference": null,
-        "class": "cap_cmim"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1017' (class 'cap_cmim') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1017",
-        "reference": null,
-        "class": "cap_cmim"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '1018' (class 'cap_cmim') has no counterpart",
       "side": "layout",
       "net": null,
@@ -12446,26 +12424,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1020' (class 'cap_cmim') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1020",
-        "reference": null,
-        "class": "cap_cmim"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '1021' (class 'cap_cmim') has no counterpart",
       "side": "layout",
       "net": null,
@@ -12506,26 +12464,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1023' (class 'cap_cmim') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1023",
-        "reference": null,
-        "class": "cap_cmim"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '1024' (class 'cap_cmim') has no counterpart",
       "side": "layout",
       "net": null,
@@ -12533,106 +12471,6 @@
         "layout": "1024",
         "reference": null,
         "class": "cap_cmim"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1025' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1025",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1026' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1026",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1027' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1027",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1028' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1028",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1029' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1029",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
       },
       "property": null,
       "details": null,
@@ -12666,206 +12504,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1030' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1030",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1031' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1031",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1032' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1032",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1033' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1033",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1034' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1034",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1035' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1035",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1036' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1036",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1037' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1037",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1038' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1038",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1039' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1039",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '104' (class 'sg13_hv_nmos') has no counterpart",
       "side": "layout",
       "net": null,
@@ -12873,206 +12511,6 @@
         "layout": "104",
         "reference": null,
         "class": "sg13_hv_nmos"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1040' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1040",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1041' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1041",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1042' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1042",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1043' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1043",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1044' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1044",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1045' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1045",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1046' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1046",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1047' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1047",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1048' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1048",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1049' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1049",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
       },
       "property": null,
       "details": null,
@@ -13106,171 +12544,11 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '1050' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1050",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1051' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1051",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1052' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1052",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1053' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1053",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1054' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1054",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1055' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1055",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1056' (class 'sg13_hv_svaricap') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1056",
-        "reference": null,
-        "class": "sg13_hv_svaricap"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '1057' (class 'inductor') has no counterpart",
       "side": "layout",
       "net": null,
       "device": {
         "layout": "1057",
-        "reference": null,
-        "class": "inductor"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '1058' (class 'inductor') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "1058",
         "reference": null,
         "class": "inductor"
       },
@@ -30866,26 +30144,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "layout device '919' (class 'npn13G2v') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "919",
-        "reference": null,
-        "class": "npn13G2v"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "layout device '92' (class 'sg13_hv_nmos') has no counterpart",
       "side": "layout",
       "net": null,
@@ -30893,86 +30151,6 @@
         "layout": "92",
         "reference": null,
         "class": "sg13_hv_nmos"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '921' (class 'npn13G2v') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "921",
-        "reference": null,
-        "class": "npn13G2v"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '923' (class 'npn13G2v') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "923",
-        "reference": null,
-        "class": "npn13G2v"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '924' (class 'rppd') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "924",
-        "reference": null,
-        "class": "rppd"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "layout device '925' (class 'rppd') has no counterpart",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": "925",
-        "reference": null,
-        "class": "rppd"
       },
       "property": null,
       "details": null,
@@ -36486,66 +35664,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'DIV.CV.B1' (class 'RHIGH') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "DIV.CV.B1",
-        "class": "RHIGH"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'DIV.CV.B2' (class 'RHIGH') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "DIV.CV.B2",
-        "class": "RHIGH"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'DIV.CV.F1' (class 'RHIGH') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "DIV.CV.F1",
-        "class": "RHIGH"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "reference device 'DIV.CV.I1.XMN' (class 'sg13_hv_nmos') has no counterpart",
       "side": "reference",
       "net": null,
@@ -36626,13 +35744,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'DIV.CV.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'DIV.CV.XCC1' (class 'CAP_CMIM') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "DIV.CV.T",
-        "class": "RPPD"
+        "reference": "DIV.CV.XCC1",
+        "class": "CAP_CMIM"
       },
       "property": null,
       "details": null,
@@ -36646,13 +35764,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'DIV.CV.V1' (class 'RHIGH') has no counterpart",
+      "description": "reference device 'DIV.CV.XCC2' (class 'CAP_CMIM') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "DIV.CV.V1",
-        "class": "RHIGH"
+        "reference": "DIV.CV.XCC2",
+        "class": "CAP_CMIM"
       },
       "property": null,
       "details": null,
@@ -36666,13 +35784,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'DIV.CV.V2' (class 'RHIGH') has no counterpart",
+      "description": "reference device 'DIV.CV.XCI1' (class 'CAP_CMIM') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "DIV.CV.V2",
-        "class": "RHIGH"
+        "reference": "DIV.CV.XCI1",
+        "class": "CAP_CMIM"
       },
       "property": null,
       "details": null,
@@ -36773,6 +35891,126 @@
         "layout": null,
         "reference": "DIV.CV.XQT",
         "class": "NPN13G2V"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRB1' (class 'RHIGH') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRB1",
+        "class": "RHIGH"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRB2' (class 'RHIGH') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRB2",
+        "class": "RHIGH"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRF1' (class 'RHIGH') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRF1",
+        "class": "RHIGH"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRT' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRT",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRV1' (class 'RHIGH') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRV1",
+        "class": "RHIGH"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'DIV.CV.XRV2' (class 'RHIGH') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "DIV.CV.XRV2",
+        "class": "RHIGH"
       },
       "property": null,
       "details": null,
@@ -44946,6 +44184,26 @@
     {
       "category": "device.unmatched",
       "severity": "error",
+      "description": "reference device 'LD.DW.XC1' (class 'CAP_CMIM') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "LD.DW.XC1",
+        "class": "CAP_CMIM"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
       "description": "reference device 'LD.IW.XMN' (class 'sg13_hv_nmos') has no counterpart",
       "side": "reference",
       "net": null,
@@ -45066,26 +44324,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'LD.PU' (class 'RHIGH') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "LD.PU",
-        "class": "RHIGH"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "reference device 'LD.SCH.XMN1' (class 'sg13_hv_nmos') has no counterpart",
       "side": "reference",
       "net": null,
@@ -45193,6 +44431,26 @@
         "layout": null,
         "reference": "LD.SCH.XMP3",
         "class": "sg13_hv_pmos"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'LD.XCW' (class 'CAP_CMIM') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "LD.XCW",
+        "class": "CAP_CMIM"
       },
       "property": null,
       "details": null,
@@ -45546,33 +44804,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'LF.1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'LD.XRPU' (class 'RHIGH') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "LF.1",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'LF.3' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "LF.3",
-        "class": "RPPD"
+        "reference": "LD.XRPU",
+        "class": "RHIGH"
       },
       "property": null,
       "details": null,
@@ -46886,86 +46124,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.CK.DF1' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.C23.CK.DF1",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.C23.CK.DF2' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.C23.CK.DF2",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.C23.CK.F1' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.C23.CK.F1",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.C23.CK.F2' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.C23.CK.F2",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "reference device 'PS.89.C23.CK.XDF1' (class 'NPN13G2V') has no counterpart",
       "side": "reference",
       "net": null,
@@ -47026,26 +46184,6 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.CK.XQE2' (class 'NPN13G2V') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.C23.CK.XQE2",
-        "class": "NPN13G2V"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
       "description": "reference device 'PS.89.C23.CK.XQF1' (class 'NPN13G2V') has no counterpart",
       "side": "reference",
       "net": null,
@@ -47086,12 +46224,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.M.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.CK.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.M.L1",
+        "reference": "PS.89.C23.CK.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -47106,12 +46244,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.M.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.CK.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.M.L2",
+        "reference": "PS.89.C23.CK.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -47126,12 +46264,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.M.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.CK.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.M.T",
+        "reference": "PS.89.C23.CK.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -47146,12 +46284,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.M.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.CK.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.M.TC",
+        "reference": "PS.89.C23.CK.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -47306,12 +46444,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.S.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.M.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.S.L1",
+        "reference": "PS.89.C23.F1.M.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -47326,12 +46464,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.S.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.M.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.S.L2",
+        "reference": "PS.89.C23.F1.M.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -47346,12 +46484,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.S.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.M.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.S.T",
+        "reference": "PS.89.C23.F1.M.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -47366,12 +46504,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F1.S.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.M.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F1.S.TC",
+        "reference": "PS.89.C23.F1.M.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -47526,12 +46664,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.M.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.S.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.M.L1",
+        "reference": "PS.89.C23.F1.S.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -47546,12 +46684,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.M.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.S.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.M.L2",
+        "reference": "PS.89.C23.F1.S.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -47566,12 +46704,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.M.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.S.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.M.T",
+        "reference": "PS.89.C23.F1.S.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -47586,12 +46724,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.M.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F1.S.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.M.TC",
+        "reference": "PS.89.C23.F1.S.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -47746,12 +46884,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.S.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.M.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.S.L1",
+        "reference": "PS.89.C23.F2.M.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -47766,12 +46904,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.S.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.M.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.S.L2",
+        "reference": "PS.89.C23.F2.M.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -47786,12 +46924,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.S.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.M.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.S.T",
+        "reference": "PS.89.C23.F2.M.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -47806,12 +46944,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.F2.S.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.M.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.F2.S.TC",
+        "reference": "PS.89.C23.F2.M.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -47966,12 +47104,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G1.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.S.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G1.L1",
+        "reference": "PS.89.C23.F2.S.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -47986,12 +47124,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G1.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.S.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G1.L2",
+        "reference": "PS.89.C23.F2.S.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -48006,12 +47144,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G1.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.S.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G1.T",
+        "reference": "PS.89.C23.F2.S.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -48026,12 +47164,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G1.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.F2.S.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G1.TC",
+        "reference": "PS.89.C23.F2.S.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -48146,12 +47284,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G2.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G1.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G2.L1",
+        "reference": "PS.89.C23.G1.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -48166,12 +47304,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G2.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G1.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G2.L2",
+        "reference": "PS.89.C23.G1.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -48186,12 +47324,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G2.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G1.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G2.T",
+        "reference": "PS.89.C23.G1.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -48206,12 +47344,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.G2.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G1.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.G2.TC",
+        "reference": "PS.89.C23.G1.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -48326,12 +47464,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.Q1L.DF1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G2.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.Q1L.DF1",
+        "reference": "PS.89.C23.G2.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -48346,12 +47484,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.Q1L.DF2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G2.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.Q1L.DF2",
+        "reference": "PS.89.C23.G2.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -48366,12 +47504,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.Q1L.F1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G2.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.Q1L.F1",
+        "reference": "PS.89.C23.G2.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -48386,12 +47524,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.C23.Q1L.F2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.G2.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.C23.Q1L.F2",
+        "reference": "PS.89.C23.G2.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -48526,12 +47664,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.ES.DF1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.Q1L.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.ES.DF1",
+        "reference": "PS.89.C23.Q1L.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -48546,12 +47684,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.ES.DF2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.Q1L.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.ES.DF2",
+        "reference": "PS.89.C23.Q1L.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -48566,12 +47704,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.ES.F1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.Q1L.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.ES.F1",
+        "reference": "PS.89.C23.Q1L.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -48586,12 +47724,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.ES.F2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.C23.Q1L.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.ES.F2",
+        "reference": "PS.89.C23.Q1L.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -48726,12 +47864,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.G1.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.ES.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.G1.L1",
+        "reference": "PS.89.ES.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -48746,12 +47884,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.G1.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.ES.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.G1.L2",
+        "reference": "PS.89.ES.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -48766,12 +47904,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.G1.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.ES.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.G1.T",
+        "reference": "PS.89.ES.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -48786,12 +47924,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.G1.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.ES.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.G1.TC",
+        "reference": "PS.89.ES.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -48906,12 +48044,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.GM.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.G1.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.GM.L1",
+        "reference": "PS.89.G1.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -48926,12 +48064,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.GM.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.G1.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.GM.L2",
+        "reference": "PS.89.G1.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -48946,12 +48084,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.GM.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.G1.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.GM.T",
+        "reference": "PS.89.G1.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -48966,12 +48104,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.GM.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.G1.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.GM.TC",
+        "reference": "PS.89.G1.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -49086,12 +48224,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MC.B' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.GM.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MC.B",
+        "reference": "PS.89.GM.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -49106,12 +48244,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MC.D1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.GM.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MC.D1",
+        "reference": "PS.89.GM.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -49126,12 +48264,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MC.D2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.GM.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MC.D2",
+        "reference": "PS.89.GM.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -49146,72 +48284,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MC.IN' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.GM.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MC.IN",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.MC.L1' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.MC.L1",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.MC.L2' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.MC.L2",
-        "class": "RPPD"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'PS.89.MC.T' (class 'RPPD') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "PS.89.MC.T",
+        "reference": "PS.89.GM.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -49286,12 +48364,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MCL.DF1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MC.XRB' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MCL.DF1",
+        "reference": "PS.89.MC.XRB",
         "class": "RPPD"
       },
       "property": null,
@@ -49306,12 +48384,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MCL.DF2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MC.XRD1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MCL.DF2",
+        "reference": "PS.89.MC.XRD1",
         "class": "RPPD"
       },
       "property": null,
@@ -49326,12 +48404,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MCL.F1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MC.XRD2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MCL.F1",
+        "reference": "PS.89.MC.XRD2",
         "class": "RPPD"
       },
       "property": null,
@@ -49346,12 +48424,72 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.MCL.F2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MC.XRIN' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.MCL.F2",
+        "reference": "PS.89.MC.XRIN",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.MC.XRL1' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.MC.XRL1",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.MC.XRL2' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.MC.XRL2",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.MC.XRT' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.MC.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -49486,12 +48624,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.EF.DF1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MCL.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.EF.DF1",
+        "reference": "PS.89.MCL.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -49506,12 +48644,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.EF.DF2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MCL.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.EF.DF2",
+        "reference": "PS.89.MCL.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -49526,12 +48664,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.EF.F1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MCL.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.EF.F1",
+        "reference": "PS.89.MCL.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -49546,12 +48684,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.EF.F2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.MCL.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.EF.F2",
+        "reference": "PS.89.MCL.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -49686,12 +48824,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.M.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.EF.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.M.L1",
+        "reference": "PS.89.S1.EF.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -49706,12 +48844,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.M.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.EF.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.M.L2",
+        "reference": "PS.89.S1.EF.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -49726,12 +48864,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.M.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.EF.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.M.T",
+        "reference": "PS.89.S1.EF.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -49746,12 +48884,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.M.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.EF.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.M.TC",
+        "reference": "PS.89.S1.EF.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -49906,12 +49044,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.S.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.M.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.S.L1",
+        "reference": "PS.89.S1.M.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -49926,12 +49064,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.S.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.M.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.S.L2",
+        "reference": "PS.89.S1.M.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -49946,12 +49084,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.S.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.M.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.S.T",
+        "reference": "PS.89.S1.M.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -49966,12 +49104,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S1.S.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.M.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S1.S.TC",
+        "reference": "PS.89.S1.M.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -50126,12 +49264,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.EF.DF1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.S.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.EF.DF1",
+        "reference": "PS.89.S1.S.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -50146,12 +49284,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.EF.DF2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.S.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.EF.DF2",
+        "reference": "PS.89.S1.S.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -50166,12 +49304,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.EF.F1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.S.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.EF.F1",
+        "reference": "PS.89.S1.S.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -50186,12 +49324,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.EF.F2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S1.S.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.EF.F2",
+        "reference": "PS.89.S1.S.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -50326,12 +49464,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.M.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.EF.XRDF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.M.L1",
+        "reference": "PS.89.S2.EF.XRDF1",
         "class": "RPPD"
       },
       "property": null,
@@ -50346,12 +49484,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.M.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.EF.XRDF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.M.L2",
+        "reference": "PS.89.S2.EF.XRDF2",
         "class": "RPPD"
       },
       "property": null,
@@ -50366,12 +49504,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.M.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.EF.XRF1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.M.T",
+        "reference": "PS.89.S2.EF.XRF1",
         "class": "RPPD"
       },
       "property": null,
@@ -50386,12 +49524,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.M.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.EF.XRF2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.M.TC",
+        "reference": "PS.89.S2.EF.XRF2",
         "class": "RPPD"
       },
       "property": null,
@@ -50546,12 +49684,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.S.L1' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.M.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.S.L1",
+        "reference": "PS.89.S2.M.XRL1",
         "class": "RPPD"
       },
       "property": null,
@@ -50566,12 +49704,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.S.L2' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.M.XRL2' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.S.L2",
+        "reference": "PS.89.S2.M.XRL2",
         "class": "RPPD"
       },
       "property": null,
@@ -50586,12 +49724,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.S.T' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.M.XRT' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.S.T",
+        "reference": "PS.89.S2.M.XRT",
         "class": "RPPD"
       },
       "property": null,
@@ -50606,12 +49744,12 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.89.S2.S.TC' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.M.XRTC' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.89.S2.S.TC",
+        "reference": "PS.89.S2.M.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -50766,12 +49904,72 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'PS.REF' (class 'RPPD') has no counterpart",
+      "description": "reference device 'PS.89.S2.S.XRL1' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "PS.REF",
+        "reference": "PS.89.S2.S.XRL1",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.S2.S.XRL2' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.S2.S.XRL2",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.S2.S.XRT' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.S2.S.XRT",
+        "class": "RPPD"
+      },
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "device.unmatched",
+      "severity": "error",
+      "description": "reference device 'PS.89.S2.S.XRTC' (class 'RPPD') has no counterpart",
+      "side": "reference",
+      "net": null,
+      "device": {
+        "layout": null,
+        "reference": "PS.89.S2.S.XRTC",
         "class": "RPPD"
       },
       "property": null,
@@ -50806,633 +50004,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.CVN1' (class 'SG13_HV_SVARICAP') has no counterpart",
+      "description": "reference device 'PS.XRREF' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
-        "reference": "VCO.CVN1",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN10' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN10",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN11' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN11",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN12' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN12",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN13' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN13",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN14' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN14",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN15' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN15",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN16' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN16",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN2' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN2",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN3' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN3",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN4' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN4",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN5' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN5",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN6' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN6",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN7' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN7",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN8' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN8",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVN9' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVN9",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP1' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP1",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP10' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP10",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP11' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP11",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP12' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP12",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP13' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP13",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP14' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP14",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP15' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP15",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP16' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP16",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP2' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP2",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP3' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP3",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP4' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP4",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP5' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP5",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP6' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP6",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP7' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP7",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP8' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP8",
-        "class": "SG13_HV_SVARICAP"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.CVP9' (class 'SG13_HV_SVARICAP') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.CVP9",
-        "class": "SG13_HV_SVARICAP"
+        "reference": "PS.XRREF",
+        "class": "RPPD"
       },
       "property": null,
       "details": null,
@@ -51466,33 +50044,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.L2' (class 'INDUCTOR') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.L2",
-        "class": "INDUCTOR"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.RE' (class '') has no counterpart",
+      "description": "reference device 'VCO.RE' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
         "reference": "VCO.RE",
-        "class": ""
+        "class": "RPPD"
       },
       "property": null,
       "details": null,
@@ -51506,73 +50064,13 @@
     {
       "category": "device.unmatched",
       "severity": "error",
-      "description": "reference device 'VCO.REF' (class '') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.REF",
-        "class": ""
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.TE' (class '') has no counterpart",
+      "description": "reference device 'VCO.TE' (class 'RPPD') has no counterpart",
       "side": "reference",
       "net": null,
       "device": {
         "layout": null,
         "reference": "VCO.TE",
-        "class": ""
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.XQ1' (class 'NPN13G2V') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.XQ1",
-        "class": "NPN13G2V"
-      },
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.unmatched",
-      "severity": "error",
-      "description": "reference device 'VCO.XQ2' (class 'NPN13G2V') has no counterpart",
-      "side": "reference",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": "VCO.XQ2",
-        "class": "NPN13G2V"
+        "class": "RPPD"
       },
       "property": null,
       "details": null,
@@ -51591,6 +50089,44 @@
       "net": {
         "layout": "$2223",
         "reference": "PFD.LU.NQ.MID1"
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "nets '$4858' / 'PS.89.C23.CKN' were paired but their connectivity differs",
+      "side": "both",
+      "net": {
+        "layout": "$4858",
+        "reference": "PS.89.C23.CKN"
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "nets '$6' / 'LF.NZ1' were paired but their connectivity differs",
+      "side": "both",
+      "net": {
+        "layout": "$6",
+        "reference": "LF.NZ1"
       },
       "device": null,
       "property": null,
@@ -51648,6 +50184,44 @@
       "net": {
         "layout": "DN,FB",
         "reference": "DN"
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "nets 'INP,LB,OUTP,VOP' / 'VOP' were paired but their connectivity differs",
+      "side": "both",
+      "net": {
+        "layout": "INP,LB,OUTP,VOP",
+        "reference": "VOP"
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "nets 'LA,VDD,VDDV' / 'VDDV' were paired but their connectivity differs",
+      "side": "both",
+      "net": {
+        "layout": "LA,VDD,VDDV",
+        "reference": "VDDV"
       },
       "device": null,
       "property": null,
@@ -51724,25 +50298,6 @@
       "net": {
         "layout": "UP",
         "reference": "UP"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "nets 'VIN,VOUT' / 'VCP' were paired but their connectivity differs",
-      "side": "both",
-      "net": {
-        "layout": "VIN,VOUT",
-        "reference": "VCP"
       },
       "device": null,
       "property": null,
@@ -94982,25 +93537,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$4858' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$4858",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net '$486' has no counterpart",
       "side": "layout",
       "net": {
@@ -97361,25 +95897,6 @@
       "side": "layout",
       "net": {
         "layout": "$599",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$6' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$6",
         "reference": null
       },
       "device": null,
@@ -105812,48 +104329,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net 'INN,LB,OUTN,VON' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "INN,LB,OUTN,VON",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net 'INN,OUTN,PSN' has no counterpart",
       "side": "layout",
       "net": {
         "layout": "INN,OUTN,PSN",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net 'INP,LB,OUTP,VOP' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "INP,LB,OUTP,VOP",
         "reference": null
       },
       "device": null,
@@ -105892,25 +104371,6 @@
       "side": "layout",
       "net": {
         "layout": "IREF,IREFPS",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net 'LA,VDD,VDDV' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "LA,VDD,VDDV",
         "reference": null
       },
       "device": null,
@@ -105968,25 +104428,6 @@
       "side": "layout",
       "net": {
         "layout": "REF",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net 'VCTRL' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "VCTRL",
         "reference": null
       },
       "device": null,
@@ -111645,25 +110086,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "reference net 'LF.NZ1' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "LF.NZ1"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "reference net 'LOCK' has no counterpart",
       "side": "reference",
       "net": {
@@ -112410,25 +110832,6 @@
       "net": {
         "layout": null,
         "reference": "PS.89.C23.CK.QC2"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "reference net 'PS.89.C23.CKN' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "PS.89.C23.CKN"
       },
       "device": null,
       "property": null,
@@ -114854,82 +113257,6 @@
       "subcircuit": null
     },
     {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "reference net 'VCTRL' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VCTRL"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "reference net 'VDDV' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VDDV"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "reference net 'VON' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VON"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "reference net 'VOP' has no counterpart",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VOP"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
       "category": "pin.unmatched",
       "severity": "warning",
       "description": "pin '0' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
@@ -115050,25 +113377,6 @@
       "side": "layout",
       "net": {
         "layout": "IREF,IREFPS",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "pin.unmatched",
-      "severity": "warning",
-      "description": "pin 'LA,VDD,VDDV' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
-      "side": "layout",
-      "net": {
-        "layout": "LA,VDD,VDDV",
         "reference": null
       },
       "device": null,
@@ -115236,25 +113544,6 @@
     {
       "category": "pin.unmatched",
       "severity": "warning",
-      "description": "pin 'VCTRL' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
-      "side": "layout",
-      "net": {
-        "layout": "VCTRL",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "pin.unmatched",
-      "severity": "warning",
       "description": "pin 'VIN,VOUT' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
       "side": "layout",
       "net": {
@@ -115346,44 +113635,6 @@
       },
       "instance": null,
       "subcircuit": null
-    },
-    {
-      "category": "pin.unmatched",
-      "severity": "warning",
-      "description": "pin 'VCTRL' of circuit 'lc_pll_top' is present only on the reference side, but the runset's own compare graded the pin pair matched (Match)",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VCTRL"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "pin.unmatched",
-      "severity": "warning",
-      "description": "pin 'VDDV' of circuit 'lc_pll_top' is present only on the reference side, but the runset's own compare graded the pin pair matched (Match)",
-      "side": "reference",
-      "net": {
-        "layout": null,
-        "reference": "VDDV"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
     }
   ],
   "net_correspondence": [
@@ -115455,6 +113706,21 @@
     {
       "layout": "TAIL",
       "reference": "VCO_TAIL",
+      "pin": true
+    },
+    {
+      "layout": "VIN|VOUT",
+      "reference": "VCP",
+      "pin": true
+    },
+    {
+      "layout": "VCTRL",
+      "reference": "VCTRL",
+      "pin": true
+    },
+    {
+      "layout": "INN|LB|OUTN|VON",
+      "reference": "VON",
       "pin": true
     }
   ],
