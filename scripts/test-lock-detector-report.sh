@@ -81,8 +81,14 @@ for GRID in "${GRID1}" "${GRID2}"; do
   fi
 
   # Simulation provenance comes from the saved report: the recorded netlist hashes are quoted, the
-  # fields the report does not record are marked unrecorded, and no fresh-run stamp leaks in.
-  PFD_SHA="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256' "${D}/report.json")"
+  # fields the report does not record are marked unrecorded, and no fresh-run stamp leaks in. The
+  # PFD digest is read as the driver reads it: the closure entry named .../pfd.spice, else (newer klt
+  # reports carry the gitignored .fetched/ include as an external entry with no path) the single such
+  # entry's digest when it equals the reuse.lock.json pin, else unrecorded.
+  PFD_SHA="$(jq -r --slurpfile lock "${ROOT}/reuse.lock.json" '
+    ([.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256) as $named
+    | ([$lock[0].imports[] | select(.from == "2AMLogic/sg13g2-pll") | (.files // [])[] | select(.upstream == "design/netlist/pfd.spice") | .sha256][0]) as $pin
+    | $named // ([.environment.netlist_closure[]? | select(.scope == "external" and .path == null)] | if length == 1 and .[0].sha256 == $pin then .[0].sha256 else null end) // "unrecorded"' "${D}/report.json")"
   LD_SHA="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/lock_detector.spice"))][0].sha256' "${D}/report.json")"
   if grep -q "pfd.spice sha256 \`${PFD_SHA}\`" "${SCRATCH_MD}" && grep -q "lock_detector.spice sha256 \`${LD_SHA}\`" "${SCRATCH_MD}" \
     && grep -q "not recorded in the saved report" "${SCRATCH_MD}" && ! grep -Eq 'Commit .[0-9a-f]{7}' "${SCRATCH_MD}"; then

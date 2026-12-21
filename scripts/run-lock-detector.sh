@@ -55,12 +55,23 @@ write_grid_record() {
   jq -e '.status == "pass"' "${D}/report.json" >/dev/null || die "${D}/report.json is not a complete passing report"
   "${TOOL[@]}" summary "${D}/report.json" "${WORK}/grid.md"
   if [ "${REPLAY}" = replay ]; then
-    PFD="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256 // "unrecorded"' "${D}/report.json")"
+    # The PFD's digest: the closure entry named .../pfd.spice. Newer klt reports record the gitignored
+    # .fetched/ include as an `external` entry with no path, so fall back to the single such entry's digest
+    # when it equals the reuse.lock.json pin for design/netlist/pfd.spice; else unrecorded. Prints
+    # <digest or unrecorded> TAB <how it was read>.
+    PFD_READ="$(jq -r --slurpfile lock "${ROOT}/reuse.lock.json" '
+      ([.environment.netlist_closure[]? | select((.path // "") | endswith("/pfd.spice"))][0].sha256) as $named
+      | ([$lock[0].imports[] | select(.from == "2AMLogic/sg13g2-pll") | (.files // [])[] | select(.upstream == "design/netlist/pfd.spice") | .sha256][0]) as $pin
+      | if $named != null then [$named, ""] else
+          ([.environment.netlist_closure[]? | select(.scope == "external" and .path == null)]
+           | if length == 1 and .[0].sha256 == $pin then [.[0].sha256, "; read off the single external closure entry of the report (no path: the gitignored .fetched/ include), which equals the reuse.lock.json pin for design/netlist/pfd.spice"] else ["unrecorded", ""] end)
+        end | @tsv' "${D}/report.json")"
+    PFD="${PFD_READ%%$'\t'*}"; PFD_NOTE="${PFD_READ#*$'\t'}"
     LD="$(jq -r '[.environment.netlist_closure[]? | select((.path // "") | endswith("/lock_detector.spice"))][0].sha256 // "unrecorded"' "${D}/report.json")"
     KLT="$(jq -r '.environment.remote.fleet[0].client_klt_version // .environment.remote.fleet[0].runner_klt_version // .provenance.klt_version // "unrecorded"' "${D}/report.json")"
     ENG="$(jq -r '.environment.engine_version // ""' "${D}/report.json")"
     [ -n "${ENG}" ] && ENG="ngspice-${ENG}" || ENG=unrecorded
-    PROV="- **Cells**: \`2AMLogic/sg13g2-pll\` pfd.spice sha256 \`${PFD}\`, lock_detector.spice sha256 \`${LD}\`, digests as recorded in \`report.json\` (the sg13g2-pll pin and the repo commit are not recorded in the saved report, so the digests cannot be checked against the upstream pin from the saved evidence alone). Generator \`scripts/ld_tool.py\` sha256 \`$(sha256sum "${ROOT}/scripts/ld_tool.py" | cut -d' ' -f1)\` (this rebuild). klt ${KLT}, engine ${ENG}; each is as recorded in \`report.json\`, or unrecorded where the saved report omits it. Rebuilt from the saved request and report on $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)."
+    PROV="- **Cells**: \`2AMLogic/sg13g2-pll\` pfd.spice sha256 \`${PFD}\`${PFD_NOTE}, lock_detector.spice sha256 \`${LD}\`, digests as recorded in \`report.json\` (the sg13g2-pll pin and the repo commit are not recorded in the saved report, so the digests cannot be checked against the upstream pin from the saved evidence alone). Generator \`scripts/ld_tool.py\` sha256 \`$(sha256sum "${ROOT}/scripts/ld_tool.py" | cut -d' ' -f1)\` (this rebuild). klt ${KLT}, engine ${ENG}; each is as recorded in \`report.json\`, or unrecorded where the saved report omits it. Rebuilt from the saved request and report on $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)."
   else
     PROV="${LD_SRC}. Commit \`${COMMIT}${DIRTY}\`; generator \`scripts/ld_tool.py\` sha256 \`$(sha256sum "${ROOT}/scripts/ld_tool.py" | cut -d' ' -f1)\`. klt $(klt --version 2>&1 | head -1), $(jq -r .environment.engine_version "${D}/report.json" | sed 's/^/ngspice-/'). Host $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)."
   fi
