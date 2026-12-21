@@ -27,6 +27,10 @@ B 5 35 -62.5 45 -57.5 {name=TC dir=out}
 T {TC} 32 -65 0 1 0.15 0.15 {layer=7}
 B 5 35 -22.5 45 -17.5 {name=TCN dir=out}
 T {TCN} 32 -25 0 1 0.15 0.15 {layer=7}
+B 5 35 17.5 45 22.5 {name=TCI dir=out}
+T {TCI} 32 15 0 1 0.15 0.15 {layer=7}
+B 5 35 57.5 45 62.5 {name=TCNI dir=out}
+T {TCNI} 32 55 0 1 0.15 0.15 {layer=7}
 B 5 -5 -222.5 5 -217.5 {name=VDD dir=inout}
 B 5 -5 217.5 5 222.5 {name=VSS dir=inout}
 T {@symname} -35 -240 0 0 0.2 0.2 {}

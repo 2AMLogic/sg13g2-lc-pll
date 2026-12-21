@@ -44,7 +44,7 @@ def _relax(cell, ext):
 
 @pytest.mark.parametrize("name, ext", [
     ("mcounter", {"M0": 0, "M1": 1, "M2": 0, "M3": 1}),
-    ("acounter", {"A0": 1, "A1": 0, "A2": 1, "TC": 0, "TCN": 1}),
+    ("acounter", {"A0": 1, "A1": 0, "A2": 1, "TC": 0, "TCN": 1, "TCI": 1, "TCNI": 0}),
 ])
 def test_one_pass_matches_relaxation_for_every_flop_state(subs, name, ext):
     # Reversing the instances makes one pass in file order insufficient.

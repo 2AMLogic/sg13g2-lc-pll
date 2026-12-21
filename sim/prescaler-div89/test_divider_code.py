@@ -106,8 +106,8 @@ def _run_load(a_code, width, pre_state, subs=None):
     ext = {"CK": 0}
     for i in range(width):
         ext["A%d" % i] = (a_code >> i) & 1
-    load = dict(ext, TC=1, TCN=0)
-    hold = dict(ext, TC=0, TCN=1)
+    load = dict(ext, TC=1, TCN=0, TCI=1, TCNI=0)   # TCI/TCNI: the unbuffered complements of TCN/TC (issue #97)
+    hold = dict(ext, TC=0, TCN=1, TCI=0, TCNI=1)
     c.latch(c.settle(load))
     mc_hist = [c.output("MC")]
     for _ in range(2 ** width + 3):

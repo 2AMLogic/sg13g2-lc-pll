@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: divider -- post-prescaler divider: CML to CMOS, M/A pulse-swallow counter, retimed feedback pulse. N = 8 M + A (prescaler P = 8/9), A in [0, 7], every integer N reachable with M >= A; N = 100 is M = 12 (1100), A = 4 (100). CK (the converter output, one inv2x_hv inside cml2cmos) drives a buffer, two inv2x_hv in parallel then four in parallel (issue #199: inv_hv stages left CKL with 0.3 to 0.4 ns edges at 125 C, which every flop's internal clock inverters add to; issue #97: the converter's second inverter is dropped, this buffer grew by one stage of drive and the modulus-control flop takes MC from its QN pin, so MC reaches the prescaler about 0.4 ns earlier at SLOW/125 C), onto CKL, the counter clock: the registered-flag counters (issue #61) load the converter about twice as heavily as the old ones. FB is TC retimed by one CKL flop (one CK period wide). IREF is the prescaler reference node.
+sg13g2-lc-pll :: divider -- post-prescaler divider: CML to CMOS, M/A pulse-swallow counter, retimed feedback pulse. N = 8 M + A (prescaler P = 8/9), A in [0, 7], every integer N reachable with M >= A; N = 100 is M = 12 (1100), A = 4 (100). CK (the converter output, one inv2x_hv inside cml2cmos) drives a buffer, two inv2x_hv in parallel then four in parallel (issue #199: inv_hv stages left CKL with 0.3 to 0.4 ns edges at 125 C, which every flop's internal clock inverters add to; issue #97: the converter's second inverter is dropped, this buffer grew by one stage of drive; the converter's tail is 8 x IREF and its coupling cap 0.054 pF so its output slews about twice as fast; the modulus-control flop is a QN-only dff_tg_hv_qno fed from the mcounter's unbuffered complement flags TCI/TCNI, so MC leaves the flop one inverter earlier and its D path skips the inv2x_hv buffers), onto CKL, the counter clock: the registered-flag counters (issue #61) load the converter about twice as heavily as the old ones. FB is TC retimed by one CKL flop (one CK period wide). IREF is the prescaler reference node.
 }
 G {}
 K {}
@@ -21,12 +21,16 @@ C {lab_pin.sym} 560 60 0 0 {name=l10 lab=M2}
 C {lab_pin.sym} 560 100 0 0 {name=l11 lab=M3}
 C {lab_pin.sym} 640 -60 2 0 {name=l12 lab=TC}
 C {lab_pin.sym} 640 -20 2 0 {name=l13 lab=TCN}
+C {lab_pin.sym} 640 20 2 0 {name=l9a lab=TCI}
+C {lab_pin.sym} 640 60 2 0 {name=l9b lab=TCNI}
 C {lab_pin.sym} 600 -220 2 0 {name=l14 lab=VDD}
 C {lab_pin.sym} 600 220 2 0 {name=l15 lab=VSS}
 C {acounter.sym} 1200 0 0 0 {name=XA}
 C {lab_pin.sym} 1160 -60 0 0 {name=l16 lab=CKL}
 C {lab_pin.sym} 1160 -20 0 0 {name=l17 lab=TC}
 C {lab_pin.sym} 1160 20 0 0 {name=l18 lab=TCN}
+C {lab_pin.sym} 1160 180 0 0 {name=l18a lab=TCI}
+C {lab_pin.sym} 1160 200 0 0 {name=l18b lab=TCNI}
 C {lab_pin.sym} 1160 60 0 0 {name=l19 lab=A0}
 C {lab_pin.sym} 1160 100 0 0 {name=l20 lab=A1}
 C {lab_pin.sym} 1160 140 0 0 {name=l20a lab=A2}

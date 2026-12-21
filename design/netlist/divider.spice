@@ -17,8 +17,8 @@
 *.iopin VDD
 *.iopin VSS
 XCV INP INN IREF CK VDD VSS cml2cmos
-XM CKL M0 M1 M2 M3 TC TCN VDD VSS mcounter
-XA CKL TC TCN A0 A1 A2 MC VDD VSS acounter
+XM CKL M0 M1 M2 M3 TC TCN TCI TCNI VDD VSS mcounter
+XA CKL TC TCN TCI TCNI A0 A1 A2 MC VDD VSS acounter
 XFB TC CKL FB VDD VSS dff_tg_hv
 XBA CK ckb VDD VSS inv2x_hv
 XBA2 CK ckb VDD VSS inv2x_hv
@@ -38,8 +38,8 @@ XBE ckb CKL VDD VSS inv2x_hv
 *.opin CK
 *.iopin VDD
 *.iopin VSS
-XQT tail IREF te VSS npn13G2v Nx=4 El=1
-XRT te VSS VSS rppd w=2u l=4.4u m=1 b=0
+XQT tail IREF te VSS npn13G2v Nx=8 El=1
+XRT te VSS VSS rppd w=2u l=2.2u m=1 b=0
 XCC1 INN gp cap_cmim w=14u l=14u m=1
 XCC2 INP gn cap_cmim w=14u l=14u m=1
 XRB1 vb gp VSS rhigh w=0.5u l=15.35u m=1 b=0
@@ -51,15 +51,15 @@ XM2 cmo gn tail VSS sg13_hv_nmos w=10u l=0.5u ng=1 m=1
 XP1 d1 d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XP2 cmo d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XI1 xin CK VDD VSS inv2x_hv
-XCI1 cmo xin cap_cmim w=8u l=8u m=1
+XCI1 cmo xin cap_cmim w=6u l=6u m=1
 XRF1 xin CK VSS rhigh w=0.5u l=30.8u m=1 b=0
 .ends
 
 
-* expanding   symbol:  mcounter.sym # of pins=9
+* expanding   symbol:  mcounter.sym # of pins=11
 ** sym_path: design/mcounter.sym
 ** sch_path: design/mcounter.sch
-.subckt mcounter CK M0 M1 M2 M3 TC TCN VDD VSS
+.subckt mcounter CK M0 M1 M2 M3 TC TCN TCI TCNI VDD VSS
 *.ipin CK
 *.ipin M0
 *.ipin M1
@@ -67,6 +67,8 @@ XRF1 xin CK VSS rhigh w=0.5u l=30.8u m=1 b=0
 *.ipin M3
 *.opin TC
 *.opin TCN
+*.opin TCI
+*.opin TCNI
 *.iopin VDD
 *.iopin VSS
 XQ0 Dq0 CK q0 q0n VDD VSS dff_tg_hv_qn
@@ -76,10 +78,10 @@ XQ1 Dq1 CK q1 q1n VDD VSS dff_tg_hv_qn
 XU0 Du0 CK u0 u0n VDD VSS dff_tg_hv_qn
 XU1 Du1 CK u1 u1n VDD VSS dff_tg_hv_qn
 XU2 Du2 CK u2 u2n VDD VSS dff_tg_hv_qn
-XFT DT CK tc_q tcn_i VDD VSS dff_tg_hv_qn
-XFTN DTN CK tcn_q tc_i VDD VSS dff_tg_hv_qn
-XBTC1 tcn_i TC VDD VSS inv2x_hv
-XBTCN1 tc_i TCN VDD VSS inv2x_hv
+XFT DT CK tc_q TCNI VDD VSS dff_tg_hv_qn
+XFTN DTN CK tcn_q TCI VDD VSS dff_tg_hv_qn
+XBTC1 TCNI TC VDD VSS inv2x_hv
+XBTCN1 TCI TCN VDD VSS inv2x_hv
 XDQ0 q0 q1 Dq0 VDD VSS nand2_hv
 XDQ0B q0 q1 Dq0b VDD VSS nand2_hv
 XDQ0N q0n q1n Dq0n VDD VSS nor2_hv
@@ -121,20 +123,22 @@ XM2 m2a m2b Du2 VDD VSS nand2_hv
 .ends
 
 
-* expanding   symbol:  acounter.sym # of pins=9
+* expanding   symbol:  acounter.sym # of pins=11
 ** sym_path: design/acounter.sym
 ** sch_path: design/acounter.sch
-.subckt acounter CK TC TCN A0 A1 A2 MC VDD VSS
+.subckt acounter CK TC TCN TCI TCNI A0 A1 A2 MC VDD VSS
 *.ipin CK
 *.ipin TC
 *.ipin TCN
+*.ipin TCI
+*.ipin TCNI
 *.ipin A0
 *.ipin A1
 *.ipin A2
 *.opin MC
 *.iopin VDD
 *.iopin VSS
-XS1 D1N CK MCQ MC VDD VSS dff_tg_hv_qn
+XS1 D1N CK MC VDD VSS dff_tg_hv_qno
 XS2 D2 CK s2 s2n VDD VSS dff_tg_hv_qn
 XS3 D3 CK s3 VDD VSS dff_tg_hv
 XS4 D4 CK s4 VDD VSS dff_tg_hv
@@ -155,8 +159,8 @@ XT6 t6n t6 VDD VSS inv_hv
 XT7N A2 A1 A0 t7n VDD VSS nand3_hv
 XD7 TCN t7n D7 VDD VSS nor2_hv
 XNT1 t1 t1n VDD VSS inv_hv
-XL1A TCN t1n l1a VDD VSS nor2_hv
-XL1B TC s2n l1b VDD VSS nor2_hv
+XL1A TCNI t1n l1a VDD VSS nor2_hv
+XL1B TCI s2n l1b VDD VSS nor2_hv
 XL1Y l1a l1b D1N VDD VSS nor2_hv
 XL2A TC t2 l2a VDD VSS nand2_hv
 XL2B TCN s3 l2b VDD VSS nand2_hv
@@ -278,6 +282,28 @@ XMN2 Y B VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
 *.iopin VSS
 XMP Y A VDD VDD sg13_hv_pmos w=5u l=0.5u ng=1 m=1
 XMN Y A VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
+.ends
+
+
+* expanding   symbol:  dff_tg_hv_qno.sym # of pins=5
+** sym_path: design/dff_tg_hv_qno.sym
+** sch_path: design/dff_tg_hv_qno.sch
+.subckt dff_tg_hv_qno D CLK QN VDD VSS
+*.ipin D
+*.ipin CLK
+*.opin QN
+*.iopin VDD
+*.iopin VSS
+XICLK CLK CLKB VDD VSS inv_hv
+XICKBB CLKB CKBB VDD VSS inv_hv
+XTG1 D CLKB CKBB M VDD VSS tgate_hv
+XIM M MB VDD VSS inv_hv
+XIMF MB MFB VDD VSS inv_hv
+XTGFBM MFB CKBB CLKB M VDD VSS tgate_hv
+XTG2 M CKBB CLKB S VDD VSS tgate_hv
+XIS S QN VDD VSS inv_hv
+XISF QN SFB VDD VSS inv_hv
+XTGFBS SFB CLKB CKBB S VDD VSS tgate_hv
 .ends
 
 
