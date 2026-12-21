@@ -5,7 +5,7 @@
   "tier": null,
   "t1_item_count": 11,
   "build_t1_item_count": 11,
-  "t1_met_count": 5,
+  "t1_met_count": 4,
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:08dcbfd2c3f2df152868d86c0ad2aa6a43d393b1d266f0b1e914cd8f0a329c58",
   "build": {
@@ -33,13 +33,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:0dfae71527a17d3885623a1bb21f33500ec7e5208e2899a5fe535af4953104ea",
+        "content_hash": "sha256:60cfbe80ed3b2275d0a4ffe4369805dc1cac0be19d644473710a8a614bf5530a",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:0dfae71527a17d3885623a1bb21f33500ec7e5208e2899a5fe535af4953104ea",
+          "content_hash": "sha256:60cfbe80ed3b2275d0a4ffe4369805dc1cac0be19d644473710a8a614bf5530a",
           "input_verified": true,
           "members": [
             {
@@ -248,6 +248,22 @@
                 "scope": "repo"
               },
               "content_hash": "sha256:0fce3cca74afc23259f753645bbff385fd3f6a9698bd3a3390455a6c9db0f04e",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/dff_tg_hv_qno.sch",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:0c8b6e69877de89f0cc2f23be8192e41ab89d24e6bc924c8e8b52fd638e13f89",
+              "status": "verified"
+            },
+            {
+              "path": {
+                "path": "design/dff_tg_hv_qno.sym",
+                "scope": "repo"
+              },
+              "content_hash": "sha256:09a79470b021c1985d1ad9d1c41f1d209b8891fd1265c82e9f873fd54fedead8",
               "status": "verified"
             },
             {
@@ -519,7 +535,7 @@
                 "path": "manifests/design-sources.inventory.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:47ee5d135e235bf13876dfa89191f2a160231488d0cf9fdec5910f14804d0ebb",
+              "content_hash": "sha256:9b1113e6a39e83cb7619621bc95dfbaf37b1c9e19ae80508542d73e7b2d1d08d",
               "status": "verified"
             },
             {
@@ -539,13 +555,13 @@
               "status": "verified"
             }
           ],
-          "summary": "T1 item 1 (Design sources): 67/67 attestation checks passed (klt signoff --attest)",
+          "summary": "T1 item 1 (Design sources): 69/69 attestation checks passed (klt signoff --attest)",
           "source": "manifests/design-sources.inventory.json",
           "attestation": {
             "producer": "klt signoff --attest",
             "inventory_schema_version": 1,
-            "check_count": 67,
-            "passed_count": 67
+            "check_count": 69,
+            "passed_count": 69
           }
         }
       }
@@ -846,33 +862,24 @@
       "partition": null,
       "text": "every claimed measurement's testbench committed, with a documented cold-start invocation a third party can run; pinned PDK revision.",
       "notes": [],
-      "status": "met",
-      "reason": null,
+      "status": "unmet",
+      "reason": "stale_evidence",
       "graded_by_build": true,
-      "citation": {
-        "file": "manifests/testbenches.attest.json",
-        "command": null,
-        "kind": "generic",
-        "check_status": "pass",
-        "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
-        "input_verified": true,
-        "exit_status": 0,
+      "citation": null,
+      "detail": {
         "artifact_binding": {
-          "t1_item": 9,
-          "path": {
-            "path": "sim/testbench-inventory.json",
-            "scope": "repo"
-          },
-          "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
-          "input_verified": true,
-          "summary": "T1 item 9 (Testbenches shipped): 34/34 attestation checks passed (klt signoff --attest)",
-          "source": "sim/testbench-inventory.json",
-          "attestation": {
-            "producer": "klt signoff --attest",
-            "inventory_schema_version": 1,
-            "check_count": 34,
-            "passed_count": 34
-          }
+          "members": [
+            {
+              "path": "scripts/run-loop-power.sh",
+              "content_hash": "sha256:f48dbeb17a56dd5d28b891d36e757c48e06348f449837faf443e7446b582f551",
+              "status": "stale"
+            },
+            {
+              "path": "sim/loop-power/loop_power.spice.tmpl",
+              "content_hash": "sha256:fe503a4ca24194888c2ad1a722fea1b14d91627de9a3992bb63dbfaae0debaff",
+              "status": "stale"
+            }
+          ]
         }
       }
     },

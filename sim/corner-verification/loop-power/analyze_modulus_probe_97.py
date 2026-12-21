@@ -123,6 +123,8 @@ def cycles(corner):
             "ckl_to_mc_ns": (a - ck) * 1e9,
             "mc_to_next_ps_ns": (nxt - a) * 1e9,
         })
+    if not out:
+        raise ValueError("no complete MC cycle after skipping the leading partial interval")
     return m, out
 
 

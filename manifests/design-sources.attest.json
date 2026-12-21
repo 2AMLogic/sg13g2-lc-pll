@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 1,
-  "summary": "T1 item 1 (Design sources): 67/67 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 1 (Design sources): 69/69 attestation checks passed (klt signoff --attest)",
   "source": "manifests/design-sources.inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 67,
-    "passed_count": 67,
+    "check_count": 69,
+    "passed_count": 69,
     "checks": [
       {
         "check": "present",
@@ -193,6 +193,20 @@
         "path": "design/cp_leg_p.sym",
         "passed": true,
         "content_hash": "sha256:0fce3cca74afc23259f753645bbff385fd3f6a9698bd3a3390455a6c9db0f04e"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/dff_tg_hv_qno.sch",
+        "passed": true,
+        "content_hash": "sha256:0c8b6e69877de89f0cc2f23be8192e41ab89d24e6bc924c8e8b52fd638e13f89"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/dff_tg_hv_qno.sym",
+        "passed": true,
+        "content_hash": "sha256:09a79470b021c1985d1ad9d1c41f1d209b8891fd1265c82e9f873fd54fedead8"
       },
       {
         "check": "present",
@@ -728,6 +742,20 @@
         },
         {
           "path": {
+            "path": "design/dff_tg_hv_qno.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0c8b6e69877de89f0cc2f23be8192e41ab89d24e6bc924c8e8b52fd638e13f89"
+        },
+        {
+          "path": {
+            "path": "design/dff_tg_hv_qno.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:09a79470b021c1985d1ad9d1c41f1d209b8891fd1265c82e9f873fd54fedead8"
+        },
+        {
+          "path": {
             "path": "design/div2_cml.sch",
             "scope": "repo"
           },
@@ -962,7 +990,7 @@
             "path": "manifests/design-sources.inventory.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:47ee5d135e235bf13876dfa89191f2a160231488d0cf9fdec5910f14804d0ebb"
+          "content_hash": "sha256:9b1113e6a39e83cb7619621bc95dfbaf37b1c9e19ae80508542d73e7b2d1d08d"
         },
         {
           "path": {
@@ -979,7 +1007,7 @@
           "content_hash": "sha256:4caddf618beb06cdd374c1273c555203666be51ad336449efd18f3f3f037ad3d"
         }
       ],
-      "content_hash": "sha256:0dfae71527a17d3885623a1bb21f33500ec7e5208e2899a5fe535af4953104ea"
+      "content_hash": "sha256:60cfbe80ed3b2275d0a4ffe4369805dc1cac0be19d644473710a8a614bf5530a"
     }
   }
 }

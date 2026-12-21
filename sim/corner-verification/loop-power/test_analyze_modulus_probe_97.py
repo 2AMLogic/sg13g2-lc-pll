@@ -78,6 +78,44 @@ def test_archived_cycles_have_twelve_observed_prescaler_periods():
         assert {row["n"] for row in rows} == ({99} if c["temperature_c"] == 125 else {100})
 
 
+def _report_with_partial_first_cycle():
+    report = ap.read_report(Path(HERE) / "records/20261221-b9aca0c-modulus-probe-klt-report.json.gz")
+    corner = next(c for c in report["corners"] if c["corner_id"] == "TYP/novdd/125C/params:vddv=3.63")
+    mc = next(m["crossings"] for m in corner["measurements"] if m["name"] == "mcr")
+    ps = next(m["crossings"] for m in corner["measurements"] if m["name"] == "psx")
+    first_ps_rise = next(t for t, edge in zip(ps["times"], ps["edges"]) if edge == "rise")
+    assert mc["times"][0] < first_ps_rise < mc["times"][1]
+    return report, corner, mc
+
+
+def test_partial_first_cycle_is_skipped_when_later_cycles_are_complete():
+    _, corner, mc = _report_with_partial_first_cycle()
+    _, rows = ap.cycles(corner)
+    assert len(rows) == len(mc["times"]) - 2
+    assert rows[0]["mc_rise_ns"] == pytest.approx(mc["times"][1] / NS)
+    assert {row["n"] for row in rows} == {100}
+
+
+@pytest.mark.parametrize("export_waves", [False, True])
+def test_corner_with_only_partial_cycle_is_rejected_before_writing_outputs(tmp_path, monkeypatch, capsys, export_waves):
+    report, corner, mc = _report_with_partial_first_cycle()
+    del mc["times"][2:]
+    del mc["edges"][2:]
+    report_path = tmp_path / "report.json"
+    report_path.write_text(json.dumps(report))
+    record, waves = tmp_path / "record.md", tmp_path / "waves.json.gz"
+    args = ["analyze", "--report", str(report_path), "--out", str(record)]
+    if export_waves:
+        args += ["--waves", str(waves)]
+    monkeypatch.setattr(sys, "argv", args)
+    with pytest.raises(SystemExit) as exc:
+        ap.main()
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    assert corner["corner_id"] in err and "no complete MC cycle" in err
+    assert not record.exists() and not waves.exists()
+
+
 def test_missed_mc_and_fb_pulse_is_flagged_as_twenty_four_periods():
     c = next(c for c in _archived_report()["corners"] if c["temperature_c"] == 125)
     for m in c["measurements"]:

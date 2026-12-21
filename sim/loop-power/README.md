@@ -8,6 +8,8 @@ by an ideal source, supply current averaged over a window, plus PFD + CP + bias 
 scripts/run-loop-power.sh        # writes records/<date>-<sha>.md   (about 3 minutes)
 ```
 
+The nominal bench ramps both supply rails, the reference current and drive common mode from zero over 3 ns, as in the stage-2 corner bench. The default 40–120 ns window begins after startup.
+
 The record states whether the FB output actually divides to 50 MHz in the window; if it does not, the currents
 are labelled as not a row 11 number. The lock detector, reference and clock buffering have no schematic and are
 listed as owed, not counted as zero.
