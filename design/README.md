@@ -26,6 +26,8 @@ design/
   cml2cmos.sch/.sym         prescaler CML output -> CMOS clock
   mcounter.sch/.sym         program counter M (synchronous /2/3 prescaler + half-rate 3-bit down counter, period M in 2..15)
   dff_tg_hv_qn.sch/.sym     pinned dff_tg_hv with the slave node brought out as QN: a local variant, not a fork (issue #97); used by all 9 flops in mcounter (issue #521)
+  lock_detector.sch/.sym     the pinned sg13g2-pll lock_detector with ONE recorded divergence: RPU's body on VSS, not sub! (DR-009); shadows the fetched cell
+  netlist/lock_detector.spice   committed derived netlist of that source (sim/lock-detector includes it)
   acounter.sch/.sym         swallow counter A (7-stage thermometer shift register, MC = s1 high for A clocks)
   divider.sch/.sym          cml2cmos + mcounter + acounter + retimed feedback flop
   vco.sym                   BLACK-BOX interface symbol for the pinned sg13g2-vco (no schematic, no .subckt emitted)
@@ -162,7 +164,17 @@ first-pass sizing; speed at the prescaler output frequency (the prescaler divide
 first counter stage sees 625 MHz) is **not claimed here**; it is graded by #34 / #39.
 
 **Lock detector.** `lock_detector` is adopted by pin (`sg13g2-pll@e71ff61`, with `delaywin_hv`, `schmitt_hv`,
-`xor2_hv` and their cells), instantiated unmodified in `pll_top` on `UP`/`DN`. Spec section 7 makes the
+`xor2_hv` and their cells), instantiated in `pll_top` on `UP`/`DN` with one recorded divergence
+([`DR-009`](../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)): the pull-up `RPU`'s body is on
+`VSS`, not the floating global `sub!` the pinned schematic declares. The drawn `rhigh` sits in the p-substrate the
+nMOS taps tie to `VSS`, so `sub!` could not match layout (`klt extract` gives the resistor a `VSS` bulk). Upstream
+put the body on `VSS` in `sg13g2-pll@494ed186` (`#667`), but on top of its #302 resize (`l=700u`); the adopted
+sizing here (`w=0.5u l=500u`, `XMPD`, `XCW`) is unchanged, so the pin stays and `design/lock_detector.sch/.sym`
+are the pin's bytes with that one attribute changed (`l=500u` kept). They shadow the fetched cell on
+`XSCHEM_LIBRARY_PATH` (`design/xschemrc`); `scripts/check-lockdet-divergence.sh`, run by `design/netlist.sh`,
+refuses any other difference or a pin that no longer carries `body=sub!` (then the local copy is redundant and is
+dropped). `design/netlist/lock_detector.spice` is its committed derived netlist; `design/netlist/pll_top.spice`
+embeds the same subckt. Spec section 7 makes the
 adoption conditional on a 50 MHz re-grade (gate G5). That re-grade is recorded in [`sim/lock-detector/`](../sim/lock-detector/README.md) (simulated; nominal and the C-grid, no layout): the delay window clears the 2.5 ns floor, but the lock thresholds sit at 25-50 % of T_ref and `LOCK` is active-low as netlisted, so the cell is adopted with that finding, not as a graded pass.
 
 **Top.** `pll_top` wires `REF` -> `pfd` -> `cp` -> `loopfilter` -> `vco` -> `prescaler` -> `divider` -> `pfd`

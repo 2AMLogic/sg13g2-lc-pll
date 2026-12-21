@@ -16,6 +16,8 @@
 #     exists (append-only), and one whose report is already complete (naming `report <dir>`, which then writes the
 #     record with no resume), before klt is called; a resume that brings nothing home fails, writes no record and
 #     never runs locally.
+#  5. Every simulating mode first runs `design/netlist.sh --check lock_detector` (the committed derived netlist of
+#     the DR-009 local source): when that fails, nothing is submitted and the refusal names design/netlist.sh.
 set -uo pipefail
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
@@ -37,7 +39,7 @@ FULL_NUMS="$(jq -r '"\(.passed) of \(.corner_count)"' "${FULL}")"
 # A scratch repo holding the driver and what it sources, plus stubs for what it would need an installation for:
 # lib-pdk.sh (a PDK root and model path, no pin check, no ngspice), fetch-pll.sh (no network), the pinned cells the
 # record hashes, the pin file, and a git commit for the record stamp.
-R="${T}/r"; mkdir -p "${R}/scripts" "${R}/bin" "${R}/sim/lock-detector" "${R}/pdk" "${R}/.fetched/sg13g2-pll/design/netlist"
+R="${T}/r"; mkdir -p "${R}/scripts" "${R}/bin" "${R}/design/netlist" "${R}/sim/lock-detector" "${R}/pdk" "${R}/.fetched/sg13g2-pll/design/netlist"
 cp "${SRC}/scripts/run-lock-detector.sh" "${SRC}/scripts/lib-record.sh" "${SRC}/scripts/ld_tool.py" "${R}/scripts/"
 cp "${SRC}/sim/corner_set.py" "${R}/sim/"; cp "${SRC}/sim/lock-detector/method.md" "${R}/sim/lock-detector/"
 cat > "${R}/scripts/lib-pdk.sh" <<'EOF'
@@ -48,7 +50,9 @@ MODELS="${PDK_ROOT}/ihp-sg13g2/libs.tech/ngspice/models"
 mkdir "${WORK}/body.spice" "${WORK}/meas.txt"
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "${R}/scripts/fetch-pll.sh"; chmod +x "${R}/scripts/fetch-pll.sh"
-: > "${R}/.fetched/sg13g2-pll/design/netlist/pfd.spice"; : > "${R}/.fetched/sg13g2-pll/design/netlist/lock_detector.spice"
+: > "${R}/.fetched/sg13g2-pll/design/netlist/pfd.spice"; : > "${R}/design/netlist/lock_detector.spice"
+# stub design/netlist.sh: logs its argv to $STUB_NETLIST_LOG, exits $STUB_NETLIST_RC (default 0)
+printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$@" > "${STUB_NETLIST_LOG:-/dev/null}"\nexit "${STUB_NETLIST_RC:-0}"\n' > "${R}/design/netlist.sh"; chmod +x "${R}/design/netlist.sh"
 jq -n '{imports: [{from: "2AMLogic/sg13g2-pll", commit: "stub-pin"}]}' > "${R}/reuse.lock.json"
 # stub klt: --version (for the record's provenance; not logged); `klt sim` logs its argv, one argument per line, to
 # $STUB_KLT_LOG, answers --dry-run, and otherwise copies $STUB_REPORT to --report-out with $STUB_STDERR on stderr and
@@ -70,14 +74,15 @@ chmod +x "${R}/bin/klt"
 git -C "${R}" init -q; git -C "${R}" config user.email t@t; git -C "${R}" config user.name t; git -C "${R}" add -A; git -C "${R}" commit -qm init
 
 KARGS="${R}/klt-args.txt"
+NARGS="${R}/netlist-args.txt"
 # run <name> [VAR=VALUE ...] <driver args...> -> RUN_RC; stdout and stderr under ${T}/<name>.{out,err}. The stub's
 # argv log starts empty, so "klt sim was not called" is "no klt-args.txt".
 run() {
   local name="$1"; shift
   local -a envs=()
   while [ $# -gt 0 ] && [[ "$1" == *=* ]]; do envs+=("$1"); shift; done
-  rm -f "${KARGS}"
-  env PATH="${R}/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 STUB_KLT_LOG="${KARGS}" ${envs[@]+"${envs[@]}"} \
+  rm -f "${KARGS}" "${NARGS}"
+  env PATH="${R}/bin:${PATH}" PYTHONDONTWRITEBYTECODE=1 STUB_KLT_LOG="${KARGS}" STUB_NETLIST_LOG="${NARGS}" ${envs[@]+"${envs[@]}"} \
     bash "${R}/scripts/run-lock-detector.sh" "$@" > "${T}/${name}.out" 2> "${T}/${name}.err"
   RUN_RC=$?
 }
@@ -225,6 +230,16 @@ if [ "${RUN_RC}" != 0 ] \
   && [ ! -e "${KARGS}" ] && zcat "${DONE2}/report-first-attempt.json.gz" | cmp -s - "${FIRST}" && cmp -s "${B}/klt-stderr.txt" "${DONE2}/klt-stderr.txt" && [ ! -e "${DONE2}.md" ]; then
   ok "resume on a complete report with a first-attempt archive already present: still refused, the archive and stderr log untouched"
 else failed "resume on a complete report with an archive rc=${RUN_RC}"; cat "${T}/complete-archive.out" "${T}/complete-archive.err" "${KARGS}" 2>/dev/null; fi
+
+# ---- 5. the derived lock_detector netlist is checked first: a failing check refuses before klt is called
+netlist_checked() { [ -s "${NARGS}" ] && [ "$(sed -n 1p "${NARGS}")" = --check ] && [ "$(sed -n 2p "${NARGS}")" = lock_detector ] && [ "$(wc -l < "${NARGS}")" = 2 ]; }
+if netlist_checked; then ok "every simulating mode runs design/netlist.sh --check lock_detector before anything else"
+else failed "design/netlist.sh --check lock_detector was not called: $(cat "${NARGS}" 2>/dev/null | tr '\n' ' ')"; fi
+run stale STUB_NETLIST_RC=1 STUB_REPORT="${FULL}" STUB_RC=0 grid1
+if [ "${RUN_RC}" != 0 ] && grep -qF "design/netlist/lock_detector.spice is stale against design/lock_detector.sch" "${T}/stale.err" \
+  && grep -qF "run design/netlist.sh" "${T}/stale.err" && [ ! -e "${KARGS}" ]; then
+  ok "a stale or off-record lock_detector netlist: refused naming design/netlist.sh, klt not called"
+else failed "stale netlist rc=${RUN_RC}"; cat "${T}/stale.out" "${T}/stale.err" "${KARGS}" 2>/dev/null; ls "${R}/sim/lock-detector/records/" 2>/dev/null; fi
 
 # Nothing reached the committed records.
 if [ -z "$(git -C "${SRC}" status --porcelain -- sim/lock-detector/records)" ]; then ok "sim/lock-detector/records untouched"
