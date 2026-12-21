@@ -663,3 +663,11 @@ all six declared nets, as before.
 
 **G8 keep-out**: `klt keepout-check` (margin 20 um, `--cells vco`) still reports 3 violations, the VCTRL pin-access
 stack, the same shapes as on `0abf2a03…`; the tie is on TopMetal2 and adds none. It is not part of item 3's verdict.
+
+### PFD and lock-detector routing (#665, 2026-12-21)
+
+Stream `3115dce0…` passes the curated deck (68 rules) and the native PDK deck (590/590
+required categories observed), both with zero violations. The commands above reproduce the
+reports with `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, native KLayout 0.30.12
+and IHP Open PDK v0.3.0. The crosscheck supplied `--deck-var threads=2`. The re-stamped
+manifest grades item 3 as `met`. ERC on the same stream reports `clean_partial` and zero findings.

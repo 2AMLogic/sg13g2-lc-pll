@@ -61,7 +61,7 @@ LVS_STREAM_SHA="$(sha256sum "${G}" | cut -d' ' -f1)"
 lvs_fresh_check() {
   "${PY}" -I "${ROOT}/scripts/lvs_fresh_check.py" "$@"
 }
-expect "PSN, PSP, VCP and VSS each connect on separate conductors, VCO ground on VSS, VCTRL on its own" ok \
+expect "integrated loop signals and supplies connect on separate conductors, with VCO ground on VSS" ok \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${G}"
 expect "committed LVS envelopes pin the shipped stream" ok lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}"
 

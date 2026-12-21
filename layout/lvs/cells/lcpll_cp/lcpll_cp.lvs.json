@@ -178,7 +178,7 @@
     {
       "layer": 8,
       "datatype": 22,
-      "shapes": 1157
+      "shapes": 1104
     },
     {
       "layer": 8,
@@ -188,7 +188,7 @@
     {
       "layer": 10,
       "datatype": 22,
-      "shapes": 1155
+      "shapes": 1040
     },
     {
       "layer": 10,
@@ -203,7 +203,7 @@
     {
       "layer": 30,
       "datatype": 22,
-      "shapes": 1359
+      "shapes": 1237
     },
     {
       "layer": 30,
@@ -223,7 +223,7 @@
     {
       "layer": 50,
       "datatype": 22,
-      "shapes": 1345
+      "shapes": 1340
     },
     {
       "layer": 50,
@@ -243,7 +243,7 @@
     {
       "layer": 67,
       "datatype": 22,
-      "shapes": 1234
+      "shapes": 1167
     },
     {
       "layer": 67,
@@ -302,7 +302,7 @@
     "engine": "klayout",
     "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "3828d1277b4a9441dce379a1a927d7d1e24160c3e43ea6947e6d8105c35c6b96",
+    "layout_sha256": "3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
     "reference_sha256": "99827833f70681faaf031e345f37730eeba9cb692f9eb46f59a149edfa9c213a",
     "extracted_netlist": null
   },
@@ -318,7 +318,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:3828d1277b4a9441dce379a1a927d7d1e24160c3e43ea6947e6d8105c35c6b96",
+      "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
       "role": "layout"
     },
     "klayout_version_mismatch": false

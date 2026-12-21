@@ -57,25 +57,13 @@
     "finding_count": 0
   },
   "body_verification": {
-    "status": "unverified",
+    "status": "verified",
     "reason": null,
-    "device_classes": [
-      "nfet",
-      "pfet"
-    ],
-    "device_count": 66,
+    "device_classes": [],
+    "device_count": 0,
     "inspected_count": 66,
-    "findings": [
-      {
-        "class": "nfet",
-        "device_count": 33
-      },
-      {
-        "class": "pfet",
-        "device_count": 33
-      }
-    ],
-    "finding_count": 2
+    "findings": [],
+    "finding_count": 0
   },
   "device_parameter_coverage": [
     {
@@ -136,10 +124,9 @@
     }
   ],
   "mismatches_omitted": false,
-  "mismatch_count": 12,
+  "mismatch_count": 10,
   "error_count": 6,
   "category_counts": {
-    "device.body_unverified": 2,
     "topology": 9,
     "topology.hierarchy_mismatch": 1
   },
@@ -148,7 +135,7 @@
   },
   "counts": {
     "nets": {
-      "layout": 201,
+      "layout": 37,
       "reference": 14,
       "matched": 0
     },
@@ -158,15 +145,13 @@
       "matched": 0
     },
     "pins": {
-      "layout": 7,
+      "layout": 6,
       "reference": 6,
       "matched": 0
     }
   },
   "pin_set_difference": {
-    "deck_synthesized_layout_pins": [
-      "vsubs"
-    ],
+    "deck_synthesized_layout_pins": [],
     "layout_only_pins": [],
     "layout_only_pins_count": 0,
     "layout_only_pins_truncated": false,
@@ -193,7 +178,7 @@
     {
       "layer": 8,
       "datatype": 22,
-      "shapes": 1157
+      "shapes": 1104
     },
     {
       "layer": 8,
@@ -203,7 +188,7 @@
     {
       "layer": 10,
       "datatype": 22,
-      "shapes": 1155
+      "shapes": 1040
     },
     {
       "layer": 10,
@@ -218,7 +203,7 @@
     {
       "layer": 30,
       "datatype": 22,
-      "shapes": 1359
+      "shapes": 1237
     },
     {
       "layer": 30,
@@ -238,7 +223,7 @@
     {
       "layer": 50,
       "datatype": 22,
-      "shapes": 1345
+      "shapes": 1340
     },
     {
       "layer": 50,
@@ -258,7 +243,7 @@
     {
       "layer": 67,
       "datatype": 22,
-      "shapes": 1234
+      "shapes": 1167
     },
     {
       "layer": 67,
@@ -317,7 +302,7 @@
     "engine": "klayout",
     "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "3828d1277b4a9441dce379a1a927d7d1e24160c3e43ea6947e6d8105c35c6b96",
+    "layout_sha256": "3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
     "reference_sha256": "8885b65328988b134a7f414ae7e480f274cf67d161aa33a3f5788d3d5c75d372",
     "extracted_netlist": null
   },
@@ -333,46 +318,12 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:3828d1277b4a9441dce379a1a927d7d1e24160c3e43ea6947e6d8105c35c6b96",
+      "content_hash": "sha256:3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea",
       "role": "layout"
     },
     "klayout_version_mismatch": false
   },
   "mismatches": [
-    {
-      "category": "device.body_unverified",
-      "severity": "warning",
-      "description": "33 NMOS device body terminal(s) were compared against the 'vsubs' deck-synthesized substrate net, not a real schematic net -- either no substrate-tap geometry is drawn, or the drawn tap's net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VSS, to resolve it; see docs/cli/extract.md, \"Coverage\")",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": null,
-        "class": "nfet"
-      },
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.body_unverified",
-      "severity": "warning",
-      "description": "33 PMOS device body terminal(s) were compared against an anonymous, KLayout-synthesized well net, not a real schematic net -- either no drawn or derived well-tap geometry exists, or the tap-connected net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VDD, to resolve it; see docs/cli/extract.md, \"Coverage\")",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": null,
-        "class": "pfet"
-      },
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
     {
       "category": "topology",
       "severity": "error",

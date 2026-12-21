@@ -12,19 +12,17 @@ fresh route whose geometry digest still matches. Dependency-free on purpose (no 
 # Blocks that differ only in cell name, .subckt and netlist file: (CELL, SUBCKT, NETLIST, ROUTE).
 # pfd and lock_detector are the sg13g2-pll subckts as carried in design/netlist/pll_top.spice
 # (adopted at the netlist level, pinned sg13g2-pll@e71ff61, see reuse.lock.json and layout/README.md).
-# ROUTE (#343): the charge pump and the loop filter are wired intra-cell by
-# layout/cells/routing.py (explicit legs for klt gen-compose: Metal3 verticals, Metal2
-# horizontals, plane changes at via ladders; a substrate-tie island where no MOS ring covers the
-# resistor bodies). Every other cell was trialled routed in #346 and stays placement-only: the
-# automatic router leaves 33 of 37 nets unrouted on the pfd, 18 of 23 on the lock detector,
-# 252 of 288 on the divider and 135 of 138 on the prescaler ("crosses already-routed net" etc.,
-# klayout-tools#6961; trials and reports in layout/routing/cells/).
+# CP and loop filter use the block planner. The PFD and lock detector use a single
+# row of MOS units with a separate Metal2 track per net. Both planners submit
+# explicit legs to gen-compose. The HBT cells still use placement-only generation.
+CHANNEL_CELLS = {"lcpll_pfd", "lcpll_lockdet"}
+
 TABLE = (
     ("lcpll_divider", "divider", "design/netlist/divider.spice", False),
     ("lcpll_cp", "cp", "design/netlist/cp.spice", True),
     ("lcpll_loopfilter", "loopfilter", "design/netlist/loopfilter.spice", True),
-    ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice", False),
-    ("lcpll_lockdet", "lock_detector", "design/netlist/pll_top.spice", False),
+    ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice", True),
+    ("lcpll_lockdet", "lock_detector", "design/netlist/pll_top.spice", True),
 )
 
 # The prescaler keeps its own generator module (layout/cells/prescaler.py: input_first placement of

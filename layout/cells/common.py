@@ -36,6 +36,7 @@ import sys
 import klayout.db as db
 
 from . import netlist, routing
+from .routing_contract import CHANNEL_CELLS
 from .netlist import PlanError, read_subckts  # noqa: F401  (re-exported)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -339,15 +340,15 @@ def _text_purpose(gid, port, net, drawing):
     return la, dt
 
 
-def port_net_label_sites(groups, reports, origins, ports=None, clear=False, metal=None):
+def port_net_label_sites(groups, reports, origins, ports=None, clear=False, metal=None, tap_port="TAP_N"):
     """{net: (x_um, y_um, layer, datatype)}: a drawn terminal of each wanted port net, block
     frame, on the SG13G2 metal text purpose (<layer>/25, #416) -- the first one, or (`clear`,
     routed cells) the one with the most room to the nearest terminal of another net and to the
     routed metal of other nets: the top-level generator lands a via tower and a 1 um wire on
     the labelled pin, so a label squeezed between neighbouring pads notches against them
-    (#343). A wanted bulk net that has a ring takes the ring's north port: clear ground."""
+    (#343). A bulk net takes the selected access port on its tap ring."""
     want = set(ports) if ports is not None else None
-    terms, taps = [], []      # (net, x, y, <layer>/<datatype>, (group, port)); taps: each ring's TAP_N
+    terms, taps = [], []      # (net, x, y, <layer>/<datatype>, (group, port))
     for g in groups:
         rep, o = reports[g["id"]], origins[g["id"]]
         pos = {p["name"]: p for p in rep["ports"]}
@@ -358,9 +359,9 @@ def port_net_label_sites(groups, reports, origins, ports=None, clear=False, meta
                               f"{p['layer']['layer']}/{p['layer']['datatype']}", (g["id"], t["port"])))
         if "tap_net" in g:
             for p in rep["ports"]:
-                if p["name"] == "TAP_N":
+                if p["name"] == tap_port:
                     taps.append((g["tap_net"], o["x"] + p["x_um"], o["y"] + p["y_um"],
-                                 f"{p['layer']['layer']}/{p['layer']['datatype']}", (g["id"], "TAP_N")))
+                                 f"{p['layer']['layer']}/{p['layer']['datatype']}", (g["id"], tap_port)))
     site = {}
     for net, x, y, drawing, who in terms:
         if (want is not None and net not in want) or (not clear and net in site):
@@ -379,7 +380,7 @@ def port_net_label_sites(groups, reports, origins, ports=None, clear=False, meta
             site[net] = (far, x, y, drawing, who)
     if clear:
         picked = {n: v[1:] for n, v in site.items()}
-        for net, x, y, drawing, who in taps:      # a ring's north port: metal-free ground around it
+        for net, x, y, drawing, who in taps:      # the routed access port of a closed ring
             if net in picked:
                 picked[net] = (x, y, drawing, who)
         site = picked
@@ -407,11 +408,11 @@ def _substrate_tie(block, devices, ring_nets):
             "tap_net": uncovered[0], "terminals": []}
 
 
-def pin_table(groups, reports, origins):
+def pin_table(groups, reports, origins, channel=False):
     """{block: routing.Block}: every port of every group that carries a net -- a terminal
-    pin via the group's terminals, and the north and west ring ports of a group's tap net
-    (one closed conductor: `routing.plan` lands the bulk star on the north port and ties
-    the west port to the device pins)."""
+    pin via the group's terminals, and the access ports on its closed tap ring.
+    The channel planner connects MOS rings at the west port. The block planner
+    also uses the north port for the bulk star."""
     blocks = {}
     for g in groups:
         rep, o = reports[g["id"]], origins[g["id"]]
@@ -419,8 +420,11 @@ def pin_table(groups, reports, origins):
         pos = {p["name"]: p for p in rep["ports"]}
         nets = {t["port"]: t["net"] for t in g["terminals"]}
         if "tap_net" in g:
+            # In a single MOS row the north ring port shares a gate's column.
+            # Its west port alone connects the continuous ring.
+            taps = ("TAP_W",) if channel and g["generator"] == "mos_array" else ("TAP_N", "TAP_W")
             for p in rep["ports"]:
-                if p["name"] in ("TAP_N", "TAP_W"):
+                if p["name"] in taps:
                     nets[p["name"]] = g["tap_net"]
         pins = [{"block": g["id"], "port": name, "x": o["x"] + pos[name]["x_um"],
                  "y": o["y"] + pos[name]["y_um"], "net": net, "dir": pos[name]["direction_deg"]}
@@ -453,6 +457,12 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
                   tap_flavors=ROUTE_TAP_RING_FLAVORS if route else TAP_RING_FLAVORS,
                   res_rows=2 if route else 1,
                   interior_channel=ROUTE_INTERIOR_CHANNEL_UM if route else 0.0)
+    channel = route and cell in CHANNEL_CELLS
+    if channel:
+        # Give each MOS terminal its own escape column.
+        for g in groups:
+            if g["generator"] == "mos_array":
+                g["params"].update(rows=1, cols=g["count"])
     if route:
         tie = _substrate_tie(cell, devices, {g.get("tap_net") for g in groups})
         if tie is not None:
@@ -500,7 +510,19 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     for g in groups:
         b = reports[g["id"]]["bbox_um"]
         sizes.append((g["id"], b["x1"] - b["x0"], b["y1"] - b["y0"]))
-    origins = shelf_pack(sizes, BLOCK_TARGET_WIDTH_UM, ROUTE_GROUP_SPACING_UM if route else GROUP_SPACING_UM)
+    if channel:
+        # Keep escape columns distinct across arrays. Fold the long pull-up resistor
+        # onto a shelf above them, with its west pin offset from the capacitor pin.
+        resistors = {g["id"] for g in groups if g["generator"] == "res_array"}
+        arrays = [s for s in sizes if s[0] not in resistors]
+        origins = shelf_pack(arrays, math.inf, ROUTE_GROUP_SPACING_UM)
+        row_y = max(h for _, _, h in arrays) + ROUTE_GROUP_SPACING_UM
+        for gid, width, height in sizes:
+            if gid in resistors:
+                origins[gid] = {"x": ROUTE_GROUP_SPACING_UM, "y": round(row_y, 3)}
+                row_y += height + ROUTE_GROUP_SPACING_UM
+    else:
+        origins = shelf_pack(sizes, BLOCK_TARGET_WIDTH_UM, ROUTE_GROUP_SPACING_UM if route else GROUP_SPACING_UM)
     if explicit_origins:
         for gid, o in explicit_origins.items():
             if gid not in origins:
@@ -521,10 +543,14 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
            "options": {"cell_name": cell, "output": f"{cell}.raw.gds"}}
     routing_rec, metal = None, None
     if route:
-        blocks = pin_table(groups, reports, origins)
+        blocks = pin_table(groups, reports, origins, channel=channel)
         order = sorted(blocks, key=lambda b: blocks[b].x0)
         rails = {g["tap_net"] for g in groups if "tap_net" in g}
-        conn, rejected, metal = routing.plan(blocks, order, rails, max(b.y1 for b in blocks.values()))
+        y_top = max(b.y1 for b in blocks.values())
+        if channel:
+            conn, rejected, metal = routing.channel_plan(blocks, y_top)
+        else:
+            conn, rejected, metal = routing.plan(blocks, order, rails, y_top)
         if rejected:
             # finish() gave up on a between-block leg of each of these nets. Nothing is drawn:
             # the router's own nearest-first completion would detour outside the modelled
@@ -574,7 +600,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     # Stamp port labels on a drawn terminal of each port net (SG13G2 metal text purpose /25).
     # A routed cell takes the terminal with the most clear ground (#343).
     sites = port_net_label_sites(groups, reports, origins, ports, clear=route,
-                                 metal=metal if route else None)
+                                 metal=metal if route else None, tap_port="TAP_W" if channel else "TAP_N")
     missing = [p for p in ports if p not in sites]
     ly = db.Layout()
     ly.read(os.path.join(out_dir, f"{cell}.raw.gds"))

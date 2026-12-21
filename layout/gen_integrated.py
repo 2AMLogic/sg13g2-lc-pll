@@ -48,6 +48,7 @@ ROOT = os.path.abspath(os.path.join(HERE, ".."))
 sys.path.insert(0, HERE)
 import gen_top  # noqa: E402
 from cells import common  # noqa: E402
+from cells.routing_contract import declared_routed  # noqa: E402
 
 BUILD = os.path.join(ROOT, "layout", "build")
 CELLS_DIR = os.path.join(BUILD, "cells")
@@ -83,9 +84,11 @@ PLACE = {
     "lcpll_prescaler": ("M0", (-123.87, PRESC_TOP_Y)),
     "lcpll_divider": ("R0", (445.0, -310.0)),
     "lcpll_loopfilter": ("R0", (-440.0, -430.0)),
-    "lcpll_pfd": ("R0", (-440.0, -230.0)),
+    # The single-row PFD fits above the charge pump. Keep the wider lock detector
+    # south of the loop filter and the external landing towers.
+    "lcpll_pfd": ("R0", (-440.0, -175.0)),
     "lcpll_cp": ("R0", (-380.0, -230.0)),
-    "lcpll_lockdet": ("R0", (-185.0, -280.0)),
+    "lcpll_lockdet": ("R0", (-185.0, -550.0)),
 }
 # net -> list of (cell, port).
 NETS = {
@@ -102,7 +105,7 @@ NETS = {
     "IREFPS": [("lcpll_prescaler", "IREF"), ("lcpll_divider", "IREF")],
 }
 TANK = ("VOP", "VON")
-ROUTED_CELLS = ("lcpll_cp", "lcpll_loopfilter")   # intra-cell wired by #343: dense pad rows
+ROUTED_CELLS = frozenset(declared_routed())
 
 # ---- Supplies and external pins (#344) -------------------------------------------------------------
 # Top-level landings: labelled pads on the south edge, 20 um below the loop-filter bottom edge
@@ -167,11 +170,8 @@ EXT_NETS = {
     "LOCK": {"mode": "ext", "ends": [("lcpll_lockdet", "LOCK")]},
 }
 
-# (net, cell, port) whose final approach segment must be HORIZONTAL (#344): the pfd's west-edge
-# pins share the x column -439.33 (VSS -229, REF -227.29, FB -223.97 are 1.7-3.3 um apart), so a
-# vertical Metal4 approach to one pin runs through its neighbours' pin stacks and shorts them
-# (found as a real erc.multiply_driven_net REF x VSS, not just a counted overlap). FB is one of
-# the pre-existing collision nets the issue asks to reroute; REF lands on the same edge.
+# Approach the PFD inputs horizontally on Metal5 and its supplies vertically
+# on Metal4. check-top-connectivity.py probes these endpoints on the stream.
 FINAL_HORIZONTAL = {
     # CP VSS and VOUT share a column. Approach VSS on Metal5 to clear VOUT on Metal4.
     ("VSS", "lcpll_cp", "VSS"),
