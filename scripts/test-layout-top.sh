@@ -13,6 +13,10 @@ T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
 # over a bare `refuse`: see the contract in scripts/lib-expect.sh.
 # shellcheck source=lib-expect.sh
 source "${ROOT}/scripts/lib-expect.sh"
+# vco_subtree_check(), the VCO subtree clip-and-diff check scripts/test-layout-vco.sh shares with
+# scripts/test-layout-top.sh: see scripts/lib-layout-vco.sh.
+# shellcheck source=lib-layout-vco.sh
+source "${ROOT}/scripts/lib-layout-vco.sh"
 VCO="${ROOT}/.fetched/sg13g2-vco/layout/vco.gds"; G="${ROOT}/layout/top.gds"
 # layout/gen_top.py's refusal on a VCO stream whose sha256 differs from reuse.lock.json.
 REFUSAL='gen_top: .* sha256 [0-9a-f]{64} != pinned [0-9a-f]{64}; refusing'
@@ -23,9 +27,7 @@ REFUSAL='gen_top: .* sha256 [0-9a-f]{64} != pinned [0-9a-f]{64}; refusing'
 expect "klayout importable under ${PY} -I" ok "${PY}" -I -c 'import klayout.db'
 expect "fetched VCO files verify" ok "${ROOT}/scripts/fetch-vco.sh" --verify
 expect "regenerated geometry == committed provenance" ok "${PY}" "${ROOT}/layout/gen_integrated.py" --check
-klt clip "${G}" --cell vco -o "${T}/placed.gds" >/dev/null 2>&1
-klt clip "${VCO}" --cell vco -o "${T}/pinned.gds" >/dev/null 2>&1
-expect "placed VCO subtree == pinned stream" ok klt diff "${T}/placed.gds" "${T}/pinned.gds"
+vco_subtree_check "placed VCO subtree == pinned stream" ok "${G}" "${VCO}"
 expect "committed stream sha256 == provenance" ok bash -c \
   "[ \"\$(sha256sum '${G}' | cut -d' ' -f1)\" = \"\$(jq -r .output.sha256 '${ROOT}/layout/provenance.json')\" ]"
 expect "attestation envelope passes" ok jq -e '.status=="pass" and .t1_item==2' "${ROOT}/manifests/layout.attest.json"
@@ -115,11 +117,10 @@ fi
 # negative controls. The fixture builder is guarded: a fixture that did not build is a harness
 # failure, not a passing negative control (the script has no set -e; #282).
 "${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
-klt clip "${T}/edited.gds" --cell vco -o "${T}/edited_clip.gds" >/dev/null 2>&1
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
-expect "NEG edited VCO cell detected" "refuse:^status: different" klt diff "${T}/edited_clip.gds" "${T}/pinned.gds"
+vco_subtree_check "NEG edited VCO cell detected" "refuse:^status: different" "${T}/edited.gds" "${VCO}"
 klt keepout-check "${T}/intr.gds" --forbidden "${T}/f.json" --margin 20 --cells vco --format json >"${T}/ko2.json" 2>/dev/null
 n2="$(jq '[.. | objects | select(has("kind"))] | length' "${T}/ko2.json" 2>/dev/null)"
 [ "${n2}" = 4 ] && { echo "PASS NEG extra keep-out intruder detected (4)"; pass=$((pass+1)); } || { echo "FAIL NEG intruder count '${n2}'"; bad=$((bad+1)); }
