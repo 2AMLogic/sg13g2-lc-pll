@@ -388,7 +388,7 @@
         "role": "source",
         "path": "reuse.lock.json",
         "passed": true,
-        "content_hash": "sha256:207346f4b5fd36e4461810ad87ec56e80dcada4dd3814160ed12b1ac68ba6992"
+        "content_hash": "sha256:9ef5ea96459e9b89a9eabf32a0518cf68e753cc912d0cf27c2c73136aa1b7732"
       },
       {
         "check": "present",
@@ -969,7 +969,7 @@
             "path": "reuse.lock.json",
             "scope": "repo"
           },
-          "content_hash": "sha256:207346f4b5fd36e4461810ad87ec56e80dcada4dd3814160ed12b1ac68ba6992"
+          "content_hash": "sha256:9ef5ea96459e9b89a9eabf32a0518cf68e753cc912d0cf27c2c73136aa1b7732"
         },
         {
           "path": {
@@ -979,7 +979,7 @@
           "content_hash": "sha256:4caddf618beb06cdd374c1273c555203666be51ad336449efd18f3f3f037ad3d"
         }
       ],
-      "content_hash": "sha256:93a3b9082336ad1c804fa60d9a19cf308df713c7bd1015f3f5837d367af1fc8e"
+      "content_hash": "sha256:0dfae71527a17d3885623a1bb21f33500ec7e5208e2899a5fe535af4953104ea"
     }
   }
 }

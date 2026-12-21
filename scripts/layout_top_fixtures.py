@@ -3,8 +3,9 @@
 
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
-Default mode (scripts/test-layout-top.sh) writes edited, intr, ind_intr, ind_touch, ind_shift,
-ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
+Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vco_gnd_cut,
+translated_ground, translated_ground_cut, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
+ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
 fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
 harness failure rather than a passing control.
@@ -14,6 +15,7 @@ side cut out. klt's own refusal status lines discriminate those, so they carry n
 Run as `python -I` with a python that can import klayout.
 """
 import sys
+from pathlib import Path
 import klayout.db as db
 
 
@@ -52,6 +54,105 @@ def cut_ring(ly, path):
     ring.clear(); ring.insert(kept); ly.write(path)
 
 
+def tm2_labels(ly, text):
+    """The VCO's own `text` labels on TopMetal2 (134/25), in top-level dbu coordinates."""
+    inst, = (i for i in ly.cell("lc_pll_top").each_inst() if i.cell.name == "vco")
+    return {inst.cplx_trans * (it.trans() * db.Point(it.shape().text_trans.disp))
+            for it in inst.cell.begin_shapes_rec(ly.layer(134, 25))
+            if it.shape().is_text() and it.shape().text_string == text}
+
+
+def translated_ground_label(source, path):
+    """Move only the ground text into a translated VCO child, preserving its physical location."""
+    ly = load_layout(source)
+    top, vco, li = ly.cell("lc_pll_top"), ly.cell("vco"), ly.layer(134, 25)
+    inst, = (i for i in top.each_inst() if i.cell == vco)
+    ground, = tm2_labels(ly, "0")
+    vss, = (db.Point(s.text_trans.disp) for s in top.shapes(ly.layer(67, 25)).each(db.Shapes.STexts)
+            if s.text_string == "VSS")
+    # The child's local text sits at the top-level VSS landing. A vector transform
+    # drops the child translation and falsely probes VSS even with the tie cut.
+    label, = (it.shape() for it in vco.begin_shapes_rec(li)
+              if it.shape().is_text() and it.shape().text_string == "0")
+    label.delete()
+    child = ly.create_cell("translated_ground_label")
+    child.shapes(li).insert(db.Text("0", db.Trans(vss.x, vss.y)))
+    p = inst.cplx_trans.inverted() * ground
+    vco.insert(db.CellInstArray(child.cell_index(), db.Trans(p - vss)))
+
+    # Also give the VCO instance a nonidentity placement, compensating in its own
+    # frame so every physical shape and label remains where it was before.
+    shift = db.Trans(10000, 20000)
+    vco.transform(shift.inverted())
+    inst.trans = inst.trans * shift
+    ly.write(path)
+
+    original, moved = load_layout(source), load_layout(path)
+    if tm2_labels(moved, "0") != {ground}:
+        sys.exit("translated-ground: ground label moved in the top-level frame; fixture cannot discriminate")
+    placed, = (i for i in moved.cell("lc_pll_top").each_inst() if i.cell.name == "vco")
+    if placed.trans == db.Trans():
+        sys.exit("translated-ground: VCO placement read back as identity; fixture cannot discriminate")
+    local_text, = (it.shape().text_trans.disp
+                   for it in placed.cell.begin_shapes_rec(moved.layer(134, 25))
+                   if it.shape().is_text() and it.shape().text_string == "0")
+    if db.Point(local_text) != vss:
+        sys.exit("translated-ground: ground text no longer sits at VSS in its child frame; fixture cannot discriminate")
+    for index in original.layer_indexes():
+        info = original.get_info(index)
+        before = db.Region(original.cell("lc_pll_top").begin_shapes_rec(index))
+        after = db.Region(moved.cell("lc_pll_top").begin_shapes_rec(moved.layer(info)))
+        if not (before ^ after).is_empty():
+            sys.exit(f"translated-ground: drawing geometry changed on {info}; fixture cannot discriminate")
+
+    # Check the router's layer-specific lookup in the VCO's own frame as well.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "layout"))
+    from gen_integrated import pins
+    local = placed.cplx_trans.inverted() * ground
+    if pins(moved, placed.cell, layer=134)["0"] != (134, local.to_dtype(moved.dbu)):
+        sys.exit("translated-ground: router did not locate the ground label in VCO coordinates; refusing")
+
+
+def conductor_faults(g, t):
+    """#670: VCTRL joined to the VCO ground, and the VCO ground tie cut. scripts/check-top-connectivity.py
+    must refuse both; each is guarded by proof that its edit landed on the conductor it targets."""
+    # 1: run a vertical TopMetal2 bridge from the VCTRL landing south to the VSS tie.
+    # This remains west of the VDDV strap instead of crossing it along the VCO's bottom edge.
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    vco_inst, = (i for i in top.each_inst() if i.cell.name == "vco")
+    vco_tm2 = db.Region(vco_inst.cell.begin_shapes_rec(li)).transformed(vco_inst.cplx_trans)
+    ctl, gnd = tm2_labels(ly, "VCTRL"), tm2_labels(ly, "0")
+    if len(ctl) != 1 or len(gnd) != 1:
+        sys.exit("vctrl-vss: %d TopMetal2 VCTRL and %d TopMetal2 `0` labels in the VCO, wanted one each; "
+                 "fixture cannot discriminate" % (len(ctl), len(gnd)))
+    a, b = ctl.pop(), gnd.pop()
+    vss, = (db.Point(s.text_trans.disp) for s in top.shapes(ly.layer(67, 25)).each(db.Shapes.STexts)
+            if s.text_string == "VSS")
+    south = vss.y - 20000
+    if (db.Region(db.Box(a.x - 500, a.y - 500, a.x + 500, a.y + 500)) & vco_tm2).is_empty():
+        sys.exit("vctrl-vss: no VCO TopMetal2 under VCTRL label; fixture cannot discriminate")
+    if (db.Region(db.Box(a.x - 500, south - 500, a.x + 500, south + 500)) & db.Region(top.shapes(li))).is_empty():
+        sys.exit("vctrl-vss: no top-level TopMetal2 at the VSS tie; fixture cannot discriminate")
+    top.shapes(li).insert(db.Box(a.x - 500, south - 500, a.x + 500, a.y + 500))
+    ly.write(t + "/vctrl_vss.gds")
+    # 2: the top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
+    # below the `0` landing: the VCO ground no longer reaches the VSS landing.
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    window = db.Region(db.Box(b.x - 5000, b.y - 200000, b.x + 5000, b.y - 190000))
+    own = db.Region(top.shapes(li))
+    if (own & window).is_empty():
+        sys.exit("vco-gnd-cut: no top-level TopMetal2 in the cut window; fixture cannot discriminate")
+    top.shapes(li).clear()
+    top.shapes(li).insert(own - window)
+    cut_path = t + "/vco_gnd_cut.gds"
+    ly.write(cut_path)
+
+    translated_ground_label(g, t + "/translated_ground.gds")
+    translated_ground_label(cut_path, t + "/translated_ground_cut.gds")
+
+
 def vco_scaffold(g, t):
     ly = load_layout(g)   # 1: a shape inside the VCO cell
     vco_edit(ly, t + "/vco_edited.gds")
@@ -66,6 +167,7 @@ def main(g, t):
     vco_edit(ly, t + "/edited.gds")
     ly = load_layout(g)
     keepout_intruder(ly, t + "/intr.gds")
+    conductor_faults(g, t)   # #670: VCTRL shorted to VSS; the VCO ground tie cut
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard

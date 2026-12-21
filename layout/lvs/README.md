@@ -1,7 +1,7 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `0abf2a03…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 17 nets, 68 devices and 5 pins matched out of 2878 / 1059 / 21 layout and 493 / 984 / 9 reference.**
-The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (#343, below); a per-cell match is not a top-level verdict. Latest top-level run: the last section ("Re-run on klt 0.10.10 with the VCO resistors bound", 2026-12-21); the tool gaps `2AMLogic/klayout-tools#7855` and `#7856` are closed and read as fixed there, and what is left is layout: the four placement-only cells (#665) and top-level connections. Nothing here is a top-level `match`.
+**Item 4 stays `unmet`. Both top-level reports (`top.lvs.json`, runset engine on the raw cards; `top.subckt.lvs.json`, runset engine on the subckt-call reference) record `mismatch` on the shipped stream `3828d127…`: `top.lvs.json` with zero matched nets; `top.subckt.lvs.json` with 17 nets, 70 devices and 5 pins matched out of 2877 / 1058 / 20 layout and 514 / 1033 / 9 reference.**
+The two routed loop cells (`lcpll_cp`, `lcpll_loopfilter`) are `match` against their own `.subckt` references (#343, below); a per-cell match is not a top-level verdict. Latest top-level run: the last section ("VCO pin bump and ground tie", 2026-12-21), where the VCO's `TE` and `RE` resistors pair and the layout-only pin `0` is gone; the tool gaps `2AMLogic/klayout-tools#7855` and `#7856` are closed and read as fixed in the section before it, and what is left is layout: the four placement-only cells (#665) and top-level connections. Nothing here is a top-level `match`.
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -10,8 +10,9 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
 ## Inputs
 
 - `build_reference.py` -> `top.reference.spice`: `design/netlist/pll_top.spice` (item 1) plus a `vco`
-  subckt made from the device cards of the pinned `sg13g2-vco@17e49a8` `design/vco.spice` (the
-  pinned file is a testbench whose `.subckt vco` header is commented out). Cards are verbatim except
+  subckt made from the device cards of the pinned `sg13g2-vco@bbed39f` `design/vco.spice` (the
+  pinned file is a testbench whose `.subckt vco` header is commented out; the header names the commit from
+  `reuse.lock.json`). Cards are verbatim except
   node `0` -> port `VSS`; port order follows the `XVCO VCTRL VOP VON VDDV VSS vco` call. Nothing is resized.
 - `request.json`: curated-deck request, `layout/top.gds` (`lc_pll_top`) vs `top.reference.spice` (`pll_top`).
 - `request.runset.json` (raw cards) and `request.runset.subckt.json` (`form: subckt-call`): `engine: klayout-runset`
@@ -453,3 +454,61 @@ Still not a `match`, so the top-level swapped-net negative control is still not 
 flip). Item 4 stays `unmet`; `manifests/sg13g2-lc-pll.signoff.json` is not touched. What a `match` still needs:
 the four cells routed (#665), the `DN` / `FB` conductor separated, and a top-level tie of the VCO ground pin `0`
 (its exposure upstream, `2AMLogic/sg13g2-vco#427`, is not in the pinned `17e49a8`).
+
+## VCO pin bump and ground tie (#670, 2026-12-21, top level `klt 0.10.10.dev175+g9d5339f659a0`, klayout 0.30.12)
+
+`reuse.lock.json` moved the VCO to `sg13g2-vco@bbed39f`, whose stream exposes its ground `0` as a TopMetal2
+landing, and `layout/gen_integrated.py` ties that landing to the `VSS` landing (`layout/README.md`).
+`layout/top.gds` is `sha256:3828d127…` (was `0abf2a03…`). Every committed envelope under `layout/lvs/` was re-run
+on it from its own directory with the commands recorded above: the two top-level requests with the host `klt`
+(the `0.10.10` line of the previous section), the ten cell requests with the recorded build
+`0.9.3.dev5517+g9fff520e45e2` (klayout 0.30.13). `scripts/lvs_fresh_check.py` reports all 12 pinning `3828d127…`.
+
+**The reference moved with the layout, for two reasons.** `top.reference.spice` is `build_reference.py`'s output, so
+its header now names `bbed39f` (the commit is read from the lock, no longer hardcoded). And the committed file had
+not been rebuilt since `e660442` replaced the divider's M/A counters, so the rebuild also brought the `divider`
+cards up to the current item-1 netlist: reference `sg13_hv_nmos` 365 -> 391, `sg13_hv_pmos` 363 -> 386, nets 493 ->
+514, devices 984 -> 1033. Every earlier top-level section above therefore compared against a reference that
+pre-dated that netlist change; not addressed here beyond rebuilding it.
+
+| `top.subckt.lvs.json` | `0abf2a03…`, committed reference (previous section) | `3828d127…`, control: previous reference body | `3828d127…`, committed reference |
+|---|---|---|---|
+| `status` | `mismatch` | `mismatch` | **`mismatch`** |
+| nets layout / reference / matched | 2878 / 493 / 17 | 2877 / 493 / 17 | 2877 / 514 / 17 |
+| devices layout / reference / matched | 1059 / 984 / 68 | 1058 / 984 / **70** | 1058 / 1033 / **70** |
+| pins layout / reference / matched | 21 / 9 / 5 | **20** / 9 / 5 | **20** / 9 / 5 |
+| `mismatch_count` | 5251 | 5244 | 5314 |
+| `device.unmatched`, `net.unmatched` | 1905, 3325 | 1900, 3324 | 1949, 3345 |
+| layout-only pins | 16, starting with `0` | 15 | 15 |
+
+The control column is a one-off scratch run of the same request against the committed reference with only its
+header changed (`c2b55917…` body); it is not committed. It isolates the layout: the right-hand column differs from
+it only through the reference's divider cards.
+
+**What the tie changed, read from the envelope.**
+
+- **`VCO.TE` and `VCO.RE` pair.** Both leave `device.unmatched` (reference side), and the layout loses the net
+  `0` and its pin: layout nets 2878 -> 2877, layout pins 21 -> 20, the `pin '0' of circuit 'lc_pll_top' is present
+  only on the layout side` warning is gone. The conductor check in `scripts/check-top-connectivity.py` shows the
+  VCO's TopMetal2 `0` landing on the `VSS` conductor.
+- **The layout census loses its one `ptap1`** (1059 -> 1058 devices, `coverage.checked` no longer lists `ptap1`).
+  Before the tie that device was an unmatched layout device with no reference counterpart, on the top-level guard
+  ring. The runset deck was not read; the tie is the only layout change that touches it, the ring's net now also
+  carrying the VCO's `0` text.
+- **Still `mismatch`, and still not a verdict on the tie's neighbours.** Nets `RE` / `VCO.RE` and `TE` / `VCO.TE`
+  stay "paired but their connectivity differs", as before: other devices on those nets do not pair
+  (`VCO.L1` is still the one VCO device without a counterpart). `VCO.XQ1`-`XQ4`, the 32 `SG13_HV_SVARICAP`,
+  `L2` and `RREF` pair as in the previous section. Everything else unmatched on the reference side is in the
+  four placement-only cells (#665), now counted against the rebuilt divider cards; `power_connectivity` stays
+  `unchecked` ("does not apply", not "verified").
+
+`top.lvs.json` (raw cards) keeps its verdict and its 164 `reference.unresolved_subckt_call`; its layout side
+moves with the stream (2877 nets, 1058 devices, 20 pins, still 0 matched).
+
+**Per-cell envelopes.** `status`, `counts`, `mismatch_count` and category counts are identical to the previous
+envelope for all ten: `lcpll_cp.flatten` and `lcpll_loopfilter` (`curated sg13g2`) are `match`, the other eight
+`mismatch`, with the readings recorded in the sections above. Only the pinned stream and the producer line moved.
+
+Item 4 stays `unmet`; `manifests/sg13g2-lc-pll.signoff.json` is regenerated for items 2 and 3 only. What a `match`
+still needs: the four cells routed (#665), the `DN` / `FB` conductor separated, and the VCO-internal pairs around
+`TE` / `RE`.

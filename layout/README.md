@@ -237,12 +237,13 @@ the guard ring; `VDDV` is its own branch (spec section 5): one 4 um TopMetal2 st
 VCO's TopMetal2 VDD bar, never joined on-chip to `VDD` (TopMetal2/TopVia1/2 are outside the keep-out's forbidden set,
 so it crosses legally); `REF`, `IREFCP` and `LOCK` are stubs from labelled landings to their block pins. A supply leg's
 collision check excludes shapes the generator drew for the same net and obstacle polygons carrying that net's own label
-(net evidence, not assertion); cell internals stay counted. Not routed: the VCO's ground pin `0` -- Metal1 ~21 um inside
-the keep-out with no top-metal conductor above it, unreachable without forbidden metal (2AMLogic/sg13g2-vco#427;
-VCTRL access is sg13g2-vco#314).
+(net evidence, not assertion); cell internals stay counted. The VCO ground is tied too (since #670): one
+4 um TopMetal2 strap (`routes.VCO_GND`, 672 um, 0 collisions) from the `VSS` landing -- whose tower now rises to
+TopMetal2 -- to the VCO's TopMetal2 `0` landing at (66, -104) um, on a fixed path 20 um below the landings and up
+into the pin from the south. Nothing is left unrouted (`provenance.json` `not_routed` is empty).
 
 **Return paths (spec section 5, honest state).** One drawn `VSS` reaches every block, the tie-offs and the guard ring:
-the loop-filter ground, the (untied) VCO tank ground and the digital return currents are **not yet separated** -- the
+the loop-filter ground, the VCO tank ground (on the same return since #670) and the digital return currents are **not yet separated** -- the
 quiet-vs-digital return split section 5 asks for needs its own floorplan decision (recorded for #38); `VDDV` isolation
 is drawn (own strap, own landing, never joined to `VDD` on-chip).
 
@@ -276,14 +277,17 @@ needs item 4's LVS supply pairing (#37).
   requested in sg13g2-vco#420 plus the buffer of spec §6 Q1 (a `spec/` decision, not layout work). PEX delta is #41. Treat
   I6 as open; the spec is not edited here.
 - **Keep-out is violated by exactly one net.** `klt keepout-check` (Metal1-5, margin 20) reports 3 violations, all the VCTRL
-  pin-access stack (Metal3/4/5 at the VCO's Metal3-only VCTRL pin, about 57 um inside the bbox). Tank routes are on TopMetal1,
-  outside the forbidden set. VCO change requested: sg13g2-vco#314 (landed upstream as `54b72f8c`, not yet in the pinned
-  `17e49a8`; a lock bump also clears these 3, see #279); tank pins requested in sg13g2-vco#420; tool gap: klayout-tools#5198.
-- **Route collisions.** The generator records 32 overlapping polygons in `provenance.json`
-  under `routes.<net>.collisions`. These include routed-cell pin towers landing on existing
+  pin-access stack (Metal3/4/5 at the VCO's Metal3 VCTRL pin, about 57 um inside the bbox: the 0.7 um Metal3 and Metal4
+  pads at (0, -57) um and the 1 um Metal5 leg into the pin). Tank routes are on TopMetal1, the VDDV and VCO-ground straps
+  on TopMetal2, all outside the forbidden set. The pinned stream carries the TopMetal2 VCTRL pin sg13g2-vco#314 asked for
+  since #670; VCTRL keeps its Metal3 pin and this route (moving it is #37's). Tank pins requested in sg13g2-vco#420 are
+  in the stream too and not adopted (#345).
+- **Route collisions.** The generator records 33 overlapping polygons in `provenance.json`
+  under `routes.<net>.collisions` (32 before #670: VCTRL's leg now also passes over the Metal5 pad of the VCO's own
+  VCTRL pin stack). These include routed-cell pin towers landing on existing
   metal. The overlap count alone cannot establish electrical isolation.
   `scripts/check-top-connectivity.py` extracts metal and via connectivity from the shipped stream
-  and probes the labelled pins of PSN, PSP, VCP and VSS.
+  and probes the labelled pins of PSN, PSP, VCP, VSS (including the VCO's TopMetal2 `0`) and VCTRL.
 - **Via1 coverage after Metal1 trimming.** The generator subtracts Metal1 within 0.18 um of a
   foreign polygon, then compares the surviving pad with the Via1 cut drawn by the stack.
   `provenance.json` records each uncovered cut's center and area under `metal1_pad_trim.below_via`.
@@ -470,3 +474,54 @@ the divider from the east on Metal5 to clear both the M0 ground tie and the INP 
 - Per-cell LVS: both routed cells read `status: match` (`lvs/README.md` for the envelopes, the
   `flatten_reference` treatment of `cp`'s hierarchy, the `pfet` census answer and the swapped-net
   negative controls).
+
+## VCO pin bump and ground tie (#670, 2026-12-21)
+
+**Pin.** `reuse.lock.json` moves `2AMLogic/sg13g2-vco` from `17e49a8` to `bbed39febdbf36854b7246c527c8da043912d09b`
+(upstream `main`, 2026-12-17; after the ground-pin commit `c044f5bb`, sg13g2-vco#427, and the pin commits
+`54b72f8c` / `e71a0a62`). Each consumed file was re-hashed at that commit: `layout/vco.gds` `937e5b16…` -> `0f859c95…`,
+`layout/vco_manifest.json` `dbfd64b9…` -> `11d4dbf4…`; `design/vco.spice`, `design/vco.sch` and the inductor model are
+unchanged, so no simulation input moved (`sim/vco-smoke/records/20261221-bbed39f-ngspice47-noopiter.md`). The stream is
+placed unmodified; `scripts/test-layout-top.sh` still clips the `vco` subtree out of `layout/top.gds` and diffs it against
+the fetched stream.
+
+**Layout.** `gen_integrated.py` ties the VCO ground: a 4 um TopMetal2 strap from the `VSS` landing (its tower now rises to
+TopMetal2) to the VCO's TopMetal2 `0` landing at (66, -104) um. The path is fixed, not searched: the VDDV strap at x = 0
+splits TopMetal2 below the VCO in two, so the strap runs 20 um below the landings and climbs into the pin from the south
+(672 um, 0 collisions, `routes.VCO_GND`). The pinned stream now labels `0`, `VCTRL`, `OUTP` and `OUTN` twice each, and
+`pins()` keeps the first label per name in layer order -- which the new stream permutes (`VCTRL` resolves to its TopMetal2
+pin, not its Metal3 one). The generator therefore takes `0` on TopMetal2 and `VCTRL` on Metal3 by layer (`VCO_PIN_LAYER`);
+`OUTP`/`OUTN` keep their core pads, so VOP/VON (110.775 / 102.775 um, 9.53 / 8.85 fF estimated) are unchanged. VCTRL
+keeps the path it had before the bump, fixed in the generator: on the new stream the least-collision search ties that path
+with one that runs VCTRL's Metal5 leg over the loop filter's VSS cap plate, which a metal-only probe showed joining VCTRL
+to VSS -- a short its overlap count reads the same as a same-net pad (3 either way). `scripts/check-top-connectivity.py`
+now requires the VCO's TopMetal2 `0` to sit on the VSS conductor and VCTRL on a conductor of its own, with two fixtures
+in `scripts/layout_top_fixtures.py` (VCTRL joined to the VCO ground; the tie cut) that it must refuse.
+
+**Toolchain and regeneration.** The six loop cells were rebuilt with the recorded build
+(`KLT_CMD=uvx … @9fff520e45e2 klt`, `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, PDK `ihp-sg13g2`
+`fetched:0.3.0`): `layout/gen_cells.py --check` exits 0, so the cells inside the new stream are the committed ones and the
+stream moved only for the VCO and the tie. `gen_integrated.py --write` replaced `layout/top.gds`:
+sha256 `3828d127…` (was `0abf2a03…`), geometry digest `3aae9db4…`; `--check` passes. Evidence re-pinned to it:
+`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json` (`evidence.2`/`evidence.3`), the signoff record
+(`klayout-tools==0.9.1`), `layout/drc/*`, `layout/erc/top.erc.json` and all 12 LVS envelopes (`scripts/lvs_fresh_check.py`:
+12 reports pin the shipped stream). Items 2 and 3 stay `met`, item 4 `unmet`.
+
+- **Keep-out**: `klt keepout-check` (margin 20, `--cells vco`) still reports exactly 3 intrusions, the VCTRL stack
+  (Metal3 and Metal4 pads at (0, -57) um, the Metal5 leg from the keep-out edge), same count and shapes as on `0abf2a03…`;
+  the tie adds none. Top-metal clearance to the IND/NoRCX markers: 23.00 um (`scripts/indclear.py`), unchanged.
+- **DRC** (`klt 0.9.3.dev5517`, klayout 0.30.13, decks unchanged from the previous run): curated **clean**, 0 violations,
+  68 rules; native **clean**, 0 violations, 590/590 rule categories asserted. Coverage unchanged (clean for covered
+  layers). Run log: [`drc/README.md`](drc/README.md).
+- **ERC** (same build, `layout/erc/supply-spec.json` with its VCO tie disclosure corrected): `erc_status: clean_partial`,
+  0 findings, 1/1 island on all six nets. The `0` text the VCO carries on `8/25` produces no finding. The tie itself is not
+  declared to the ERC (`vco_substrate_tie` stays in the disclosed undeclared classes): that is #38's.
+- **LVS** (`top.subckt.lvs.json`, `klt 0.10.10.dev175`): still `mismatch`; `VCO.TE` and `VCO.RE` now pair (70 devices
+  matched, was 68) and the layout pin `0` is gone (20 layout pins, was 21). Details and the reference-netlist change it
+  rides on: [`lvs/README.md`](lvs/README.md).
+- **Smoke**: `scripts/run-vco-smoke.sh` wrote
+  [`20261221-100810-bbed39f.md`](../sim/vco-smoke/records/20261221-100810-bbed39f.md), `DOES NOT OSCILLATE / run failed`
+  on the pinned `ngspice-47` -- the step-start operating-point regression of #567, as on the old pin
+  (`20261018-024845-17e49a8.md`). The same bench with its documented `.option noopiter gminsteps=20` returns
+  4.2133 / 4.1968 / 3.7971 GHz, identical to the `ngspice-46` record for `17e49a8`
+  ([note](../sim/vco-smoke/records/20261221-bbed39f-ngspice47-noopiter.md)).

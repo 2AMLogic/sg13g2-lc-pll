@@ -625,3 +625,41 @@ unchecked rules, 14 declared-but-unmodelled rules and the same 39 `layers_in_str
 clean for covered layers. `layout/erc/top.erc.json` was re-run on the same stream with the same build
 (`klt erc layout/top.gds layout/erc/supply-spec.json --top lc_pll_top --format json`): `erc_status: clean_partial`,
 0 findings, 1/1 island on all six declared nets, as before.
+
+## VCO pin bump and ground tie re-run (#670, 2026-12-21): still clean on both engines
+
+**Layout changed.** `reuse.lock.json` moves the VCO to `sg13g2-vco@bbed39f`, whose stream exposes its ground `0` as a
+TopMetal2 landing, and `gen_integrated.py` ties that landing to the `VSS` landing with a 4 um TopMetal2 strap
+(`layout/README.md`). `layout/top.gds` moves to `sha256:3828d127…` (was `0abf2a03…`). Items 2 and 3 were re-stamped
+in the same pass (`manifests/layout.attest.json`, `manifests/sg13g2-lc-pll.json` `evidence.2`/`evidence.3`, this
+report, the crosscheck below and the signoff record).
+
+```
+klt drc layout/drc/request.json --format json > layout/drc/top.drc.json   # exit 0 = clean
+klt drc layout/top.gds --deck sg13g2 --engine both --pdk sg13g2 --pdk-root layout/build/pdk \
+    --deck-file layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/drc/ihp-sg13g2.drc \
+    --expect-rule-categories-file layout/drc/native_rule_categories.txt \
+    --format json -o layout/drc/top.crosscheck.json                       # exit 0
+klt drc --check layout/drc/top.drc.json                                   # match
+klt drc --check layout/drc/top.crosscheck.json                            # match
+```
+
+`klt 0.9.3.dev5517+g9fff520e45e2` (the build of the previous run, from its git pin), KLayout Python 0.30.13, native
+KLayout 0.30.12, PDK `ihp-sg13g2` `fetched:0.3.0`, input `sha256:3828d127…`, curated deck `sha256:b2634caf…`, native
+deck `ihp-sg13g2.drc` `sha256:0620b737…` and tree `sha256:3715ff58…` (decks unchanged; only the input moved).
+
+| Engine | Result |
+|---|---|
+| native (`ihp-sg13g2.drc`) | **0 violations, `status: clean`**, 590/590 declared rule categories asserted (`coverage_assertion.satisfied: true`). |
+| curated (`sg13g2`) | **0 violations, `status: clean`**, 68 rules checked. |
+
+The new strap (TopMetal2 and the VSS landing's TopVia1 / TopMetal1 / TopVia2 levels) is part of this clean verdict:
+`topmetal2.width.1`, `topmetal2.space.1`, `topmetal2.enclosing.topvia2.1`, `topvia1.*`, `topvia2.*` and
+`topmetal1.*` are among the 68 rules. Coverage is unchanged in shape: `NW.b1`, `pSD.c`, `pSD.c1`, `pSD.d` and
+`pSD.d1` unchecked, 14 declared-but-unmodelled rules, the same 39 `layers_in_stream_without_rules`. Clean means clean
+for covered layers. `layout/erc/top.erc.json` was re-run on the same stream with the same build and
+`layout/erc/supply-spec.json` (VCO tie disclosure corrected): `erc_status: clean_partial`, 0 findings, 1/1 island on
+all six declared nets, as before.
+
+**G8 keep-out**: `klt keepout-check` (margin 20 um, `--cells vco`) still reports 3 violations, the VCTRL pin-access
+stack, the same shapes as on `0abf2a03…`; the tie is on TopMetal2 and adds none. It is not part of item 3's verdict.
