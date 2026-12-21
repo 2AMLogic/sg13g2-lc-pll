@@ -4,7 +4,7 @@ Parses the committed netlist (klt netlist output, generated - do not edit by han
 networks for the `mcounter` and `acounter` subcircuits and evaluates them as a synchronous
 zero-delay boolean model: every flop in `mcounter` (/2/3 prescaler q0, q0_b, q0n_q, q1; half-rate
 3-bit down counter u0-u2; registered terminal-count pair tc_q/tcn_q driving TC/TCN through
-inv2x_hv) and `acounter` (7-stage thermometer shift register MC=s1, s2-s7) samples its D network
+inv2x_hv) and `acounter` (7-stage thermometer shift register MC=s1, s2-s7; MC is the QN pin of the s1 flop since issue #97) samples its D network
 at the same CKL edge. Load value, count sequence, terminal-count decode and reload behaviour all
 come from the parsed netlist, not from a typed equation list.
 
@@ -128,6 +128,12 @@ class Cell:
     def latch(self, v):
         self.state = {q: v[d] for d, q in self.flops}
 
+    def output(self, net):
+        """Value of a flop output net: its Q, or its QN as the complement of Q."""
+        if net in self.state:
+            return self.state[net]
+        return 1 - self.state[self.qn_of[net]]
+
 
 class DividerCounters:
     """mcounter + acounter of the divider, clocked together on CKL.
@@ -161,7 +167,7 @@ class DividerCounters:
             "dtn": vm["DTN"],
             "tc": vm["TC"],
             "tcn": vm["TCN"],
-            "mc": self.a.state["MC"],
+            "mc": self.a.output("MC"),
         }
 
     def tick(self):

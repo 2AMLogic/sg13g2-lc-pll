@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: divider -- post-prescaler divider: CML to CMOS, M/A pulse-swallow counter, retimed feedback pulse. N = 8 M + A (prescaler P = 8/9), A in [0, 7], every integer N reachable with M >= A; N = 100 is M = 12 (1100), A = 4 (100). CK (the converter output) drives a buffer, one inv2x_hv then three in parallel (issue #199: inv_hv stages left CKL with 0.3 to 0.4 ns edges at 125 C, which every flop's internal clock inverters add to), onto CKL, the counter clock: the registered-flag counters (issue #61) load the converter about twice as heavily as the old ones. FB is TC retimed by one CKL flop (one CK period wide). IREF is the prescaler reference node.
+sg13g2-lc-pll :: divider -- post-prescaler divider: CML to CMOS, M/A pulse-swallow counter, retimed feedback pulse. N = 8 M + A (prescaler P = 8/9), A in [0, 7], every integer N reachable with M >= A; N = 100 is M = 12 (1100), A = 4 (100). CK (the converter output, one inv2x_hv inside cml2cmos) drives a buffer, two inv2x_hv in parallel then four in parallel (issue #199: inv_hv stages left CKL with 0.3 to 0.4 ns edges at 125 C, which every flop's internal clock inverters add to; issue #97: the converter's second inverter is dropped, this buffer grew by one stage of drive and the modulus-control flop takes MC from its QN pin, so MC reaches the prescaler about 0.4 ns earlier at SLOW/125 C), onto CKL, the counter clock: the registered-flag counters (issue #61) load the converter about twice as heavily as the old ones. FB is TC retimed by one CKL flop (one CK period wide). IREF is the prescaler reference node.
 }
 G {}
 K {}
@@ -44,6 +44,11 @@ C {lab_pin.sym} 2360 0 0 0 {name=l101 lab=CK}
 C {lab_pin.sym} 2440 0 2 0 {name=l102 lab=ckb}
 C {lab_pin.sym} 2380 -40 0 0 {name=l103 lab=VDD}
 C {lab_pin.sym} 2420 40 2 0 {name=l104 lab=VSS}
+C {inv2x_hv.sym} 2400 200 0 0 {name=XBA2}
+C {lab_pin.sym} 2360 200 0 0 {name=l117 lab=CK}
+C {lab_pin.sym} 2440 200 2 0 {name=l118 lab=ckb}
+C {lab_pin.sym} 2380 160 0 0 {name=l119 lab=VDD}
+C {lab_pin.sym} 2420 240 2 0 {name=l120 lab=VSS}
 C {inv2x_hv.sym} 3000 0 0 0 {name=XBB}
 C {lab_pin.sym} 2960 0 0 0 {name=l105 lab=ckb}
 C {lab_pin.sym} 3040 0 2 0 {name=l106 lab=CKL}
@@ -59,6 +64,11 @@ C {lab_pin.sym} 4160 0 0 0 {name=l113 lab=ckb}
 C {lab_pin.sym} 4240 0 2 0 {name=l114 lab=CKL}
 C {lab_pin.sym} 4180 -40 0 0 {name=l115 lab=VDD}
 C {lab_pin.sym} 4220 40 2 0 {name=l116 lab=VSS}
+C {inv2x_hv.sym} 4800 0 0 0 {name=XBE}
+C {lab_pin.sym} 4760 0 0 0 {name=l121 lab=ckb}
+C {lab_pin.sym} 4840 0 2 0 {name=l122 lab=CKL}
+C {lab_pin.sym} 4780 -40 0 0 {name=l123 lab=VDD}
+C {lab_pin.sym} 4820 40 2 0 {name=l124 lab=VSS}
 C {ipin.sym} -900 -200 0 0 {name=p1 lab=INP}
 C {ipin.sym} -900 -100 0 0 {name=p2 lab=INN}
 C {ipin.sym} -900 0 0 0 {name=p3 lab=IREF}

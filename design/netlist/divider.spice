@@ -21,9 +21,11 @@ XM CKL M0 M1 M2 M3 TC TCN VDD VSS mcounter
 XA CKL TC TCN A0 A1 A2 MC VDD VSS acounter
 XFB TC CKL FB VDD VSS dff_tg_hv
 XBA CK ckb VDD VSS inv2x_hv
+XBA2 CK ckb VDD VSS inv2x_hv
 XBB ckb CKL VDD VSS inv2x_hv
 XBC ckb CKL VDD VSS inv2x_hv
 XBD ckb CKL VDD VSS inv2x_hv
+XBE ckb CKL VDD VSS inv2x_hv
 .ends
 
 * expanding   symbol:  cml2cmos.sym # of pins=6
@@ -38,8 +40,8 @@ XBD ckb CKL VDD VSS inv2x_hv
 *.iopin VSS
 XQT tail IREF te VSS npn13G2v Nx=4 El=1
 XRT te VSS VSS rppd w=2u l=4.4u m=1 b=0
-XCC1 INP gp cap_cmim w=14u l=14u m=1
-XCC2 INN gn cap_cmim w=14u l=14u m=1
+XCC1 INN gp cap_cmim w=14u l=14u m=1
+XCC2 INP gn cap_cmim w=14u l=14u m=1
 XRB1 vb gp VSS rhigh w=0.5u l=15.35u m=1 b=0
 XRB2 vb gn VSS rhigh w=0.5u l=15.35u m=1 b=0
 XRV1 VDD vb VSS rhigh w=0.5u l=15.35u m=1 b=0
@@ -48,10 +50,9 @@ XM1 d1 gp tail VSS sg13_hv_nmos w=10u l=0.5u ng=1 m=1
 XM2 cmo gn tail VSS sg13_hv_nmos w=10u l=0.5u ng=1 m=1
 XP1 d1 d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XP2 cmo d1 VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
-XI1 xin cmob VDD VSS inv_hv
-XI2 cmob CK VDD VSS inv_hv
+XI1 xin CK VDD VSS inv2x_hv
 XCI1 cmo xin cap_cmim w=8u l=8u m=1
-XRF1 xin cmob VSS rhigh w=0.5u l=30.8u m=1 b=0
+XRF1 xin CK VSS rhigh w=0.5u l=30.8u m=1 b=0
 .ends
 
 
@@ -133,8 +134,8 @@ XM2 m2a m2b Du2 VDD VSS nand2_hv
 *.opin MC
 *.iopin VDD
 *.iopin VSS
-XS1 D1 CK MC VDD VSS dff_tg_hv
-XS2 D2 CK s2 VDD VSS dff_tg_hv
+XS1 D1N CK MCQ MC VDD VSS dff_tg_hv_qn
+XS2 D2 CK s2 s2n VDD VSS dff_tg_hv_qn
 XS3 D3 CK s3 VDD VSS dff_tg_hv
 XS4 D4 CK s4 VDD VSS dff_tg_hv
 XS5 D5 CK s5 VDD VSS dff_tg_hv
@@ -153,9 +154,10 @@ XT6A A2 A1 t6n VDD VSS nand2_hv
 XT6 t6n t6 VDD VSS inv_hv
 XT7N A2 A1 A0 t7n VDD VSS nand3_hv
 XD7 TCN t7n D7 VDD VSS nor2_hv
-XL1A TC t1 l1a VDD VSS nand2_hv
-XL1B TCN s2 l1b VDD VSS nand2_hv
-XL1Y l1a l1b D1 VDD VSS nand2_hv
+XNT1 t1 t1n VDD VSS inv_hv
+XL1A TCN t1n l1a VDD VSS nor2_hv
+XL1B TC s2n l1b VDD VSS nor2_hv
+XL1Y l1a l1b D1N VDD VSS nor2_hv
 XL2A TC t2 l2a VDD VSS nand2_hv
 XL2B TCN s3 l2b VDD VSS nand2_hv
 XL2Y l2a l2b D2 VDD VSS nand2_hv
@@ -207,19 +209,6 @@ XBQ SB Q VDD VSS inv_hv
 *.iopin VSS
 XMP Y A VDD VDD sg13_hv_pmos w=10u l=0.5u ng=1 m=1
 XMN Y A VSS VSS sg13_hv_nmos w=4u l=0.5u ng=1 m=1
-.ends
-
-
-* expanding   symbol:  inv_hv.sym # of pins=4
-** sym_path: .fetched/sg13g2-pll/design/inv_hv.sym
-** sch_path: .fetched/sg13g2-pll/design/inv_hv.sch
-.subckt inv_hv A Y VDD VSS
-*.ipin A
-*.opin Y
-*.iopin VDD
-*.iopin VSS
-XMP Y A VDD VDD sg13_hv_pmos w=5u l=0.5u ng=1 m=1
-XMN Y A VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
 .ends
 
 
@@ -276,6 +265,19 @@ XMP1 midp A VDD VDD sg13_hv_pmos w=5u l=0.5u ng=1 m=1
 XMP2 Y B midp VDD sg13_hv_pmos w=5u l=0.5u ng=1 m=1
 XMN1 Y A VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
 XMN2 Y B VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
+.ends
+
+
+* expanding   symbol:  inv_hv.sym # of pins=4
+** sym_path: .fetched/sg13g2-pll/design/inv_hv.sym
+** sch_path: .fetched/sg13g2-pll/design/inv_hv.sch
+.subckt inv_hv A Y VDD VSS
+*.ipin A
+*.opin Y
+*.iopin VDD
+*.iopin VSS
+XMP Y A VDD VDD sg13_hv_pmos w=5u l=0.5u ng=1 m=1
+XMN Y A VSS VSS sg13_hv_nmos w=2u l=0.5u ng=1 m=1
 .ends
 
 

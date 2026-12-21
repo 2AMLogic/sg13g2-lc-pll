@@ -99,8 +99,9 @@ def _run_load(a_code, width, pre_state, subs=None):
     if subs is None:
         subs = csm.subckts(_read())
     c = csm.Cell(subs, "acounter")
-    # arbitrary pre-state for every flop except MC, then one load clock (TC = 1), then free-run (TC = 0)
-    for k, q in enumerate(sorted(q for _, q in c.flops if q != "MC")):
+    # arbitrary pre-state for every flop except the MC stage, then one load clock (TC = 1), then free-run (TC = 0)
+    mc_q = next(q for _, q in c.flops if q == "MC" or c.qn_of.get("MC") == q)
+    for k, q in enumerate(sorted(q for _, q in c.flops if q != mc_q)):
         c.state[q] = (pre_state >> k) & 1
     ext = {"CK": 0}
     for i in range(width):
@@ -108,11 +109,13 @@ def _run_load(a_code, width, pre_state, subs=None):
     load = dict(ext, TC=1, TCN=0)
     hold = dict(ext, TC=0, TCN=1)
     c.latch(c.settle(load))
-    mc_hist = [c.state["MC"]]
+    mc_hist = [c.output("MC")]
     for _ in range(2 ** width + 3):
         c.latch(c.settle(hold))
-        mc_hist.append(c.state["MC"])
-    return mc_hist, c
+        mc_hist.append(c.output("MC"))
+    # the stages are MC (taken from QN since issue #97, so its flop idles at Q = 1) and the Q of every other flop
+    stage = [c.output("MC")] + [c.state[q] for _, q in c.flops if q != mc_q]
+    return mc_hist, stage, c
 
 
 def test_acounter_mc_high_for_exactly_a_clocks():
@@ -120,10 +123,10 @@ def test_acounter_mc_high_for_exactly_a_clocks():
     aw = _code_width(subs["divider"][0], "A")
     for a in range(2 ** aw):
         for pre in range(2 ** aw):
-            hist, c = _run_load(a, aw, pre, subs)
+            hist, stage, _c = _run_load(a, aw, pre, subs)
             assert sum(hist) == a, "A = %d (pre-state %d): MC history %s" % (a, pre, hist)
             assert hist[:a] == [1] * a and not any(hist[a:]), "A = %d: MC not a single run of A ones: %s" % (a, hist)
-            assert all(v == 0 for k, v in c.state.items()), "counter did not hold at zero for A = %d" % a
+            assert all(v == 0 for v in stage), "counter did not hold at zero for A = %d" % a
 
 
 if __name__ == "__main__":
