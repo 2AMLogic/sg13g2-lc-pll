@@ -571,6 +571,123 @@ def cmd_legs(root):
     ok = rejected == ["M", "N"]
     print(("PASS" if ok else "FAIL") + f" NEG legs: plan() names the nets of the undrawn legs: {rejected}")
     fail += 0 if ok else 1
+
+    # #665: the fallbacks the denser loop cells need, on stubs of an mos_array block (unit
+    # origin X, Y: source at X+0.21 facing west, gate at X+0.67 facing north, drain at
+    # X+1.13 facing east, rows 5.32 um apart; every pad 0.42 um, so a gate pad sits 0.46 um
+    # from its unit's source and drain pads).
+    def unit(r, c, nets):
+        X, Y = 3.74 * c, 5.32 * r
+        return [pin("arr", f"U{r}{c}_S", nets[0], X + 0.21) | {"y": Y + 1.0, "dir": 180},
+                pin("arr", f"U{r}{c}_G", nets[1], X + 0.67) | {"y": Y + 2.71, "dir": 90},
+                pin("arr", f"U{r}{c}_D", nets[2], X + 1.13) | {"y": Y + 1.0, "dir": 0}]
+
+    def seeded(pins):
+        metal = R._Metal()
+        for p in pins:
+            metal.add(R.H_ROLE, p["net"], [R._pad(p)])
+            metal.add(R.V_ROLE, p["net"], [R._pad(p)])
+        return metal
+
+    def on_model(metal, leg):
+        """Every rectangle of a drawn leg is on the model (a ripped-up leg is not)."""
+        return id(leg) in metal.own and all(r in metal.rects[(pl, n)] for pl, n, rs in metal.own[id(leg)] for r in rs)
+
+    def ends(leg, *ports):
+        return {leg["from_pin"]["port"], leg["to_pin"]["port"]} == set(ports)
+
+    # 1. A column chain past a gate pad: two source pins share a column with a foreign gate
+    #    0.46 um east between them, so the straight Metal3 chain is not free; the chain jogs
+    #    through the gap west of its column and stays on the vertical plane.
+    pins = unit(0, 0, ("N", "g0", "d0")) + unit(1, 0, ("N", "g1", "d1"))
+    arr = R.Block("arr", (-1.25, -1.25, 2.59, 7.42), pins)
+    chain = [p for p in pins if p["net"] == "N"]
+    metal = seeded(pins)
+    ok = R._straight(metal, "N", chain[0], chain[1], R.V_ROLE) is None
+    print(("PASS" if ok else "FAIL") + " legs: a straight chain 0.46 um from a gate pad is not free")
+    fail += 0 if ok else 1
+    leg = R._draw_chain(metal, arr, "N", chain[0], chain[1], (R.H_ROLE, R.V_ROLE), {})
+    ok = leg is not None and on_model(metal, leg) and leg.get("layer_role") == R.V_ROLE and ends(leg, "U00_S", "U10_S")
+    print(("PASS" if ok else "FAIL") + f" legs: the chain jogs west of its column on {R.V_ROLE}: {leg and leg['waypoints_um']}")
+    fail += 0 if ok else 1
+
+    # 2. A link no strip can draw: the gate of a unit fenced in by its own source and drain
+    #    pads, reached from a drain pin a row below. _join finds no strip; the maze path does,
+    #    and rip() takes the leg back out whole.
+    pins = unit(0, 0, ("s0", "g0", "N")) + unit(0, 1, ("s1", "g1", "N")) \
+        + unit(1, 0, ("s2", "g2", "d2")) + unit(1, 1, ("s3", "N", "d3"))
+    arr = R.Block("arr", (-1.25, -1.25, 6.33, 12.74), pins)
+    a = next(p for p in pins if p["port"] == "U01_D")
+    b = next(p for p in pins if p["port"] == "U11_G")
+    metal = seeded(pins)
+    ok = R._join(metal, arr, "N", b, a, (R.H_ROLE, R.V_ROLE)) is None
+    print(("PASS" if ok else "FAIL") + " legs: no one-bend strip reaches the fenced-in gate")
+    fail += 0 if ok else 1
+    leg = R._link(metal, arr, "N", [b], [a], (R.H_ROLE, R.V_ROLE))
+    ok = ends(leg, "U11_G", "U01_D") and on_model(metal, leg)
+    print(("PASS" if ok else "FAIL") + f" legs: the maze links it: {leg['waypoints_um']}")
+    fail += 0 if ok else 1
+    metal.rip(leg)
+    ok = not on_model(metal, leg) and R._link(metal, arr, "N", [b], [a], (R.H_ROLE, R.V_ROLE)) is not None
+    print(("PASS" if ok else "FAIL") + " legs: rip() takes a leg out of the model whole, and it redraws")
+    fail += 0 if ok else 1
+
+    # 3. A link the links drawn before it wall in: _draw_link takes those out of the model,
+    #    draws it, then redraws them; every task ends with a leg on the model. The refusal is
+    #    staged (a _link that fails for N while b's leg stands in for the congestion).
+    pins = unit(0, 0, ("a", "g", "b")) + unit(0, 1, ("N", "g", "b")) \
+        + unit(1, 0, ("c", "g", "d")) + unit(1, 1, ("N", "g", "d"))
+    arr = R.Block("arr", (-1.25, -1.25, 6.33, 12.74), pins)
+    metal, drawn, calls = seeded(pins), {}, []
+    real_link = R._link
+
+    def staged(metal, block, net, new, joined, planes):
+        calls.append(net)
+        if net == "N" and any(n == "b" for _, n, _ in sum(metal.own.values(), [])):
+            raise R.PlanError("staged: b's leg walls N in")
+        return real_link(metal, block, net, new, joined, planes)
+
+    tasks = [(0.0, n, [ps[0]], ps[1:]) for n in ("N", "b", "d") for ps in [[x for x in pins if x["net"] == n]]]
+    with mock.patch.object(R, "_link", staged):
+        for t in sorted(tasks, key=lambda t: t[1], reverse=True):
+            R._draw_link(metal, arr, t, (R.H_ROLE, R.V_ROLE), drawn, 0, {id(t)})
+    ok = (len(drawn) == 3 and all(on_model(metal, leg) for _, leg in drawn.values())
+          and calls.count("N") == 2 and calls.count("b") == 2)
+    print(("PASS" if ok else "FAIL") + f" legs: a walled-in link rips up its blockers and they redraw: {calls}")
+    fail += 0 if ok else 1
+
+    # 4. A substrate-tie island: its net has no device pin anywhere, only the ring's two
+    #    ports, so _cover could never wire them; intra() gives the ring one leg itself, and a
+    #    ring whose net has a device pin somewhere is left to the tie and _cover as before.
+    isle = [pin("isle", "TAP_N", "sub!", 1.5) | {"y": 2.5}, pin("isle", "TAP_W", "sub!", 0.21) | {"dir": 180}]
+    block = R.Block("isle", (0.0, 0.0, 3.84, 2.84), isle)
+    legs = R.intra(seeded(isle), block, {"sub!"}, set())
+    ok = (len(legs) == 1 and legs[0][0] == "sub!" and ends(legs[0][1], "TAP_N", "TAP_W")
+          and R.intra(seeded(isle), block, {"sub!"}, {"sub!"}) == [])
+    print(("PASS" if ok else "FAIL") + " legs: an island net with no device pin gets one leg; a ring net with one gets none here")
+    fail += 0 if ok else 1
+
+    # 5. A top escape: a pin with a foreign gate above its column keeps its strip options;
+    #    with no strip out of either side it leaves through a maze path to the block's top
+    #    line, and finish() draws the between-block leg on it.
+    pins = unit(0, 0, ("s", "g", "d")) + unit(1, 0, ("N", "g", "d")) + [pin("e", "P1", "N", 11.0)]
+    blocks = {"arr": R.Block("arr", (-1.25, -1.25, 2.59, 12.74), pins), "e": R.Block("e", (10.0, 0.0, 14.0, 2.0), pins[-1:])}
+    mid = next(p for p in pins if p["port"] == "U10_S")
+    metal = seeded(pins)
+    opts = R._options(metal, blocks["arr"], mid)
+    ok = opts and all(o.side in ("E", "W") for o in opts)
+    print(("PASS" if ok else "FAIL") + " legs: a pin with a free strip keeps its strip options (no top escape)")
+    fail += 0 if ok else 1
+    with mock.patch.object(R.Block, "bands", lambda *a, **k: []):
+        opts = R._options(metal, blocks["arr"], mid)
+    ok = len(opts) == 1 and opts[0].side == "T" and (opts[0].x, opts[0].y) == (opts[0].mid[-1][0], blocks["arr"].y1 + 1.0)
+    print(("PASS" if ok else "FAIL") + f" legs: with no strip, the pin escapes to the block's top line: {[(o.side, o.x, o.y) for o in opts]}")
+    fail += 0 if ok else 1
+    with mock.patch.object(R.Block, "bands", lambda *a, **k: []):
+        legs = R.finish(metal, blocks, ["arr", "e"], R.inter(metal, blocks, ["arr", "e"], {"N": [mid, pins[-1]]}, set()), blocks["arr"].y1)
+    ok = len(legs) == 1 and legs[0][0] == "N" and legs[0][1] is not None and ends(legs[0][1], "U10_S", "P1")
+    print(("PASS" if ok else "FAIL") + f" legs: finish() draws the between-block leg on a top escape: {len(legs)} leg")
+    fail += 0 if ok else 1
     return 1 if fail else 0
 
 
