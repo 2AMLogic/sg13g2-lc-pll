@@ -48,22 +48,30 @@ def test_publish_restores_reports_on_replace_error(tmp_path, monkeypatch):
     second.write_bytes(b"old second")
     fresh = tmp_path / "staged-first.json"
     fresh.write_bytes(b"new first")
+    outputs = [
+        lvs_replay.StagedReport(fresh, first, "true", tmp_path),
+        lvs_replay.StagedReport(tmp_path / "missing.json", second, "true", tmp_path),
+    ]
     with pytest.raises(FileNotFoundError):
-        lvs_replay.publish(
-            [(fresh, first), (tmp_path / "missing.json", second)], stream, digest
-        )
+        lvs_replay.publish(outputs, stream, digest)
     assert first.read_bytes() == b"old first"
     assert second.read_bytes() == b"old second"
 
 
 STUB = """#!/usr/bin/env python3
-import json, os, sys
+import hashlib, json, os, sys
 from pathlib import Path
 
 args = sys.argv[1:]
 assert args[0] == "lvs"
 if args[1] == "--check":
-    assert Path(args[2]).is_file()
+    report = json.loads(Path(args[2]).read_bytes())
+    top = report["top"]
+    assert Path(sys.argv[0]).name == ("top-klt" if top == "chip" else "cell-klt")
+    reference = Path(report["reference"])
+    if hashlib.sha256(reference.read_bytes()).hexdigest() != report["environment"]["reference_sha256"]:
+        print("reference hash changed", file=sys.stderr)
+        sys.exit(3)
     if os.environ["REPLAY_TEST"] == "check-failed" and args[2].endswith("top.subckt.lvs.json"):
         print("reference drift", file=sys.stderr)
         sys.exit(3)
@@ -81,6 +89,8 @@ assert args[args.index("--format") + 1] == "json"
 out = Path(args[args.index("-o") + 1])
 status = "match" if engine == "klayout" else "mismatch"
 mode = os.environ["REPLAY_TEST"] if args[1] == "request.runset.subckt.json" else "ok"
+if mode == "late-reference-change":
+    Path("cells/filter/reference.spice").write_text("* changed during top-level comparison")
 if mode == "error":
     print("native engine failed", file=sys.stderr)
     sys.exit(1)
@@ -89,9 +99,11 @@ if mode == "missing":
 if mode == "bad-json":
     out.write_text("{")
     sys.exit(3)
+reference = Path(request["reference"]["netlist"])
 report = dict(schema_version=3, engine=engine, top=top, status=status,
-              layout=request["layout"]["file"], reference="reference.spice",
-              environment={"layout_sha256": os.environ["STREAM_HASH"]},
+              layout=request["layout"]["file"], reference=str(reference),
+              environment={"layout_sha256": os.environ["STREAM_HASH"],
+                           "reference_sha256": hashlib.sha256(reference.read_bytes()).hexdigest()},
               counts={k: dict(layout=1, reference=1, matched=1) for k in ("devices", "nets", "pins")})
 if mode == "stale":
     report["environment"]["layout_sha256"] = "0" * 64
@@ -113,6 +125,7 @@ sys.exit(0 if status == "match" or mode == "wrong-exit" else 3)
         "wrong-layout",
         "wrong-exit",
         "check-failed",
+        "late-reference-change",
     ],
 )
 def test_staged_replay(tmp_path, mode):
@@ -125,6 +138,8 @@ def test_staged_replay(tmp_path, mode):
     cell.mkdir(parents=True)
     stream = layout / "top.gds"
     stream.write_bytes(b"stream")
+    for directory in (cell, layout / "lvs"):
+        (directory / "reference.spice").write_text(f"* {directory.name} reference")
     reports = []
     for directory, request, report in [
         (cell, "request.flatten.json", "filter.flatten.lvs.json"),
@@ -136,7 +151,8 @@ def test_staged_replay(tmp_path, mode):
             "layout": {
                 "file": os.path.relpath(stream, directory),
                 "top": "filter" if directory == cell else "chip",
-            }
+            },
+            "reference": {"netlist": "reference.spice"},
         }
         if ".runset." in request:
             spec["engine"] = "klayout-runset"
@@ -186,3 +202,5 @@ def test_staged_replay(tmp_path, mode):
             assert "native engine failed" in result.stderr
         if mode == "check-failed":
             assert "reference drift" in result.stderr
+        if mode == "late-reference-change":
+            assert "reference hash changed" in result.stderr

@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 from contextlib import ExitStack
+from dataclasses import dataclass
 from decimal import Decimal
 from pathlib import Path
 
@@ -96,22 +97,37 @@ def validate(staged, report, spec, rc, digest):
     return envelope["status"]
 
 
+@dataclass(frozen=True)
+class StagedReport:
+    path: Path
+    destination: Path
+    tool: str
+    request_dir: Path
+
+
 def publish(outputs, stream, digest):
-    # Serialize the short publication step for replays sharing a checkout.
     lock = os.open(LVS, os.O_RDONLY)
     try:
         fcntl.flock(lock, fcntl.LOCK_EX)
+        # Inputs may have changed during later comparisons or while waiting for the lock.
+        for output in outputs:
+            run_klt(
+                [output.tool, "lvs", "--check", str(output.path)],
+                output.request_dir,
+                (0,),
+            )
         if hashlib.sha256(stream.read_bytes()).hexdigest() != digest:
             sys.exit("lvs-replay: layout/top.gds changed during the replay")
         with ExitStack() as rollback:
-            for staged, report in outputs:
-                previous = staged.with_suffix(".previous")
+            for output in outputs:
+                report = output.destination
+                previous = output.path.with_suffix(".previous")
                 if report.exists():
                     os.link(report, previous)
                     rollback.callback(previous.replace, report)
                 else:
                     rollback.callback(report.unlink, missing_ok=True)
-                staged.replace(report)
+                output.path.replace(report)
             rollback.pop_all()
     finally:
         os.close(lock)
@@ -162,9 +178,8 @@ def main():
             print(f"Replaying {request.relative_to(ROOT)}", flush=True)
             rc = run_klt([*command, str(staged)], request.parent, (0, 3))
             status = validate(staged, report, spec, rc, digest)
-            run_klt([command[0], "lvs", "--check", str(staged)], request.parent, (0,))
             print(f"{report.relative_to(ROOT)}: {status}", flush=True)
-            outputs.append((staged, report))
+            outputs.append(StagedReport(staged, report, command[0], request.parent))
         publish(outputs, stream, digest)
     print(f"Refreshed {len(outputs)} LVS reports for {digest}")
 
