@@ -8,6 +8,31 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-21
+
+- **PR #683**: fix(design): put the adopted lock_detector pull-up body on VSS
+- **PR #682**: docs: refresh the roadmap to 2026-12-21
+- **PR #681**: feat(layout): replay the committed LVS comparisons in one command
+- **PR #678**: feat(layout): channel-route the PFD and lock detector
+- **PR #675**: feat(layout): add maze fallback, rip-up and top escapes to the routing planner
+- **PR #673**: feat(layout): tie VCO ground on the bumped sg13g2-vco pin and re-pin the evidence
+- **PR #671**: test(sim): record the stage-2 grid and trace its divide-by-99 corners
+- **PR #669**: test(layout): bind VCO resistors and refresh top-level LVS envelopes
+- **PR #668**: test: share the VCO clip-and-diff check between layout harnesses
+- **PR #666**: feat(layout): route the charge pump; both routed cells match LVS
+- **PR #664**: test(sim): record nominal divider power and stage-2 submission status
+- **PR #662**: docs(sim): retire the stale smoke-record clause and re-stamp item 9
+- **Issue #680** (closed): Replace the manual LVS refresh command list with a replay command
+- **Issue #677** (closed): design: resolve the adopted SG13G2 lock-detector pull-up substrate connection
+- **Issue #670** (closed): layout: bump the sg13g2-vco pin past 17e49a8 (ground 0, VCTRL and tank nodes on top metal) and tie the VCO ground at the top level
+- **Issue #667** (closed): Share the VCO subtree comparison in both layout harnesses
+- **Issue #343** (closed): layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
+
+### 2026-12-20
+
+- **PR #661**: test: tamper the VCO GDS in the CI fetch harness, not the scaffold
+- **Issue #641** (closed): Move the tampered VCO GDS verifier check into the CI fetch harness
+
 ### 2026-12-19
 
 - **PR #659**: refactor: reuse shared generated-file helpers for divider requests

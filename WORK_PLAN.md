@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-21T13:43:50Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T23:29:18Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -32,7 +32,6 @@ _None._
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
-- **#677**: design: resolve the adopted SG13G2 lock-detector pull-up substrate connection
 
 ## Ready
 
@@ -53,13 +52,12 @@ Issues currently being built (`loom:building`).
 - **#88**: G6: measure transient-noise cost versus run length for method T
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
 - **#665**: layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343)
-- **#677**: design: resolve the adopted SG13G2 lock-detector pull-up substrate connection
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#678**: feat(layout): channel-route the PFD and lock detector
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -79,7 +77,6 @@ Issues carrying `loom:curated`.
 - **#178**: Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler *(curated)* *(held)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
 - **#665**: layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343) *(curated)*
-- **#677**: design: resolve the adopted SG13G2 lock-detector pull-up substrate connection *(curated)*
 
 ## Proposed (Architect / Hermit)
 
@@ -97,13 +94,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 8 |
+| Important | 7 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 4 |
+| In Progress (`loom:building`) | 3 |
 | Held, no other bucket | 3 |
-| PRs awaiting review | 1 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 9 |
+| Curated | 8 |
 | Architect / Hermit proposals | 3 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
