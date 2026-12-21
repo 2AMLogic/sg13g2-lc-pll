@@ -18,6 +18,7 @@ import corner_set  # noqa: E402  (the spec C-grid, defined once in sim/corner_se
 FAMILIES = ("mos", "mim", "hbt")  # this body holds HV MOS, MIM caps and HBTs
 W0, TSTOP = "40n", "120n"
 MAX_UNITS = 5  # units per batch job under --batch-set (--max-units-per-job is not applied there, klayout-tools #4889)
+FB_RISES = {"name": "fbr", "crossings": {"signal": "v(fb)", "level": 1.65, "edge": "rise", "from": W0, "max": 50}}
 
 
 def req(stage):
@@ -117,6 +118,8 @@ def res_stage2(m40=False):
     d["options"]["osdi_preload"] = corner_set.osdi_preload("r3_cmc.osdi")
     d["options"]["ngspice_init"] = ["set ngbehavior=hsa"]
     d["_comment"].append("RESISTOR LOADING (issue #164): same 18 stage-2 sub-corners as request-stage2.json, plus cornerRES.lib (SLOW/TYP/FAST = res_wcs/res_typ/res_bcs) and the r3_cmc OSDI. Stage 1 (135 points, independent MOS x MIM x HBT axes) has no resistor axis and is not re-run.")
+    d["measurements"].append(FB_RISES)
+    d["_comment"].append("FB EDGE SERIES (issue #97): fbr = times of every FB rising crossing of 1.65 V from 40 ns (issue #2868), so a null tfb can be read as fewer than four edges with 20 ns spacing (window ended too early), wrong spacing (wrong division) or no edge (absent division); tfb stays the graded divide check.")
     if m40:
         d["corners"]["temperature_c"] = [-40]
         d["options"]["timeout_s"] = 1800
