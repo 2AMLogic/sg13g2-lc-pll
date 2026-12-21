@@ -34,17 +34,19 @@ def check(stream):
                      for shape in owner.shapes(layout.layer(n, 25)).each(db.Shapes.STexts)
                      if shape.text_string == pin]
             (number, point), = set(sites)
-            point = inst.trans * point if inst else point
         else:
             # The VCO's labels sit in its own sub-cells and it names `0` on Metal1 and TopMetal2,
-            # VCTRL on TopMetal2 and Metal3: take the one on `vco_layer`, in top-level coordinates.
-            sites = {(vco_layer, it.trans() * it.shape().text_trans.disp)
+            # VCTRL on TopMetal2 and Metal3: take the one on `vco_layer`. Transform the text as a
+            # point in the VCO's frame so its child-cell translations are applied.
+            sites = {it.trans() * db.Point(it.shape().text_trans.disp)
                      for it in owner.begin_shapes_rec(layout.layer(vco_layer, 25))
                      if it.shape().is_text() and it.shape().text_string == pin}
             if len(sites) != 1:
                 raise ValueError(f"{cell}.{pin} has {len(sites)} labels on layer {vco_layer}, expected one")
-            number, p = sites.pop()
-            point = db.Point(round(p.x), round(p.y))
+            number, point = vco_layer, sites.pop()
+        # The extractor's conductors are in the top-level frame.
+        if inst:
+            point = inst.cplx_trans * point
         net = extractor.probe_net(layers[number], point)
         if net is None:
             raise ValueError(f"{cell}.{pin} has no conductor")

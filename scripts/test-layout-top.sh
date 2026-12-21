@@ -125,6 +125,14 @@ expect "NEG VCTRL joined to VCO ground (and so VSS) refused" \
 expect "NEG cut VCO ground tie refused" \
   "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vco_gnd_cut.gds"
+# The two translated-label fixtures preserve all drawn shapes. The child's local label is
+# at the VSS landing, while its physical position is the VCO ground pin. The VCO instance
+# is also translated with an offsetting change to its cell frame.
+expect "translated VCO ground label with intact tie connects" ok \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground.gds"
+expect "NEG translated VCO ground label with cut tie refused" \
+  "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground_cut.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.

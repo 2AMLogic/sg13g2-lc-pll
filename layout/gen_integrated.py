@@ -251,7 +251,8 @@ def pins(ly, cell, layer=None):
         for it in cell.begin_shapes_rec(li):
             s = it.shape()
             if s.is_text():
-                p = it.trans() * s.text_trans.disp
+                # The label is a point, so instance translations must move it.
+                p = it.trans() * db.Point(s.text_trans.disp)
                 out.setdefault(s.text_string, (info.layer, db.DPoint(p.x * ly.dbu, p.y * ly.dbu)))
     return out
 
