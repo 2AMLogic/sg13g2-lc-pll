@@ -10,12 +10,17 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
                                         it on the PDK-free PR runner
   legs      <root>                      routing.finish() / plan() report a between-block leg no end
                                         pair could draw (#343); pure python, no klayout, PDK or klt
+  hbt       <root>                      the planner on a bjt_array block: track grid, emitter plates as
+                                        obstacles, the detour trunk, a terminal stubbed at a right angle
+                                        and the per-rectangle spacing test (#665); pure python
+  endpoints <root> <scratch>            render turned endpoints with gen-compose and check metal clearance
+  emitters  <root> <scratch>            join two emitters on a PDK-generated npn13G2v array
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
                                         a partial fresh routing record is refused, a placement-only
                                         compose exit 3 fails; needs klayout, no PDK or klt
 
 Run as `python -I scripts/layout_cells_check.py <subcommand> ...`; every subcommand but `routing`
-and `legs` needs `klayout` (layout/cells/common.py imports it).
+and `legs`/`hbt` needs `klayout` (layout/cells/common.py imports it).
 """
 import collections
 import json
@@ -730,8 +735,291 @@ def cmd_legs(root):
     return 1 if fail else 0
 
 
+def cmd_hbt(root):
+    """The planner on a bjt_array block (#665): its track grid, the PDK HBT's emitter plate as
+    an obstacle, the maze on the grid alone, the detour over the block when every track is
+    taken, a resistor terminal leaving its port at a right angle, and the per-rectangle
+    spacing test. Pure python; needs neither klayout nor a PDK."""
+    _setup(root)
+    from cells import routing as R
+
+    fail = 0
+
+    def check(ok, what):
+        nonlocal fail
+        print(("PASS" if ok else "FAIL") + " " + what)
+        fail += 0 if ok else 1
+
+    def hbt_block(rows, cols):
+        """A rows x cols npn13G2V array in the generator's frame (unit pitch 9.74 x 9.2 um,
+        ports B/E/C on the unit's centre column), with a bias net on the base of every even
+        unit and the emitter of every odd one, a supply on the even units' collectors, a
+        two-pin net per odd unit and one net per fourth column across the rows."""
+        pins, plates = [], []
+        for r in range(rows):
+            for c in range(cols):
+                X, Y = 9.74 * c, 9.2 * r
+                if c % 2 == 0:
+                    b, e, col = "IB", f"n{r}{c}", "VDD"
+                else:
+                    b, e, col = f"n{r}{c - 1}", "IB", f"x{c}" if c % 4 == 3 else f"q{r}{c}"
+                for t, net, dy in (("B", b, 1.775), ("E", e, 3.6), ("C", col, 5.425)):
+                    pins.append({"block": "arr", "port": f"Q{r}{c}_{t}", "net": net, "x": X + 3.87, "y": Y + dy, "dir": 90})
+                plates.append((R.H_ROLE, e, [(X + 2.7, Y + 2.82, X + 5.04, Y + 4.38)]))
+        blk = R.Block("arr", (0.0, 0.0, 9.74 * cols - 2.0, 9.2 * (rows - 1) + 7.2), pins)
+        blk.grid = R.hbt_grid((blk.x0, blk.y0, blk.x1, blk.y1),
+                              [(p["x"], p["y"]) for p in pins if p["port"].endswith("_E")])
+        blk.obstacles = plates
+        return blk
+
+    def seeded(blk):
+        metal, _ = R._pin_model({"arr": blk})
+        return metal
+
+    def covered(blk, metal, legs):
+        """Every pin of a multi-pin net sits on a leg, and every leg is on the model."""
+        on = {(l[k]["port"]) for _, l in legs for k in ("from_pin", "to_pin")}
+        multi = {p["port"] for n in blk.nets() if len(blk.of(n)) > 1 for p in blk.of(n)}
+        return multi <= on and all(id(l) in metal.own for _, l in legs)
+
+    # 1. The grid: columns clear of every port landing, tracks clear of every port landing
+    #    and stub-end row, several tracks per band between two unit rows.
+    blk = hbt_block(2, 12)
+    xs, ys = blk.grid
+    ports = [p["x"] for p in blk.pins]
+    ok = all(any(abs(x - px) < 1e-9 for px in ports) or min(abs(x - px) for px in ports) >= R.HBT_COLUMN_UM - 1e-9
+             for x in xs) and all(min(abs(x - px) for px in ports if abs(x - px) > 1e-9) >= R.HBT_COLUMN_UM - 1e-9
+                                  for x in xs if x not in ports)
+    check(ok, f"hbt: {len(xs)} grid columns keep {R.HBT_COLUMN_UM} um from the port columns")
+    ends = [R._stub_end(p, R.W_PAD_UM)[1] for p in blk.pins] + [p["y"] for p in blk.pins]
+    ok = all(min(abs(y - v) for v in ends) >= R.W_PAD_UM + R.SPACE_UM - 1e-9 for y in ys)
+    band = [y for y in ys if R._stub_end(blk.pins[2], R.W_PAD_UM)[1] < y < blk.pins[3 * 12]["y"]]
+    check(ok and len(band) >= 5, f"hbt: {len(ys)} grid tracks keep {R.W_PAD_UM + R.SPACE_UM:.2f} um from the pads and stub-end rows; {len(band)} tracks between the unit rows")
+
+    # 2. The emitter plate is on the model: a foreign net's Metal2 cannot cross it, the
+    #    emitter's own net can.
+    metal = seeded(blk)
+    plate = blk.obstacles[0]
+    mid = ((plate[2][0][0] + plate[2][0][2]) / 2, (plate[2][0][1] + plate[2][0][3]) / 2)
+    cross = [R._seg((plate[2][0][0] - 1.0, mid[1]), (plate[2][0][2] + 1.0, mid[1]), R.W_PAD_UM)]
+    check(not metal.free(R.H_ROLE, "IB" if plate[1] != "IB" else "VDD", cross) and metal.free(R.H_ROLE, plate[1], cross),
+          "hbt: the emitter plate blocks Metal2 of every other net and not its own")
+
+    # 3. intra() on the grid: every multi-pin net is one tree of legal legs -- no two
+    #    rectangles of different nets on one plane closer than the spacing.
+    metal = seeded(blk)
+    legs = R.intra(metal, blk, set(), set(blk.nets()))
+    on = {l[k]["port"] for _, l in legs for k in ("from_pin", "to_pin")}
+    multi = {p["port"] for n in blk.nets() if len(blk.of(n)) > 1 for p in blk.of(n)}
+    check(multi <= on and all(id(l) in metal.own for _, l in legs),
+          f"hbt: intra() joins every multi-pin net on the grid: {len(legs)} legs, {len(multi)} pins")
+    planes = {}
+    for (pl, n), rs in metal.rects.items():
+        for r in rs:
+            planes.setdefault(pl, []).append((n, r))
+    clash = sum(1 for pl, rs in planes.items() for i, (n, r) in enumerate(rs) for m, o in rs[i + 1:]
+                if m != n and R._near(r, o))
+    check(clash == 0, f"hbt: no two rectangles of different nets on one plane breach the spacing ({clash})")
+
+    # 4. Without the plates on the model the same plan crosses them: a link runs along the
+    #    emitter stub-end row over a foreign unit's emitter plate.
+    blind = R.Block("arr", (blk.x0, blk.y0, blk.x1, blk.y1), blk.pins)
+    blind.grid, blind.obstacles = blk.grid, []
+    blind_metal = seeded(blind)
+    legs = R.intra(blind_metal, blind, set(), set(blk.nets()))
+    crossing = sum(1 for _, l in legs for pl, n, rs in blind_metal.own.get(id(l), ()) if pl == R.H_ROLE
+                   for r in rs for _, pn, prs in blk.obstacles if pn != n and pn is not None
+                   for o in prs if r[2] > o[0] and o[2] > r[0] and r[3] > o[1] and o[3] > r[1])
+    check(crossing > 0, f"NEG hbt: with the plates off the model {crossing} leg rectangles cross a foreign emitter plate")
+
+    # 5. A detour: with every band track of the block taken by a foreign net, the link goes
+    #    over the block on a trunk of its own at block.top_y.
+    blk = hbt_block(1, 6)
+    metal = seeded(blk)
+    a, b = blk.of("IB")[0], blk.of("IB")[-1]
+    mid = (blk.x0 + blk.x1) / 2
+    for y in blk.grid[1]:
+        metal.add(R.H_ROLE, "wall", [R._seg((blk.x0 - 1.0, y), (blk.x1 + 1.0, y), R.W_PAD_UM)])
+    for p in blk.pins[::3]:
+        for y in (p["y"], R._stub_end(p, R.W_PAD_UM)[1]):
+            metal.add(R.H_ROLE, "wall", [R._seg((mid - 5.0, y), (mid + 5.0, y), R.W_PAD_UM)])
+    blk.top_y = 40.0
+    check(R._search(metal, blk, "IB", b, a, v_planes=(R.V_ROLE,)) is None,
+          "hbt: with the band tracks taken, no path stays inside the block")
+    leg = R._link(metal, blk, "IB", [b], [a], (R.H_ROLE, R.V_ROLE))
+    top = [w for w in leg["waypoints_um"] if len(w) == 3 and w[2] == R.H_ROLE]
+    check(bool(top) and blk.top_y - 1e-9 <= top[0][1] < blk.top_y + R.TRACK_UM * R.DETOUR_LEVELS,
+          f"hbt: the link detours over the block on a trunk at y={top and top[0][1]}")
+
+    # 6. A resistor terminal facing its neighbour's pad 0.92 um away (a 0.5 um gap): no way
+    #    out on its own stub, a straight rise on a stub at a right angle.
+    def rpin(port, net, x, direction):
+        return {"block": "res", "port": port, "net": net, "x": x, "y": 1.0, "dir": direction}
+    res = R.Block("res", (0.0, 0.5, 20.0, 1.5), [rpin("R0_A", "A", 0.21, 180), rpin("R0_B", "B", 9.68, 0),
+                                                 rpin("R1_A", "C", 10.6, 180), rpin("R1_B", "D", 20.07, 0)])
+    far = R.Block("far", (30.0, 0.5, 34.0, 1.5), [rpin("P", "B", 32.0, 90) | {"block": "far"}])
+    res.dense = far.dense = True          # a cell with a track-grid block, as plan() marks it
+    metal = seeded(res)
+    for p in far.pins:
+        metal.add(R.H_ROLE, p["net"], [R._pad(p)])
+        metal.add(R.V_ROLE, p["net"], [R._pad(p)])
+    metal.seed = {id(r) for rs in metal.rects.values() for r in rs}
+    inner = res.pins[1]
+    check(R._exits(metal, res, inner) == [] and R._exits(metal, res, inner, back=False) == [],
+          "hbt: a terminal whose stub enters its neighbour's landing has no exit on that stub")
+    opts = R._options(metal, res, inner)
+    ok = opts and all(o.pin["dir"] == inner["dir"] and o.pin["escape_dir"] in (90, 270) for o in opts)
+    check(ok, f"hbt: _options offers the inner terminal a stub at a right angle: {[(o.side, o.pin.get('escape_dir')) for o in opts]}")
+    blocks = {"res": res, "far": far}
+    legs = R.finish(metal, blocks, ["res", "far"], R.inter(metal, blocks, ["res", "far"], {"B": [inner, far.pins[0]]}, set()), 1.5)
+    ok = len(legs) == 1 and legs[0][1] is not None and legs[0][1]["waypoints_um"][:2] == [[inner["x"], 1.0], [inner["x"], 1.42]]
+    check(ok, f"hbt: the between-block leg leaves the terminal at a right angle: {legs[0][1] and legs[0][1]['waypoints_um'][:2]}")
+
+    wide = dict(inner, dir=90, width_um=0.84)
+    check(not R._turns(wide), "hbt: a wide north-facing port keeps its generator's widened stub")
+
+    # A Metal3 obstruction above the local top makes the closest maze landing unusable.
+    # Metal2 walls rule out the strip escapes. The maze can reach a clear column beside it.
+    lo = R.Block("lo", (0, 0, 20, 7), [dict(rpin("P", "N", 10, 90), block="lo")])
+    lo.obstacles = [(R.H_ROLE, "wall", [(1, -2, 2, 9), (18, -2, 19, 9)]),
+                    (R.V_ROLE, "upper", [(7, 9, 13, 10)])]
+    hi = R.Block("hi", (29, 0, 35, 12), [dict(rpin("P", "N", 32, 90), block="hi")])
+    hi.grid = ([32], [1.42])
+    try:
+        conn, rejected, _ = R.plan({"lo": lo, "hi": hi}, ["lo", "hi"], set(), 12)
+        leg = conn["N"]["legs"][0]
+        x, y, _ = next(w for w in leg["waypoints_um"] if len(w) == 3 and w[2] == R.H_ROLE)
+        ok = not rejected and y >= 12 + R.TRUNK_MARGIN_UM and (x < 7 or x > 13)
+    except R.PlanError:
+        ok = False
+    check(ok, "hbt: the maze passes the upper obstruction on a clear column")
+
+    # One end pair per net, 25 overlapping spans. A detour occupies part of level 24.
+    metal = R._Metal()
+    level24 = 1 + R.TRUNK_MARGIN_UM + 24 * R.TRACK_UM
+    metal.add(R.H_ROLE, "detour", [R._seg((55, level24), (95, level24), R.W_PAD_UM)])
+    trunks = []
+    for i in range(25):
+        net = f"N{i:02}"
+        a = rpin("A", net, 2 * i, 90)
+        b = rpin("B", net, 100 + 2 * i, 90)
+        trunks.append({"net": net, "rail": False, "bi": (0, 1),
+                       "dep_opts": [R._End(a, [R._xy(a)], None)],
+                       "arr_opts": [R._End(b, [R._xy(b)], None)]})
+    drawn = R.finish(metal, {}, ["west", "east"], trunks, 1)
+    check(len(drawn) == 25 and all(leg is not None for _, leg in drawn)
+          and abs(trunks[-1]["h"] - level24 - R.TRACK_UM) < R.EPS,
+          "hbt: the 25th overlapping trunk takes the free level above a detour")
+
+    # The spacing test per rectangle equals one candidate set over the whole leg.
+    import random
+    rng = random.Random(665)
+    metal = R._Metal()
+    for i in range(300):
+        x, y = rng.uniform(0, 60), rng.uniform(0, 30)
+        metal.add(rng.choice((R.H_ROLE, R.V_ROLE)), f"n{i % 7}", [(x, y, x + rng.uniform(0.2, 9), y + rng.uniform(0.2, 4))])
+    same = True
+    for i in range(300):
+        plane, net = rng.choice((R.H_ROLE, R.V_ROLE)), f"n{rng.randrange(7)}"
+        rects = [(lambda x, y: (x, y, x + rng.uniform(0.2, 30), y + rng.uniform(0.2, 3)))(rng.uniform(0, 60), rng.uniform(0, 30))
+                 for _ in range(rng.randrange(1, 4))]
+        others = [o for (pl, n), rs in metal.rects.items() if pl == plane and n != net for o in rs]
+        whole = not any(R._near(r, o) for r in rects for o in others)
+        same &= metal.free(plane, net, rects) == whole
+    check(same, "hbt: free() per rectangle agrees with one candidate set over all rectangles (300 cases)")
+    return 1 if fail else 0
+
+
+def cmd_endpoints(root, scratch):
+    """Compare the metal gen-compose draws at both turned pins with their planned clearance."""
+    _setup(root)
+    import klayout.db as db
+    from cells import common, routing as R
+
+    os.makedirs(scratch, exist_ok=True)
+    groups, reports, origins = [], {}, {}
+    # A north-facing departure and an east-facing arrival each face a foreign landing.
+    for bid, offset, direction, neighbour in (("west", 0, 90, (3, 1.92)), ("east", 29, 0, (3.92, 1))):
+        layout = db.Layout()
+        layout.dbu = 0.001
+        cell = layout.create_cell(bid)
+        ports = []
+        for name, (x, y) in (("P", (3, 1)), ("Q", neighbour)):
+            ports.append(dict(name=name, x_um=x, y_um=y, direction_deg=direction, width_um=0.42,
+                              layer={"layer": 8, "datatype": 0}))
+            cell.shapes(layout.layer(8, 0)).insert(db.DBox(x - 0.21, y - 0.21, x + 0.21, y + 0.21))
+        gds = os.path.abspath(os.path.join(scratch, bid + ".gds"))
+        layout.write(gds)
+        groups.append({"id": bid, "generator": "pads", "terminals": [{"port": "P", "net": "N"},
+                                                                     {"port": "Q", "net": bid}]})
+        reports[bid] = {"generator": "pads", "cell_name": bid, "gds_path": gds, "ports": ports,
+                        "bbox_um": {"x0": 0, "y0": 0, "x1": 6, "y1": 3}}
+        origins[bid] = {"x": offset, "y": 0}
+    blocks = common.pin_table(groups, reports, origins)
+    blocks["east"].grid = ([32], [1.42])
+    conn, rejected, metal = R.plan(blocks, list(blocks), set(), 3)
+    req = {"schema": "klt.gen_compose.request/1", "pdk": {"variant": common.PDK},
+           "blocks": [{"id": bid, "generator_report": rep} for bid, rep in reports.items()],
+           "placement": {"strategy": "explicit", "order": list(blocks), "origins_um": origins},
+           "connectivity": [{"net": "N", **conn["N"]}],
+           "routing": {"layer_role": R.H_ROLE, "width_um": R.W_PAD_UM, "cross_block_layer_role": R.V_ROLE},
+           "options": {"cell_name": "endpoint_check", "output": "route.gds"}}
+    with open(os.path.join(scratch, "route.json"), "w") as f:
+        json.dump(req, f)
+    rc, rep = common.klt(["gen-compose", "route.json", "--format", "json"], scratch)
+    if rejected or rc or rep.get("unrouted_nets") != []:
+        print(f"FAIL endpoints: gen-compose did not route N: {rep}")
+        return 1
+    layout = db.Layout()
+    layout.read(os.path.join(scratch, "route.gds"))
+    ok = True
+    for plane, layer in ((R.H_ROLE, 10), (R.V_ROLE, 30)):
+        drawn = db.Region(layout.top_cell().shapes(layout.layer(layer, 0)))
+        allowed = db.Region()
+        for rect in metal.rects[(plane, "N")]:
+            allowed.insert(db.DBox(*rect).to_itype(layout.dbu))
+        ok &= not drawn.is_empty() and (drawn - allowed).is_empty()
+        for block in blocks.values():
+            foreign = db.DBox(*R._pad(block.pins[1])).to_itype(layout.dbu)
+            ok &= (drawn.sized(round(R.SPACE_UM / layout.dbu)) & db.Region(foreign)).is_empty()
+    print(("PASS" if ok else "FAIL") + " endpoints: generated departure and arrival fit the model and clear both landings")
+    return 0 if ok else 1
+
+
+def cmd_emitters(root, scratch):
+    """Route one EE leg through build_block and inspect the resulting SG13G2 metal and cuts."""
+    _setup(root)
+    import klayout.db as db
+    from cells import common
+
+    os.makedirs(scratch, exist_ok=True)
+    netlist = os.path.join(scratch, "pair.spice")
+    with open(netlist, "w") as f:
+        f.write(".subckt pair C1 B1 EE C2 B2 VSS\n"
+                "XQ1 C1 B1 EE VSS npn13G2v Nx=1\n"
+                "XQ2 C2 B2 EE VSS npn13G2v Nx=1\n"
+                ".ends pair\n")
+    rec = common.build_block("pair", "pair", netlist, scratch, route=True)
+    route = rec["routing"]
+    layout = db.Layout()
+    layout.read(os.path.join(scratch, "pair.gds"))
+    top = layout.cell("pair")
+    metal2, via1 = layout.layer(10, 0), layout.layer(19, 0)
+    array = next(top.each_inst()).cell
+    plates = db.Region(array.begin_shapes_rec(metal2)).merged()
+    cuts = db.Region(array.begin_shapes_rec(via1))
+    metal = db.Region(top.begin_shapes_rec(metal2)).merged()
+    ok = (route["status"] == "routed" and route["unrouted_nets"] == [] and route["legs"].get("EE") == 1
+          and plates.count() == 2 and plates.not_interacting(cuts).is_empty() and metal.count() == 1
+          and db.Region(top.shapes(via1)).is_empty())
+    print(("PASS" if ok else "FAIL") + f" emitters: {plates.count()} PDK plates, {metal.count()} routed Metal2 "
+          f"component(s), {top.shapes(via1).size()} added Via1 cuts, unrouted {route['unrouted_nets']}")
+    return 0 if ok else 1
+
+
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),
-            "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1)}
+            "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1),
+            "hbt": (cmd_hbt, 1), "endpoints": (cmd_endpoints, 2), "emitters": (cmd_emitters, 2)}
 
 
 def main(argv):

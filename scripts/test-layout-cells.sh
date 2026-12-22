@@ -23,6 +23,16 @@ bad=0
 # back as (net, None), so plan() names the net instead of dropping the leg. Pure python.
 "${PY}" -I "${ROOT}/scripts/layout_cells_check.py" legs "${ROOT}" || bad=$((bad+1))
 
+# The planner on an HBT array (#665): the PDK HBT stacks B, E and C on one column, so the block
+# routes on a track grid with the emitter plates as obstacles, links with no track detour over
+# the block, and a folded array's inner resistor terminal leaves its port at a right angle. Pure python.
+"${PY}" -I "${ROOT}/scripts/layout_cells_check.py" hbt "${ROOT}" || bad=$((bad+1))
+
+# Render the planner's turned departure and arrival, then measure clearance on both GDS planes.
+"${PY}" -I "${ROOT}/scripts/layout_cells_check.py" endpoints "${ROOT}" "${T}/endpoints" || bad=$((bad+1))
+
+"${PY}" -I "${ROOT}/scripts/layout_cells_check.py" emitters "${ROOT}" "${T}/emitters" || bad=$((bad+1))
+
 # Routing evidence (#350): gen_cells.py --check must refuse a partial fresh routing record even when
 # every compared field matches, and build_block must fail a placement-only compose that exits 3. Both
 # run against a stubbed klt (klayout only, no PDK), before the real regeneration below.

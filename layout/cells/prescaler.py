@@ -33,4 +33,4 @@ def generate(out_dir):
                                   f"{CELL}_hbt_npn13g2v_base_inp": (0.0, 0.0),
                                   f"{CELL}_hbt_npn13g2v_base_inn": (INPUT_PAIR_SPAN_UM, 0.0),
                               },
-                              route=ROUTE)
+                              route=ROUTE, res_rows=1)
