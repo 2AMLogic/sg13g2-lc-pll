@@ -115,6 +115,20 @@ partial-success exit (3) only for a requested route, which it records as `partia
 which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
 (klayout, no PDK) in `scripts/test-layout-cells.sh`. Placement-only cells carry no routing record.
 
+**Planner groundwork for the HBT cells (#665).** `layout/cells/routing.py` routes a `bjt_array` block on a track grid (`hbt_grid`):
+the PDK `npn13G2V` stacks B, E and C on one column, so a pin leaves along its stub-end row to a Metal3 column beside its unit and
+the rows between unit rows are Metal2 tracks; the emitter plate the PDK cell draws on Metal2 is read from the group's GDS and put on
+the model as an obstacle on the emitter's net (`common._hbt_obstacles`). The same pass lets a link or an escape leave a port at a
+right angle where its own stub is blocked by a terminal landing, tries every between-block rise up to the trunk region (blocks
+stacked in rows put another block's terminals on the column above), detours a link with no track over the block, and tests each
+rectangle of a leg against the model on its own (a cell-spanning trunk no longer gathers every rectangle in its bounding box: the
+prescaler's plan fell from 1104 s to 64 s). `scripts/layout_cells_check.py hbt` covers each on a synthetic array with negative
+controls. None of this moves the committed cells: `gen_cells.py --check` reproduces all four routed cells with the recorded klt.
+The prescaler and divider stay placement-only. With `ROUTE=True` the prescaler's HBT array, both input singletons and its resistor
+arrays plan intra-block, and its between-block legs draw except where a single-row resistor array stacked under another has every
+straight rise blocked and the jog row above it taken by the row's own supply trunks; that, the per-cell LVS with HBT coverage and the
+regenerated stream are the remaining work.
+
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
 `~/share/pdk/ihp-sg13g2` (IHP Open PDK `v0.3.0`, extracted without `.git`; all 9 SPICE model libraries match

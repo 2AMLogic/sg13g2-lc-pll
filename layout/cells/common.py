@@ -408,11 +408,46 @@ def _substrate_tie(block, devices, ring_nets):
             "tap_net": uncovered[0], "terminals": []}
 
 
-def pin_table(groups, reports, origins, channel=False):
+HBT_PLATE_LAYER = (10, 0)       # Metal2: the npn13G2V PDK cell draws its emitter plate on it
+
+
+def _hbt_obstacles(g, rep, o, out_dir):
+    """[(plane, net, rects)]: the metal inside each unit of a `bjt_array` group on the
+    PDK HBT's emitter plate layer (npn13G2V draws its emitter on Metal2, a 2.34 x 1.56 um
+    plate over the emitter and base strips), on the net of that unit's emitter terminal --
+    None for a portless dummy. Only the emitter's own stub-end row reaches past the plate;
+    every other net's leg must keep off it, which the rectangle model cannot know unless
+    the plate is in it (#665)."""
+    ly = db.Layout()
+    ly.read(os.path.join(out_dir, f"{g['id']}.gds"))
+    li = ly.find_layer(*HBT_PLATE_LAYER)
+    if li is None:
+        return []
+    pos = {p["name"]: p for p in rep["ports"]}
+    emitters = [(t["net"], pos[t["port"]]["x_um"], pos[t["port"]]["y_um"])
+                for t in g["terminals"] if t["port"].endswith("_E") and t["port"] in pos]
+    plates, out = {}, []
+    for inst in ly.cell(g["id"]).each_inst():
+        cell = inst.cell
+        if cell.cell_index() not in plates:
+            region = db.Region(cell.begin_shapes_rec(li)).merged()
+            plates[cell.cell_index()] = [p.bbox() if isinstance(p.bbox(), db.DBox)
+                                         else p.bbox().to_dtype(ly.dbu) for p in region.each()]
+        bb = inst.dtrans * cell.dbbox()
+        net = next((n for n, x, y in emitters if bb.contains(db.DPoint(x, y))), None)
+        for plate in plates[cell.cell_index()]:
+            r = inst.dtrans * plate
+            out.append((routing.H_ROLE, net, [(r.left + o["x"], r.bottom + o["y"],
+                                               r.right + o["x"], r.top + o["y"])]))
+    return out
+
+
+def pin_table(groups, reports, origins, channel=False, out_dir=None):
     """{block: routing.Block}: every port of every group that carries a net -- a terminal
     pin via the group's terminals, and the access ports on its closed tap ring.
     The channel planner connects MOS rings at the west port. The block planner
-    also uses the north port for the bulk star."""
+    also uses the north port for the bulk star. A bjt_array block gets its track grid
+    (routing.hbt_grid) and its emitter plates as obstacles; reading them needs `out_dir`."""
     blocks = {}
     for g in groups:
         rep, o = reports[g["id"]], origins[g["id"]]
@@ -429,13 +464,20 @@ def pin_table(groups, reports, origins, channel=False):
         pins = [{"block": g["id"], "port": name, "x": o["x"] + pos[name]["x_um"],
                  "y": o["y"] + pos[name]["y_um"], "net": net, "dir": pos[name]["direction_deg"]}
                 for name, net in sorted(nets.items())]
-        blocks[g["id"]] = routing.Block(g["id"], (o["x"] + bb["x0"], o["y"] + bb["y0"],
-                                                  o["x"] + bb["x1"], o["y"] + bb["y1"]), pins)
+        blk = routing.Block(g["id"], (o["x"] + bb["x0"], o["y"] + bb["y0"],
+                                      o["x"] + bb["x1"], o["y"] + bb["y1"]), pins)
+        if g["generator"] == "bjt_array":
+            emitters = [(p["x"], p["y"]) for p in pins if p["port"].endswith("_E")]
+            if emitters:
+                blk.grid = routing.hbt_grid((blk.x0, blk.y0, blk.x1, blk.y1), emitters)
+            if out_dir is not None:
+                blk.obstacles = _hbt_obstacles(g, rep, o, out_dir)
+        blocks[g["id"]] = blk
     return blocks
 
 
 def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=(), explicit_origins=None,
-                route=False):
+                route=False, res_rows=None):
     """Generate `cell` (a placed-device cell with port labels) for `subckt` in `netlist`.
 
     input_first: port names whose gate-connected device group is placed first (at the origin),
@@ -443,6 +485,9 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     hbt_split_bases / explicit_origins: see plan(); explicit_origins maps group id -> (x, y) and
     overrides the shelf-pack origin of that group (the split input pair is placed by the pin
     span, not by shelf order).
+    res_rows: rows of a multi-unit resistor group (default: 2 when routed, else 1). A cell
+    whose resistor arrays carry many between-block legs keeps one row: every terminal then
+    leaves straight up on Metal3, where in a folded array only the two end terminals can.
     route: also wire the cell intra-cell (#343). `layout/cells/routing.py` plans every leg
     `klt gen-compose` draws (pfet groups ringed, their wells tied, a substrate-tie island where
     no MOS ring covers the resistor bodies); the compose report then settles the routing
@@ -455,7 +500,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     devices = flatten(subckts, subckt)
     groups = plan(cell, devices, hbt_split_bases,
                   tap_flavors=ROUTE_TAP_RING_FLAVORS if route else TAP_RING_FLAVORS,
-                  res_rows=2 if route else 1,
+                  res_rows=(2 if route else 1) if res_rows is None else res_rows,
                   interior_channel=ROUTE_INTERIOR_CHANNEL_UM if route else 0.0)
     channel = route and cell in CHANNEL_CELLS
     if channel:
@@ -543,7 +588,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
            "options": {"cell_name": cell, "output": f"{cell}.raw.gds"}}
     routing_rec, metal = None, None
     if route:
-        blocks = pin_table(groups, reports, origins, channel=channel)
+        blocks = pin_table(groups, reports, origins, channel=channel, out_dir=out_dir)
         order = sorted(blocks, key=lambda b: blocks[b].x0)
         rails = {g["tap_net"] for g in groups if "tap_net" in g}
         y_top = max(b.y1 for b in blocks.values())
