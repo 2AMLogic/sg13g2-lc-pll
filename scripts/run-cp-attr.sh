@@ -9,16 +9,17 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-cp-attr: error: $*" >&2; exit 1; }
-PDK_SKIP_PSP103=0
+PDK_SKIP_OSDI_PINS=0
 source "${ROOT}/scripts/lib-pdk.sh"
+source "${ROOT}/scripts/lib-record.sh"
 export PDK_ROOT
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 N="${CP_ATTR_N:-100}"; SEED="${CP_MC_SEED:-20261103}"; NET="${CP_ATTR_NETLIST:-${ROOT}/design/netlist/cp.spice}"
-REC_DIR="${RECORD_DIR:-${ROOT}/sim/cp-mc/records}"; mkdir -p "${REC_DIR}"
+rec_dir cp-mc
 "${ROOT}/design/netlist.sh" --check cp >/dev/null 2>&1 || die "design/netlist/cp.spice is stale against design/cp.sch (run design/netlist.sh cp)"
 python3 "${ROOT}/sim/cp-mc/attribute.py" groups "${NET}" >/dev/null
 if [ -n "${CP_MC_WORK:-}" ]; then WORK="${CP_MC_WORK}"; mkdir -p "${WORK}"; else WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT; fi
-GROUPS_RUN="all bn_ref bn_xbn2 bn_xbns bn_casc bp_ref bp_copy bp_casc leg_p leg_n switches none"
+GROUPS_RUN="$(python3 "${ROOT}/sim/cp-mc/attribute.py" campaign)"
 for g in ${GROUPS_RUN}; do
   n="${N}"; [ "${g}" = none ] && n=10
   python3 "${ROOT}/sim/cp-mc/attribute.py" netlist "${g}" "${NET}" "${WORK}/cp_${g}.spice"
@@ -27,10 +28,8 @@ for g in ${GROUPS_RUN}; do
   klt sim "${WORK}/${g}/request.json" --dry-run --format json >/dev/null || die "${g} request failed klt sim --dry-run"
 done
 [ "${DRY}" = 1 ] && { echo "run-cp-attr: all requests validate (dry run, nothing submitted)"; exit 0; }
-COMMIT="$(git -C "${ROOT}" rev-parse --short=7 HEAD)"
-DIRTY=""; [ -z "$(git -C "${ROOT}" status --porcelain -- design sim scripts reuse.lock.json ':(exclude)sim/*/records/*' 2>/dev/null)" ] || DIRTY="-dirty"
-ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT}${DIRTY}"
-REC="${REC_DIR}/${ID}-attribution.md"; [ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
+record_stamp
+REC="${REC_DIR}/${ID}-attribution.md"; assert_new_record "${REC}"
 ARGS=()
 for g in ${GROUPS_RUN}; do
   rc=0

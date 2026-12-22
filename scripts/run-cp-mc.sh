@@ -16,20 +16,19 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-cp-mc: error: $*" >&2; exit 1; }
-PDK_SKIP_PSP103=0
+PDK_SKIP_OSDI_PINS=0
 source "${ROOT}/scripts/lib-pdk.sh"
+source "${ROOT}/scripts/lib-record.sh"
 export PDK_ROOT
 DRY=0; [ "${1:-}" = "--dry-run" ] && DRY=1
 N="${CP_MC_N:-200}"; NC="${CP_MC_N_CONTROL:-20}"; SEED="${CP_MC_SEED:-20261103}"
-REC_DIR="${RECORD_DIR:-${ROOT}/sim/cp-mc/records}"; mkdir -p "${REC_DIR}"
+rec_dir cp-mc
 YPY="${YIELD_PY:-${ROOT}/.venv/bin/python}"
 "${ROOT}/design/netlist.sh" --check cp >/dev/null 2>&1 || die "design/netlist/cp.spice is stale against design/cp.sch (run design/netlist.sh)"
 if [ -n "${CP_MC_WORK:-}" ]; then WORK="${CP_MC_WORK}"; mkdir -p "${WORK}"; else WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT; fi
 
 # Negative control: the same deterministic skew as scripts/test-cp-dc-negative.sh (up-leg mirror + cascode 3.8u -> 4.6u, ~ +20 % I_up).
-awk '/^\.subckt cp_leg_p/ {p=1} /^\.ends/ {p=0} p && /^XM[12] / { sub(/w=3\.8u/, "w=4.6u") } {print}' \
-  "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
-diff -q "${ROOT}/design/netlist/cp.spice" "${WORK}/cp_skewed.spice" >/dev/null && die "the negative-control skew did not change the netlist"
+python3 "${ROOT}/scripts/skew-cp-netlist.py" "${ROOT}/design/netlist/cp.spice" > "${WORK}/cp_skewed.spice"
 
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${ROOT}/design/netlist/cp.spice" --outdir "${WORK}/nom" --n "${N}" --seed "${SEED}"
 python3 "${ROOT}/sim/cp-mc/make_request.py" --cp-netlist "${WORK}/cp_skewed.spice" --outdir "${WORK}/neg" --n "${NC}" --seed "${SEED}"
@@ -38,10 +37,8 @@ for d in nom neg; do klt sim "${WORK}/${d}/request.json" --dry-run --format json
 [ -x "${YPY}" ] && "${YPY}" -c 'import klt_yield_native' 2>/dev/null || die "no python with klt_yield_native at ${YPY}; see sim/cp-mc/README.md (build it in a venv in the worktree, never host-wide)"
 KLTY="$(dirname "${YPY}")/klt"
 
-COMMIT="$(git -C "${ROOT}" rev-parse --short=7 HEAD)"
-DIRTY=""; [ -z "$(git -C "${ROOT}" status --porcelain -- design sim scripts reuse.lock.json ':(exclude)sim/*/records/*' ':(exclude)sim/*/negative-control-*' 2>/dev/null)" ] || DIRTY="-dirty"
-ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT}${DIRTY}"
-REC="${REC_DIR}/${ID}.md"; [ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
+record_stamp
+REC="${REC_DIR}/${ID}.md"; assert_new_record "${REC}"
 
 # klt sim exits 3 when any sample fails a limit (expected, informative); 4+ and 1 are real errors.
 run_sim() { # name
@@ -66,7 +63,7 @@ cp "${WORK}/neg/request.json" "${REC_DIR}/${ID}-request-negative-control.json"
 cp "${WORK}/yield-target.json" "${REC_DIR}/${ID}-yield-target.json"
 cp "${WORK}/yield-fallback.json" "${REC_DIR}/${ID}-yield-fallback.json"
 cp "${WORK}/yield-target.txt" "${REC_DIR}/${ID}-yield-target.txt"
-python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${WORK}/neg/report.json" "${REC_DIR}/${ID}-yield-target.json" \
+python3 "${ROOT}/sim/cp-mc/summarize.py" "${WORK}/nom/report.json" "${REC_DIR}/${ID}-yield-target.json" \
   "${REC_DIR}/${ID}-yield-fallback.json" --id "${ID}" --commit "${COMMIT}${DIRTY}" --n "${N}" --n-control "${NC}" --seed "${SEED}" \
   --pdk-tag "$(jq -r .pdk.release_tag "${PINS}")" --host "$(hostname)" --klt "$(klt --version 2>&1 | head -1)" > "${REC}"
 echo "record: ${REC#"${ROOT}/"} (klt yield target-limits exit ${yrc})"

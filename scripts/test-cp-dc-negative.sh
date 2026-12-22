@@ -6,10 +6,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
-awk '/^\.subckt cp_leg_p/ {p=1} /^\.ends/ {p=0} p && /^XM[12] / { sub(/w=3\.8u/, "w=4.6u") } {print}' \
-  "${ROOT}/design/netlist/cp.spice" > "${T}/cp_skewed.spice"
-if diff -q "${ROOT}/design/netlist/cp.spice" "${T}/cp_skewed.spice" >/dev/null; then
-  echo "FAIL: the skew did not change the netlist"; exit 1; fi
+python3 "${ROOT}/scripts/skew-cp-netlist.py" "${ROOT}/design/netlist/cp.spice" > "${T}/cp_skewed.spice" || exit 1
 echo "skew applied:"; diff "${ROOT}/design/netlist/cp.spice" "${T}/cp_skewed.spice" | grep '^>'
 out="$(CP_NETLIST="${T}/cp_skewed.spice" RECORD_DIR="${T}/rec" "${ROOT}/scripts/run-cp-dc.sh" 2>&1)"; rc=$?
 echo "${out}"

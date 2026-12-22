@@ -14,16 +14,21 @@ design/
   cp_leg_n.sch/.sym   NMOS sink leg
   cp_dumpbuf.sch/.sym VDUMP tracking follower
   netlist/prescaler.spice   committed derived netlist of the prescaler (hierarchical)
-  prescaler.sch/.sym        top: fixed /2 CML first stage + /4/5 dual-modulus, one IREF
-  div2_cml.sch/.sym         /2 first stage at the VCO frequency (input emitter followers + 2 latches)
-  div2_ef_hs, div2_latch_hs first-stage follower pair and latch (higher current)
-  div45_dm.sch/.sym         /4/5: /2/3 cell + /2 toggle + modulus gating (MC high = /5)
-  cml_div23, cml_dff, cml_latch, cml_ef, cml_and2, div2_cml_ls, mc_conv   /4/5 stage cells
+  prescaler.sch/.sym        top: /2/3 dual-modulus CML first stage on the VCO, then fixed /4 (P = 8/9), one IREF
+  div2_cml.sch/.sym         fixed /2 first stage (the pre-DR-005 /8-/10 prescaler; archived: not instantiated since DR-005)
+  div2_ef_hs, div2_latch_hs first-stage follower pair and latch (higher current; archived: not instantiated since DR-005)
+  div89_dm.sch/.sym         /8/9: /2/3 cell on the VCO + two /2 stages; M = MC AND S1 AND S2 (MC high = /9)
+  div45_dm.sch/.sym         /4/5 (pre-DR-005; archived: not instantiated since DR-005): /2/3 cell + /2 toggle + modulus gating
+  cml_dff_latch.sch/.sym    cml_dff-only latch, RL l=8.0u (issue #182); cml_latch (l=9.05u) stays for div2_cml_ls
+  cml_div23, cml_dff, cml_latch, cml_ef, cml_and2, div2_cml_ls, mc_conv   prescaler cells
   mos_latch.sch/.sym        G3 comparison only (HV-NMOS version of the CML latch); not in the prescaler
   loopfilter.sch/.sym       type-II 3rd-order passive filter (R1-C1, C2, R3-C3), values from sim/loop-model/loop-filter.json
   cml2cmos.sch/.sym         prescaler CML output -> CMOS clock
-  mcounter.sch/.sym         program counter M (4-bit down counter, loads M at terminal count)
-  acounter.sch/.sym         swallow counter A (2-bit down counter, MC = count != 0)
+  mcounter.sch/.sym         program counter M (synchronous /2/3 prescaler + half-rate 3-bit down counter, period M in 2..15)
+  dff_tg_hv_qn.sch/.sym     pinned dff_tg_hv with the slave node brought out as QN: a local variant, not a fork (issue #97); used by all 9 flops in mcounter (issue #521)
+  lock_detector.sch/.sym     the pinned sg13g2-pll lock_detector with ONE recorded divergence: RPU's body on VSS, not sub! (DR-009); shadows the fetched cell
+  netlist/lock_detector.spice   committed derived netlist of that source (sim/lock-detector includes it)
+  acounter.sch/.sym         swallow counter A (7-stage thermometer shift register, MC = s1 high for A clocks)
   divider.sch/.sym          cml2cmos + mcounter + acounter + retimed feedback flop
   vco.sym                   BLACK-BOX interface symbol for the pinned sg13g2-vco (no schematic, no .subckt emitted)
   pll_top.sch/.sym          loop top: pfd, cp, loopfilter, vco, prescaler, divider, lock_detector
@@ -59,7 +64,7 @@ and `scripts/run-pfd-sweep.sh` both refuse to run if `--check` reports the commi
 - **PFD**: **adopted by pin, not copied**. `reuse.lock.json` pins `2AMLogic/sg13g2-pll@e71ff61`
   `design/netlist/pfd.spice` plus the `pfd`, `edgedet`, `srlatch`, `nand2_hv`, `inv_hv`, `inv2x_hv`
   schematics and symbols (sha256-verified, fetched into the gitignored `.fetched/`):
-  `scripts/fetch-pll.sh`, negative controls in `scripts/test-fetch-pll.sh`. Spec section 7 makes the
+  `scripts/fetch-pll.sh`, negative controls in `scripts/test-fetch-vco.sh 2AMLogic/sg13g2-pll fetch-pll.sh design/pfd.sch`. Spec section 7 makes the
   adoption conditional on a 50 MHz re-grade; `sim/pfd/` is that re-grade. The first pin (`83e59fe`)
   failed it (reset-chain parity); the re-pin to `e71ff61` (upstream fix `sg13g2-pll#284`) passes it
   (see `sim/pfd/README.md` and its newest record). No locally designed PFD is committed.
@@ -70,16 +75,58 @@ Designed here (spec row 4, section 7). Everything runs from the 3.3 V rail; the 
 `IREF` (50 uA nominal): a diode-connected `npn13G2v` + 2.4 kohm reference at the top, every tail is
 k x IREF (emitter-degenerated mirror). `INP`/`INN` are the tank-node inputs: the base of one
 `npn13G2v` emitter follower each (Nx = 1), DC-coupled, common mode 3.3 V (the VCO tank returns to
-VDD). `MC` is a CMOS-level (0/3.3 V) modulus control: low = /4, high = /5. `OUTP`/`OUTN` are CML
+VDD). `MC` is a CMOS-level (0/3.3 V) modulus control: low = /8, high = /9. `OUTP`/`OUTN` are CML
 levels (not CMOS; the level converter belongs with the divider, #32). The schematics were emitted
 by a script and are plain xschem; edit them in xschem and regenerate the netlist.
 
 Derived from nothing in `sg13g2-pll` (spec section 7: no sibling block runs at the VCO frequency).
-Resistors are ideal `res` (no PDK resistor model or parasitics yet). Sized at `hbt_typ`, 27 C, 3.3 V
-only (`sim/prescaler-g1/`, `sim/prescaler-g3/`); no corner grid.
+Resistors are PDK `rppd` / `rhigh` instances (issue #164; no ideal `R` card remains in `prescaler`, `mos_latch`,
+`divider`, `pll_top`). `sim/prescaler-g1/` and `sim/prescaler-g3/` records predate this change (ideal `R`, nominal only;
+the g1 bench probes nodes the /8-/9 prescaler no longer has and was not re-run; the g3 chain deck drives the old /4/5 second
+stage, and no local PDK is installed on the build host, so it was not re-run either); the /8-/9 corner grid with PDK resistors is
+`sim/prescaler-div89/records/*-pdk-resistors.md`. With the resistor corner models loaded (`cornerRES.lib`, `r3_cmc.osdi`) the
+divider corners are `sim/divider-elab/records/20261110-pdk-resistors-2022314-corners.md` (0 wrong N, 11 of 54 not graded: 125 C
+no toggle, a few non-converged; INCOMPLETE as before, 16 not graded then) and the loop-power stage 2 is
+`sim/corner-verification/loop-power/records/20261110-051905-2022314-stage2.md` plus `20261110-053343-2022314-stage2.md` (-40 C).
 
-**Ratio caveat**: a fixed /2 followed by a /4/5 gives total /8 or /10, not the /8 or /9 that spec rows
-3 and 4 state; see the issue filed against the spec. The cells implement /4/5 as the issue asks.
+**Resistor devices (issue #164).** Values are the unchanged ideal values; W/L were set from the `r3_cmc` model's own DC
+resistance at `res_typ`, 27 C (R = ~70 ohm end resistance + ~257 ohm/um x L at W = 1 um for `rppd`; ~327 ohm + ~3240 ohm/um at
+W = 0.5 um for `rhigh`). Drawn width 2 um is used on the two tail values (600, 1200 ohm) to cut the relative width error;
+everything else is W = 1 um `rppd`. `rhigh` is used only for the 50 k / 100 k bias and feedback values, where `rppd` would
+need about 190 / 380 um of length. Squares = L/W. Tolerance is the PDK corner spread of sheet resistance: `rppd` 234 / 260 /
+286 ohm per square (`res_bcs` / `typ` / `wcs`), `rhigh` 1020 / 1360 / 1700. The model includes the area/perimeter parasitic
+capacitance of each resistor; it was not separately extracted per resistor, only exercised in the corner runs below.
+
+| value (ohm) | where | device | W (um) | L (um) | squares | modelled R (ohm, typ 27 C) |
+|---|---|---|---|---|---|---|
+| 600 | `cml2cmos` tail RT | `rppd` | 2 | 4.4 | 2.2 | 603.6 |
+| 1200 (1.2k) | CML tails RT / RTC (`cml_latch`, `cml_and2`, `div2_latch_hs`), `prescaler` RT, `mc_conv` RT | `rppd` | 2 | 9.05 | 4.5 | 1204.5 |
+| 1500 | `div2_latch_hs` RL (not instantiated) | `rppd` | 1 | 5.57 | 5.6 | not run (model fit ~1500) |
+| 2400 (2.4k) | CML loads RL, followers RF, RREF, RTC, `mc_conv` RL | `rppd` | 1 | 9.05 | 9.1 | 2398 (9.07 um: 2400.3) |
+| 4k | `cml_ef` / `div2_ef_hs` RDF | `rppd` | 1 | 15.3 | 15.3 | 4001 |
+| 12k, 28k | `mc_conv` RD1, RD2 | `rppd` | 1 | 46.4, 108.8 | 46 / 109 | 11991 / 28023 |
+| 10k | `mc_conv` RIN (issue #165; was 20k, L = 77.7) | `rppd` | 1 | 38.65 | 39 | 9999 (fit, not re-simulated) |
+| 31k | `mc_conv` RB, `bm` to VSS (issue #165) | `rppd` | 1 | 120.65 | 121 | 31063 (fit, not re-simulated) |
+| 50k | `cml2cmos` RB1, RB2, RV1, RV2 | `rhigh` | 0.5 | 15.35 | 31 | 50025 |
+| 100k | `cml2cmos` RF1 | `rhigh` | 0.5 | 30.8 | 62 | 100054 |
+
+The "71" of the issue title does not reproduce; the netlist cards were enumerated directly (27 in `prescaler`, 2 in
+`mos_latch`, 6 in `divider`, 33 in `pll_top`, which embeds the others). In `sim/prescaler-div89` the resistor corner is
+tied to the HBT corner (SLOW = `hbt_wcs` + `res_wcs`).
+
+**Result of the swap (simulated):** `/8` and `/9` hold at 5.0 GHz at all 54 chain corners, and at 5.5 GHz at every corner
+except SLOW / 125 C (all three supplies), where the 5.5 GHz `/8` and `/9` fail (output period about 10 input periods;
+0/16 async phases pass at 2.97 and 3.63 V). The same grid passed with ideal resistors. This is a failing 5.5 GHz corner,
+not relaxed here. Not re-run: the divider corner records, the VCO-load (G2) and loop-power records, and the g1/g3
+benches; see the PR for the list.
+
+**Architecture (issue #158, `spec/decision-records/DR-005-prescaler-p89-div23-first-stage.md`)**: `div89_dm`
+puts the `cml_div23` /2/3 cell on the VCO (its input pair is the same `cml_ef` follower pair as the old /2, one
+`npn13G2v` Nx = 1 base per side) and follows it with two `div2_cml_ls` /2 stages. `M = MC AND S1 AND S2` (two
+`cml_and2` levels, `S1` through a `cml_ef`) is high for exactly one /2/3 output period in four, so MC high swallows
+one VCO cycle per prescaler period: /8 with MC low, /9 with MC high. `S1`/`S2` are a ripple counter (S2 toggles on S1), so the states step 00, 01, 10, 11 with S1 falling before S2 changes: by
+design `M` cannot see a spurious 11. The async-phase runs below check that, they do not prove it. The earlier /8-/10 build (`div2_cml` then
+`div45_dm`) is kept in the tree but not instantiated. Simulated at `sim/prescaler-div89/`.
 
 ## Loop blocks (`loopfilter`, `divider`, `pll_top`)
 
@@ -99,13 +146,16 @@ only as far as the varactor's DC load is negligible.
 
 **Divider.** `divider` takes the prescaler's CML `OUTP`/`OUTN`, converts them to a CMOS clock (`cml2cmos`:
 HV-NMOS pair, PMOS mirror, tail 4 x `IREF` from the prescaler reference node, two inverters), and runs a
-pulse-swallow counter: `mcounter` counts `M` clocks (loads `M[3:0]` when Q = 0001), `acounter` holds `A`
-(2 bits) and drives `MC` high for `A` clocks after each load. With the prescaler's P = 8 (`MC` low) or
-10 (`MC` high), **N = 8 M + 2 A, A in [0, 3], even N only** (operator ruling on issue #43; the spec text
-still says P = 8/9 until PR #46 lands, and is not edited here). N = 100 is M = 12 (1100), A = 2 (10);
-the stretch band's bounds are N = 90 (M = 11, A = 1) and N = 110 (M = 13, A = 3). No odd N is claimed. The
-counter needs M >= A. `FB` is the terminal-count pulse retimed by one `CK` flop (one prescaler-output period
-wide). `M0..M3` and `A0..A1` are static code inputs; `pll_top` ties them for N = 100.
+pulse-swallow counter: `mcounter` counts `M` clocks (loads `M[3:0]` when Q = 0001 - the registered
+`TC2`; the combinational decode `DT` fires one clock earlier, at Q = 0010), `acounter` holds `A`
+(3 bits, A0..A2) and drives `MC` high for `A` clocks after each load. With the prescaler's P = 8 (`MC` low) or
+9 (`MC` high), **N = 8 M + A, A in [0, 7]**, every integer N reachable provided M >= A (DR-005; spec row 3). N = 100
+is M = 12 (1100), A = 4 (100); the stretch band's bounds are N = 90 (M = 11, A = 2) and N = 110 (M = 13, A = 6). The
+counter needs M >= A, and M >= 3 for the registered terminal count. `FB` is the terminal-count pulse retimed by one
+`CK` flop (one prescaler-output period wide). `M0..M3` and `A0..A2` are static code inputs; `pll_top` ties them for
+N = 100. The code-to-N map of the netlist (tied code, reachability of 90-110, `acounter` holding MC high for exactly
+A clocks) is checked from the committed netlist by `sim/prescaler-div89/test_divider_code.py`: a zero-delay logic
+check, not a timing or corner result.
 
 The counter cells are the pinned `sg13g2-pll` cells (`dff_tg_hv`, `xor2_hv`, `nand2_hv`, `nand3_hv`, `nor2_hv`,
 `inv_hv`, `tgate_hv`; `reuse.lock.json`, fetched and sha256-verified): adopted, with the swallow logic designed
@@ -114,8 +164,20 @@ first-pass sizing; speed at the prescaler output frequency (the prescaler divide
 first counter stage sees 625 MHz) is **not claimed here**; it is graded by #34 / #39.
 
 **Lock detector.** `lock_detector` is adopted by pin (`sg13g2-pll@e71ff61`, with `delaywin_hv`, `schmitt_hv`,
-`xor2_hv` and their cells), instantiated unmodified in `pll_top` on `UP`/`DN`. Spec section 7 makes the
-adoption conditional on a 50 MHz re-grade (gate G5). That re-grade is recorded in [`sim/lock-detector/`](../sim/lock-detector/README.md) (simulated; nominal and the C-grid, no layout): the delay window clears the 2.5 ns floor, but the lock thresholds sit at 25-50 % of T_ref and `LOCK` is active-low as netlisted, so the cell is adopted with that finding, not as a graded pass.
+`xor2_hv` and their cells), instantiated in `pll_top` on `UP`/`DN` with one recorded divergence
+([`DR-009`](../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)): the pull-up `RPU`'s body is on
+`VSS`, not the floating global `sub!` the pinned schematic declares. The drawn `rhigh` sits in the p-substrate the
+nMOS taps tie to `VSS`, so `sub!` could not match layout (`klt extract` gives the resistor a `VSS` bulk). Upstream
+put the body on `VSS` in `sg13g2-pll@494ed186` (`#667`), but on top of its #302 resize (`l=700u`); the adopted
+sizing here (`w=0.5u l=500u`, `XMPD`, `XCW`) is unchanged, so the pin stays and `design/lock_detector.sch/.sym`
+are the pin's bytes with that one attribute changed (`l=500u` kept). They shadow the fetched cell on
+`XSCHEM_LIBRARY_PATH` (`design/xschemrc`); `scripts/check-lockdet-divergence.sh`, run by `design/netlist.sh`,
+refuses any other difference or a pin that no longer carries `body=sub!` (then the local copy is redundant and is
+dropped). `design/netlist/lock_detector.spice` is its committed derived netlist; `design/netlist/pll_top.spice`
+embeds the same subckt. Spec section 7 makes the
+adoption conditional on a 50 MHz re-grade (gate G5). That re-grade is recorded in [`sim/lock-detector/`](../sim/lock-detector/README.md) (simulated; nominal and the C-grid, no layout): the delay window clears the 2.5 ns floor, but the lock thresholds sit at 25-50 % of T_ref and `LOCK` is active-low as netlisted, so the cell is adopted with that finding, not as a graded pass. The bench was re-run on that source
+([last section](../sim/lock-detector/README.md)): verdict unchanged, and three cold-SLOW stage-1 corners do not
+converge on the corrected deck (recorded there with the isolating control).
 
 **Top.** `pll_top` wires `REF` -> `pfd` -> `cp` -> `loopfilter` -> `vco` -> `prescaler` -> `divider` -> `pfd`
 (`FB`), with `lock_detector` on `UP`/`DN`. Ports: `REF`, `IREFCP` (charge pump, 20 uA), `IREFPS` (prescaler
@@ -131,11 +193,32 @@ carries one `XVCO ... vco` instance line and no stub `.subckt`. A loop testbench
 (for example by wrapping the pinned file's device lines in a `.subckt vco VCTRL OUTP OUTN VDD VSS`, without
 editing the pinned bytes). The gap is filed on `sg13g2-vco` (see the PR).
 
-**Speed (issue #61).** The first-pass counters did not divide at the prescaler output rate (bisect: `sim/divider-elab/records/20261103-bisect-issue61.md`; the `mcounter` next-state logic, about eight gates deep, stopped between 520 and 550 MHz). Fixed by retiming, with the adopted cells unchanged: `mcounter` now registers its terminal count (`TC`/`TCN` are flop outputs, high exactly when Q = 0001) and per-bit borrow flags (`b1..b3`, lower bits of Q are zero), so every flop-to-flop path is at most three gates; `acounter` is a two-gate next state with a registered `MC`; the extra clock load on `cml2cmos` is isolated by a one-inverter-plus-three-parallel-`inv_hv` buffer (`CK` -> `CKL`) in `divider`. Requires **M >= 3** (the registered terminal count assumes Q = 0001 is not the loaded value). Verified by `scripts/run-divider-elab.sh`: FB divides N = 100 at 625 and 687.5 MHz through the real `cml2cmos` (simulated, nominal corner `hbt_typ`/`mos_tt`/`cap_typ`, 27 C, 3.3 V, not measured). A prototype of the counter alone divided by 12 at 800 MHz and failed at 900 MHz (nominal, ideal clock; scratch, not a committed record). A = 0 (N = 96) and A = 3 (N = 102) at M = 12 also divide at both rates through the real converter (separate deck `divider_speedA`, same script; simulated, nominal corner, not measured). Not done: any corner other than nominal (the C-grid is #39's `klt sim` envelope work).
+**Speed before the #199 retiming (issue #61).** The first-pass counters did not divide at the prescaler output rate (bisect: `sim/divider-elab/records/20261103-bisect-issue61.md`; the `mcounter` next-state logic, about eight gates deep, stopped between 520 and 550 MHz). In that revision the adopted cells were unchanged. The retimed `mcounter` registered its terminal count (`TC`/`TCN` are flop outputs, high exactly when Q = 0001) and per-bit borrow flags (`b1..b3`, lower bits of Q are zero), to shorten the next-state paths. The `acounter` had a three-gate-deep next state (two-gate in the 2-bit version; 3 bits since PR #161) with a registered `MC`; the extra clock load on `cml2cmos` is isolated by a one-inverter-plus-three-parallel-`inv_hv` buffer (`CK` -> `CKL`) in `divider`. Requires **M >= 3** (the registered terminal count assumes Q = 0001 is not the loaded value). Verified by `scripts/run-divider-elab.sh`: FB divides N = 100 at 625 and 687.5 MHz through the real `cml2cmos` (simulated, nominal corner `hbt_typ`/`mos_tt`/`cap_typ`, 27 C, 3.3 V, not measured). A prototype of the counter alone divided by 12 at 800 MHz and failed at 900 MHz (nominal, ideal clock; scratch, not a committed record). A = 0 (N = 96) and A = 3 (N = 102) at M = 12 also divide at both rates through the real converter (separate deck `divider_speedA`, same script; simulated, nominal corner, not measured). Not done: any corner other than nominal (the C-grid is #39's `klt sim` envelope work).
+
+**Hot-corner retiming (issue #199).** Before retiming, each of the two hot traces showed a `DT` pulse entirely between rising `CKL` edges. The triggering count transition and intended capture edge are unknown. In the retimed traces at 125 °C, clock-to-Q was about 0.9 ns (TYP) to 1.0 ns (SLOW). On the retimed M-counter's 3 → 2 count, `q1 & q3n & q2n` is already high. Only `q0n` changes the decode. One NAND2 (XT3) drives `DTN`, then an inverter (XT4) drives `DT`. From `q1` the full path to `DT` has four gates (XT1–XT4). [Pre-fix trace](../sim/divider-elab/records/20261110-3f59e40-hot-stall-trace.md)
+
+The bit-1 borrow flag is `q0n`, which the former `b1` flop held. Bits 2 and 3 retain their borrow flops. In the reload state (Q = 0001, `b2 = b3 = 0`), the count terms are zero. XL0B and XL0Y give `D0 = NAND(q0, NAND(M0, TC2)) = !q0 OR (M0 AND TC2)`, so D0 loads M0. The `b3` count term uses `q3 & q2n` with `q0 & q1n` to select state 9. The q and borrow complements come directly from the flops. In the A-counter, `za = NOR(TC, s1n)` and `wb = NOR(TC, s2n)` are high before `s0` falls on 7 → 6. The `s0 → l1a → D1` path has two gates. On 5 → 4, the `s0n → n10n → n10 → l1b → D1` path has four. The clock buffer (`CK → CKL`) uses one `inv2x_hv` driving three in parallel. Both stages doubled in device width. The first still drives three equal-sized inverters, and the converter now drives 14 µm of input gate width on `CK`, up from 7 µm.
+
+Direct gate instances in `mcounter` went from 41 to 30 and flops from 10 to 9. In `acounter` the gate count went from 22 to 24 with four flops in both versions. Counting gate input pins connected to `TCN`, the M-counter went from 7 to 1 and the A-counter from 8 to 5. [Divider netlist](netlist/divider.spice)
+
+With ideal differential drive at 3.300 V, 50 of 54 simulated divider cases gave the expected N (47 previously), one gave a wrong N and three had too few feedback edges to grade. All previous passes retained their N. In the 160 ns speed grid, the SLOW/125 °C, 625 MHz divider case passed with an equivalent N of 100. At TYP/125 °C and 687.5 MHz, A = 4 and A = 0 also passed. In the two 60 ns A = 4 traces, `DT` crossed 1.65 V 0.19–0.22 ns before capture. At SLOW/125 °C and 687.5 MHz the M-counter missed a capture before reaching the decode state. At TYP/125 °C, 687.5 MHz and A = 7, the A-counter missed setup on `D1`. The seven graded windows gave 105, 105, then five 103s. This setup failure can recur. Qualification at both rates remains open over the specified supply and MOS corners, as does closed-loop 5.0 GHz lock. [Corner grid](../sim/divider-elab/records/20261130-494010f-corners.md) · [Hot traces](../sim/divider-elab/records/20261130-494010f-hot-stall-fix-trace.md)
+
+**Counter restructuring for 687.5 MHz at SLOW/125 °C (issue #521).** Replacing the two-gate binary `mcounter` and `NAND3` binary `acounter` closed the four remaining hot failures with the pinned `dff_tg_hv` and `divider.sch` untouched (`cml2cmos`, clock buffer, VCO, and `cml_div23` unchanged). `mcounter` uses a synchronous `/2/3` prescaler (active-low `q0`, `q1`, fanout-split copy `XQ0B`, guaranteed-complement shadow flop `XQ0N`) driving a half-rate 3-bit down counter `u[2:0]` on `CKL` (period `M = 2*M[3:1] + M0` for `M` in `2..15`, self-recovering from all 512 states; 9 flops, 40 gates; `XFT`/`XFTN` buffer `TC`/`TCN` from `QN` via `inv2x_hv`; zero `NAND3` gates). `acounter` is a 7-stage thermometer shift register (`MC = s1`, `s2..s7`, pinned `dff_tg_hv`, all zero in idle; 7 flops, 31 gates; static `A[2:0]` decode, only two-input `NAND2`/`NOR2` gates on dynamic paths, fanout 1 per shift stage). Simulated at 3.300 V with ideal differential drive, 54 of 54 units in the corner grid divide to the expected `N` (`0` wrong, `0` not graded; 9 `FB` edges on all four previously failing hot units, no regressions on the 50 baseline passes). Supply extremes (2.970 / 3.630 V), MOS skew corners, real prescaler drive, layout extraction, noise, and closed-loop 5.0 GHz lock remain open. The grid was re-run on the batch fleet with `psp103_nqs.osdi` explicitly preloaded and every kept deck and ngspice log audited (issue #647): all 54 verdicts agree with the archived grid, row for row. The 54 rerun logs contain zero unknown-model warnings. In the clean-host reproduction of the archived preload, ngspice ignored 1,316 unused RF model cards. The original batch stderr is unavailable. Every simulated HV MOS device used `psp103.osdi`, which the archived requests preloaded. [Corner grid](../sim/divider-elab/records/20261205-e660442-corners.md) · [NQS re-run](../sim/divider-elab/records/20261219-222657-4be835f-dirty-corners.md) · [Hot traces](../sim/divider-elab/records/20261205-e660442-hot-trace.md)
 
 **Checks.** `scripts/run-divider-elab.sh` elaborates the divider for five N codes (100, 90, 110, A = 0, A = 3) and counts
-`FB` period and `MC`-high clocks for N = 100 and 90 at a relaxed 100 MHz clock, then runs the speed check (625 and 687.5 MHz, real chain and an ideal-clock bisect control, nominal corner), writing an append-only
+`FB` period and `MC`-high clocks for N = 100 and 90 at a relaxed 100 MHz clock, graded against the expected N by
+`scripts/divider_speed_counts.py` so a wrong count exits the bench nonzero (issue #236), then runs the speed check (625 and 687.5 MHz, real chain and an ideal-clock bisect control, nominal corner), writing an append-only
 record under `sim/divider-elab/records/`. It found two real defects while this was written (a DC-coupled level converter that
 could not reach the inverter threshold, and a case-insensitive net-name collision between a port `A0` and a state bit `a0`);
 SPICE names are case-insensitive, so keep port and internal net names distinct. Item-1 attestation:
 `manifests/design-sources.inventory.json` -> `manifests/design-sources.attest.json` (`klt signoff --attest 1`).
+
+**`mc_conv` input divider on PDK resistors (issue #165, simulated).** `bm = MC x RB / (RIN + RB)`; the fit above gives
+0.7567 (typ), 0.7565 (`res_wcs`, 286 ohm/sq) and 0.7566 (`res_bcs`, 234 ohm/sq) of MC, because both legs are W = 1 um `rppd`
+and only the ~70 ohm end resistance does not scale. At MC = VDD that is 0.056 VDD above `vr` (0.7 VDD) at every resistor corner.
+This is arithmetic on the linear model fit, not a simulated `bm` probe; the evidence is the grids on the merged tree:
+`sim/prescaler-g1/records/20261110-012200-268f3ea-vce.md` (PASS, 0 of 36 over 2.2 V) and
+`sim/prescaler-div89/records/20261110-013500-268f3ea-pdk-divider.md` (same 102 / 108 and 256 / 288 as the #164 record; every
+failure is the known 5.5 GHz SLOW / 125 C limit, none at 5.0 GHz). The `div89_chain` MC level is now a fraction of the supply
+(`mcv` 0 or 1, `MC = mcv x vddv`), so the 3.63 V units get MC = 3.63 V and divide by 9. Records dated 20261109 for #165 were
+taken on the pre-#164 circuit (ideal resistors, `6fbbf0e-dirty`) and are superseded by the two above.

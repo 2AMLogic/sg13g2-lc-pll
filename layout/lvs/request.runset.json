@@ -1,0 +1,15 @@
+{
+  "layout": {"file": "../top.gds", "top": "lc_pll_top"},
+  "reference": {
+    "netlist": "top.reference.spice",
+    "top": "pll_top",
+    "ideal_passives": {
+      "vco": {
+        "RTE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "7.468u"},
+        "RREF": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "79.048u"},
+        "RRE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "15.206u"}
+      }
+    }
+  },
+  "engine": "klayout-runset"
+}

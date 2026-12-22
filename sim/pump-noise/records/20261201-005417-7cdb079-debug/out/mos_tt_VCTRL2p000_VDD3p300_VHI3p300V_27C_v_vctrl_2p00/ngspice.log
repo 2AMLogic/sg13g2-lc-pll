@@ -1,0 +1,238 @@
+
+Note: Compatibility modes selected: hs a
+
+Warning: m=xx on .subckt line will override multiplier m hierarchy!
+
+
+Circuit: * klt sim -- generated corner deck, do not edit
+
+option SCALE: Scale is set to 1 for instance and model parameters
+klt_step_begin 0 unknown1
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 1
+klt_step_end 0 op1
+op__i_both = -2.08029e-06
+op__i_up = 1.962727e-04
+op__i_dn = -1.98353e-04
+op__i_off = -4.01432e-15
+klt_step_begin 1 unknown2
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 31
+
+No. of Data Rows : 1
+klt_step_end 1 noise3
+both__total = 5.227910e-08
+klt_step_begin 2 unknown3
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 31
+
+No. of Data Rows : 1
+klt_step_end 2 noise5
+up__total = 7.152473e-08
+klt_step_begin 3 unknown5
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 31
+
+No. of Data Rows : 1
+klt_step_end 3 noise7
+dn__total = 5.726954e-08
+klt_step_begin 4 unknown7
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 31
+
+No. of Data Rows : 1
+klt_step_end 4 noise9
+off__total = 2.883652e-11
+klt_step_begin 5 unknown9
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using SPARSE 1.3 as Direct Linear Solver
+Note: Starting dynamic gmin stepping
+Note: Dynamic gmin stepping completed
+
+No. of Data Rows : 31
+
+No. of Data Rows : 1
+klt_step_end 5 noise11
+cal__total = 1.286837e-05
+both_n00 = 1.273491e-10
+both_n01 = 1.132207e-10
+both_n02 = 1.007099e-10
+both_n03 = 8.963523e-11
+both_n04 = 7.983597e-11
+both_n05 = 7.117026e-11
+both_n06 = 6.351270e-11
+both_n07 = 5.675252e-11
+both_n08 = 5.079184e-11
+both_n09 = 4.554413e-11
+both_n10 = 4.093289e-11
+both_n11 = 3.689032e-11
+both_n12 = 3.335625e-11
+both_n13 = 3.027705e-11
+both_n14 = 2.760471e-11
+both_n15 = 2.529593e-11
+both_n16 = 2.331135e-11
+both_n17 = 2.161490e-11
+both_n18 = 2.017323e-11
+both_n19 = 1.895527e-11
+both_n20 = 1.793199e-11
+both_n21 = 1.707611e-11
+both_n22 = 1.636204e-11
+both_n23 = 1.576575e-11
+both_n24 = 1.526477e-11
+both_n25 = 1.483844e-11
+both_n26 = 1.446876e-11
+both_n27 = 1.414199e-11
+both_n28 = 1.385085e-11
+both_n29 = 1.359511e-11
+both_n30 = 1.337807e-11
+up_n00 = 1.759876e-10
+up_n01 = 1.567279e-10
+up_n02 = 1.396339e-10
+up_n03 = 1.244670e-10
+up_n04 = 1.110155e-10
+up_n05 = 9.909180e-11
+up_n06 = 8.852977e-11
+up_n07 = 7.918216e-11
+up_n08 = 7.091856e-11
+up_n09 = 6.362340e-11
+up_n10 = 5.719423e-11
+up_n11 = 5.154018e-11
+up_n12 = 4.658045e-11
+up_n13 = 4.224304e-11
+up_n14 = 3.846351e-11
+up_n15 = 3.518385e-11
+up_n16 = 3.235151e-11
+up_n17 = 2.991846e-11
+up_n18 = 2.784050e-11
+up_n19 = 2.607664e-11
+up_n20 = 2.458871e-11
+up_n21 = 2.334110e-11
+up_n22 = 2.230058e-11
+up_n23 = 2.143617e-11
+up_n24 = 2.071893e-11
+up_n25 = 2.012178e-11
+up_n26 = 1.961917e-11
+up_n27 = 1.918703e-11
+up_n28 = 1.880268e-11
+up_n29 = 1.844427e-11
+up_n30 = 1.808882e-11
+dn_n00 = 1.426382e-10
+dn_n01 = 1.272421e-10
+dn_n02 = 1.135442e-10
+dn_n03 = 1.013611e-10
+dn_n04 = 9.053004e-11
+dn_n05 = 8.090594e-11
+dn_n06 = 7.236000e-11
+dn_n07 = 6.477771e-11
+dn_n08 = 5.805730e-11
+dn_n09 = 5.210835e-11
+dn_n10 = 4.685051e-11
+dn_n11 = 4.221230e-11
+dn_n12 = 3.813013e-11
+dn_n13 = 3.454723e-11
+dn_n14 = 3.141282e-11
+dn_n15 = 2.868125e-11
+dn_n16 = 2.631123e-11
+dn_n17 = 2.426517e-11
+dn_n18 = 2.250859e-11
+dn_n19 = 2.100964e-11
+dn_n20 = 1.973877e-11
+dn_n21 = 1.866850e-11
+dn_n22 = 1.777337e-11
+dn_n23 = 1.702989e-11
+dn_n24 = 1.641656e-11
+dn_n25 = 1.591380e-11
+dn_n26 = 1.550376e-11
+dn_n27 = 1.516964e-11
+dn_n28 = 1.489436e-11
+dn_n29 = 1.465797e-11
+dn_n30 = 1.443403e-11
+off_n00 = 1.562060e-16
+off_n01 = 1.734592e-16
+off_n02 = 1.930224e-16
+off_n03 = 2.151949e-16
+off_n04 = 2.403268e-16
+off_n05 = 2.688311e-16
+off_n06 = 3.011985e-16
+off_n07 = 3.380184e-16
+off_n08 = 3.800053e-16
+off_n09 = 4.280345e-16
+off_n10 = 4.831892e-16
+off_n11 = 5.468225e-16
+off_n12 = 6.206401e-16
+off_n13 = 7.068084e-16
+off_n14 = 8.080946e-16
+off_n15 = 9.280496e-16
+off_n16 = 1.071241e-15
+off_n17 = 1.243552e-15
+off_n18 = 1.452561e-15
+off_n19 = 1.708028e-15
+off_n20 = 2.022521e-15
+off_n21 = 2.412224e-15
+off_n22 = 2.897986e-15
+off_n23 = 3.506652e-15
+off_n24 = 4.272664e-15
+off_n25 = 5.239856e-15
+off_n26 = 6.463443e-15
+off_n27 = 8.012524e-15
+off_n28 = 9.973932e-15
+off_n29 = 1.245835e-14
+off_n30 = 1.560914e-14
+cal_n00 = 4.071372e-09
+cal_n01 = 4.071372e-09
+cal_n02 = 4.071372e-09
+cal_n03 = 4.071372e-09
+cal_n04 = 4.071372e-09
+cal_n05 = 4.071372e-09
+cal_n06 = 4.071372e-09
+cal_n07 = 4.071372e-09
+cal_n08 = 4.071372e-09
+cal_n09 = 4.071372e-09
+cal_n10 = 4.071372e-09
+cal_n11 = 4.071372e-09
+cal_n12 = 4.071372e-09
+cal_n13 = 4.071372e-09
+cal_n14 = 4.071372e-09
+cal_n15 = 4.071372e-09
+cal_n16 = 4.071372e-09
+cal_n17 = 4.071372e-09
+cal_n18 = 4.071372e-09
+cal_n19 = 4.071372e-09
+cal_n20 = 4.071372e-09
+cal_n21 = 4.071372e-09
+cal_n22 = 4.071372e-09
+cal_n23 = 4.071372e-09
+cal_n24 = 4.071372e-09
+cal_n25 = 4.071372e-09
+cal_n26 = 4.071372e-09
+cal_n27 = 4.071372e-09
+cal_n28 = 4.071372e-09
+cal_n29 = 4.071372e-09
+cal_n30 = 4.071372e-09
+ngspice-47 done

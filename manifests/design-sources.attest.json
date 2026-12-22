@@ -3,35 +3,35 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 1,
-  "summary": "T1 item 1 (Design sources): 71/71 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 1 (Design sources): 76/76 attestation checks passed (klt signoff --attest)",
   "source": "manifests/design-sources.inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 71,
-    "passed_count": 71,
+    "check_count": 76,
+    "passed_count": 76,
     "checks": [
       {
         "check": "present",
         "role": "source",
         "path": "design/acounter.sch",
         "passed": true,
-        "content_hash": "sha256:c89828d46fee7c69683c5eb2a2dff42eda75362b3e92a804235006aa7ec41b5e"
+        "content_hash": "sha256:9db55c797428c2807cc9af70502b63dcd64876b20cbd983a1a1986b20b78ab7b"
       },
       {
         "check": "present",
         "role": "source",
         "path": "design/acounter.sym",
         "passed": true,
-        "content_hash": "sha256:bbd9cab82cf99aa9168153cc76bda81e5d0fc00f078852ca4d043f5596dc340f"
+        "content_hash": "sha256:aa27b981faba62d3252e998792958d520ae9b2ee48ab7a2042deccd84fded3bf"
       },
       {
         "check": "present",
         "role": "source",
         "path": "design/cml2cmos.sch",
         "passed": true,
-        "content_hash": "sha256:a95c8b6af27878b3838f72101f365f4f15ef16f715cc2d0f8031a17956017df4"
+        "content_hash": "sha256:bd7fb0185f1562e5757724826250298fbf39ae2e7d9beac9e5347e2eb5a33f04"
       },
       {
         "check": "present",
@@ -45,7 +45,7 @@
         "role": "source",
         "path": "design/cml_and2.sch",
         "passed": true,
-        "content_hash": "sha256:c7f37d5497c244fc303da924164ad414959a49fc4bbc8a4be2cffc6d3be26f0b"
+        "content_hash": "sha256:8bbb58f54ece45c836e69f298db76bd726c5a5bc4c1cb91b49f49dd81465cc9f"
       },
       {
         "check": "present",
@@ -59,7 +59,7 @@
         "role": "source",
         "path": "design/cml_dff.sch",
         "passed": true,
-        "content_hash": "sha256:121a2597ab59c81c184890b0106332471a34219cf9f5f36d91476acea7071fdd"
+        "content_hash": "sha256:9f1b3e831dfbb97e59a448234cabbe3a2116a1d34de7f83533e2d5da10c76f79"
       },
       {
         "check": "present",
@@ -67,6 +67,20 @@
         "path": "design/cml_dff.sym",
         "passed": true,
         "content_hash": "sha256:754628d3c1c2af459030f6b871673ae7ac4abba08ffc5c6f12e2c29312e589c6"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/cml_dff_latch.sch",
+        "passed": true,
+        "content_hash": "sha256:a92dca225f12b5eb0355e71e74f679b12641cfc9724e6fafbd3bd2d0b02d8120"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/cml_dff_latch.sym",
+        "passed": true,
+        "content_hash": "sha256:55de01f2090872a701f0c75d4d7cb637178b1d2af074721d787f53d20267fce7"
       },
       {
         "check": "present",
@@ -87,7 +101,7 @@
         "role": "source",
         "path": "design/cml_ef.sch",
         "passed": true,
-        "content_hash": "sha256:f904be0f60948d4f5e81281d4c086a5c1a683c783a0198d1e1b6dfdbb17aef49"
+        "content_hash": "sha256:0a4b410630f1771e505ce3ecbb1834915e33752d651387eeb0c52dc1833a6935"
       },
       {
         "check": "present",
@@ -101,7 +115,7 @@
         "role": "source",
         "path": "design/cml_latch.sch",
         "passed": true,
-        "content_hash": "sha256:2017898d375f25167e9d54e427a956168bc63d903e18451392c1fed34fa8b427"
+        "content_hash": "sha256:692c9efdfe72f364d7c1ff66da871c40f35066e9578485a5d87e9c01ba9edade"
       },
       {
         "check": "present",
@@ -115,7 +129,7 @@
         "role": "source",
         "path": "design/cp.sch",
         "passed": true,
-        "content_hash": "sha256:059d39c373977c5c290ba88f30da42f15fc72bcda861228e3ef7eda2d2c16d70"
+        "content_hash": "sha256:5a544408b15e3bb30aaef2efcb65832a7120674d1f4eb75f68126f66b8a819e7"
       },
       {
         "check": "present",
@@ -129,7 +143,7 @@
         "role": "source",
         "path": "design/cp_bias.sch",
         "passed": true,
-        "content_hash": "sha256:0de5d555f1931c72dd1eee586596e8742c12722dde75f086ade0ad075907eeb5"
+        "content_hash": "sha256:8cad1eebce545beacdf1ec40fa87f7e048c24204488995de1ef3377986afe0ab"
       },
       {
         "check": "present",
@@ -183,6 +197,20 @@
       {
         "check": "present",
         "role": "source",
+        "path": "design/dff_tg_hv_qn.sch",
+        "passed": true,
+        "content_hash": "sha256:a1d0141d03aa5b1086bade773477c59501c2323c0b0c3232eb425b8bafc9df9b"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/dff_tg_hv_qn.sym",
+        "passed": true,
+        "content_hash": "sha256:09c94383bc9249cc46eca831c630ee6415ad74b4f03bb139e574350e14a60c73"
+      },
+      {
+        "check": "present",
+        "role": "source",
         "path": "design/div2_cml.sch",
         "passed": true,
         "content_hash": "sha256:12fddb6d7fb8151701fe3dfbf18c8470cb7b419d861e01ce85ec036565cdaea0"
@@ -213,7 +241,7 @@
         "role": "source",
         "path": "design/div2_ef_hs.sch",
         "passed": true,
-        "content_hash": "sha256:9e5c66afdee630042fdfb71b0aa475a2860bb33d8f87549f0c77899e696891a4"
+        "content_hash": "sha256:2921ee62b8dcba7faafd3cfc312c69865272bcb4e72074193b8471b3b63b1876"
       },
       {
         "check": "present",
@@ -227,7 +255,7 @@
         "role": "source",
         "path": "design/div2_latch_hs.sch",
         "passed": true,
-        "content_hash": "sha256:49c2bf7cfcb882961c270f29c659cecc3e3380804f9e9e97d9908a628459d6ec"
+        "content_hash": "sha256:d209c1095b2eb0a8422d5a65477ab35250f64fcd925cbeff6a7699cfb4051d10"
       },
       {
         "check": "present",
@@ -253,16 +281,44 @@
       {
         "check": "present",
         "role": "source",
+        "path": "design/div89_dm.sch",
+        "passed": true,
+        "content_hash": "sha256:947c32a12c92afa4a05f420f2967d92bd22c04aa69ff626b70919044d001a533"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/div89_dm.sym",
+        "passed": true,
+        "content_hash": "sha256:1979e4f1a6d4bef1a83a0b0bc867172f343ddb3b4c74a5544d011eccc802416f"
+      },
+      {
+        "check": "present",
+        "role": "source",
         "path": "design/divider.sch",
         "passed": true,
-        "content_hash": "sha256:7585ef5d493fd269d568ee11c25d8cb1225b5949c29f3c762825186bdf5a4244"
+        "content_hash": "sha256:bac1ed805a04093ecd4915725ed47a2277af4037e2020c2f6ec315d0926d3137"
       },
       {
         "check": "present",
         "role": "source",
         "path": "design/divider.sym",
         "passed": true,
-        "content_hash": "sha256:e53e66377fbb682dae38610a9bf55060b8f3481a046b1b302f7c851a86e236ad"
+        "content_hash": "sha256:4ca99ee2bb26d2c43814120901c19b6602cf4d2dfafb8a227ceb20b111770f25"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/lock_detector.sch",
+        "passed": true,
+        "content_hash": "sha256:8cff1707cf9492c5bb4efdd4e5cf4a2c1234cb7d78ca7375307cb5bd4ae7c34e"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "design/lock_detector.sym",
+        "passed": true,
+        "content_hash": "sha256:2f36959587ab4ab0aaa32b266ff839494eda542d6431cc9cb63e4ebc9631a539"
       },
       {
         "check": "present",
@@ -283,7 +339,7 @@
         "role": "source",
         "path": "design/mc_conv.sch",
         "passed": true,
-        "content_hash": "sha256:a9ea91b53abf515375ff2a9d09e4d100a2448d7ba973b7147f81000a311b2d3e"
+        "content_hash": "sha256:7b8f054505a2086d0e44cad56de9419db7e2d6707a9d5c04a94fe9eed7dec821"
       },
       {
         "check": "present",
@@ -297,7 +353,7 @@
         "role": "source",
         "path": "design/mcounter.sch",
         "passed": true,
-        "content_hash": "sha256:584b4aa0abcdfc4a9f0195eebaff02ca9495fd599accb4d0dfd08e6fbbfe5646"
+        "content_hash": "sha256:18c31feb117a8095205d0404ec990d37e0290d5d5d82f55e2ee8bba233bc48db"
       },
       {
         "check": "present",
@@ -311,7 +367,7 @@
         "role": "source",
         "path": "design/mos_latch.sch",
         "passed": true,
-        "content_hash": "sha256:e3335ac62076a634f950e722b1a91ecae9348937e8998f50b0349974a7ae2151"
+        "content_hash": "sha256:088bed61a6f5350a5de9cbc509da5882bd10f263ac18701a867dd081e83fdeb6"
       },
       {
         "check": "present",
@@ -325,14 +381,14 @@
         "role": "source",
         "path": "design/netlist.sh",
         "passed": true,
-        "content_hash": "sha256:1e5267f26484df4e5affc9644cf31dbf895de7b9df914f3752598d27e95bdce6"
+        "content_hash": "sha256:2fb2d7dfab9e37e4b1142db76c66aec1cb79875fe27274b5d7bf7c75a48fc2a7"
       },
       {
         "check": "present",
         "role": "source",
         "path": "design/pll_top.sch",
         "passed": true,
-        "content_hash": "sha256:4047fe40e77de29342f4effe9d0688ebdb52ebc1fb6590265ba759ce378efbbc"
+        "content_hash": "sha256:d7364065219a4daea9422e29fb789f8bbd8b3b0550f63d146df58b1f207c8275"
       },
       {
         "check": "present",
@@ -346,7 +402,7 @@
         "role": "source",
         "path": "design/prescaler.sch",
         "passed": true,
-        "content_hash": "sha256:fbec395c6773386ff10322ebc9c62e5be436e2cc2fbe4a4d2b6208ba6f7686fc"
+        "content_hash": "sha256:1148d2e803d38a480d7ae7d00ef2366e546d1235f99f12713af73a6fc6897827"
       },
       {
         "check": "present",
@@ -374,7 +430,14 @@
         "role": "source",
         "path": "reuse.lock.json",
         "passed": true,
-        "content_hash": "sha256:630ac47d5d00415233d9bb21bcf3506181c127c0b1fd7b91fcbb4d7f1108c644"
+        "content_hash": "sha256:9ef5ea96459e9b89a9eabf32a0518cf68e753cc912d0cf27c2c73136aa1b7732"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "scripts/check-lockdet-divergence.sh",
+        "passed": true,
+        "content_hash": "sha256:f4f45831e59a6a37b4b4442d87d867acf2603e2fa887694a8088481be8491fa0"
       },
       {
         "check": "present",
@@ -386,30 +449,23 @@
       {
         "check": "present",
         "role": "derived",
-        "path": "design/netlist/acounter.spice",
-        "passed": true,
-        "content_hash": "sha256:5ac73d5809a18127cfa1b70292dc90c6198c4aecb643efb1c1c5edfb478eebb9"
-      },
-      {
-        "check": "present",
-        "role": "derived",
-        "path": "design/netlist/cml2cmos.spice",
-        "passed": true,
-        "content_hash": "sha256:b70d41bf74bcf81aaffb207f2bf04a97b57ab70d079d55fc2af5adf053ae585d"
-      },
-      {
-        "check": "present",
-        "role": "derived",
         "path": "design/netlist/cp.spice",
         "passed": true,
-        "content_hash": "sha256:7b4c336adfa63d7c3f5fbf0e9d4df819a145f26e80e323a4def3413810995bbf"
+        "content_hash": "sha256:99827833f70681faaf031e345f37730eeba9cb692f9eb46f59a149edfa9c213a"
       },
       {
         "check": "present",
         "role": "derived",
         "path": "design/netlist/divider.spice",
         "passed": true,
-        "content_hash": "sha256:12248f7ef355b425b41586c0cb4fc9692bcc36f6aef19c318b628aaa8d5cbd32"
+        "content_hash": "sha256:f3ff0cd810385e360b4a9a89a63bde330dcf252837da953618981ec48258bc64"
+      },
+      {
+        "check": "present",
+        "role": "derived",
+        "path": "design/netlist/lock_detector.spice",
+        "passed": true,
+        "content_hash": "sha256:3357dcdb227eff24e140dbf1d93bc32032411029cf2272c59b8efb14c6ec5d6b"
       },
       {
         "check": "present",
@@ -421,62 +477,23 @@
       {
         "check": "present",
         "role": "derived",
-        "path": "design/netlist/mcounter.spice",
-        "passed": true,
-        "content_hash": "sha256:1eedfa735072dfe15406cc04f710c471c40d2e485904dce88970c9352a12042b"
-      },
-      {
-        "check": "present",
-        "role": "derived",
         "path": "design/netlist/mos_latch.spice",
         "passed": true,
-        "content_hash": "sha256:97512510284a01ebc2630ae72f8acafd4b4c598381e27852bcaf314ebf4bb2d7"
+        "content_hash": "sha256:078be8e9c3e05b7ca2ccc7741a67a2a6ced236da5733ebe4f60be7516ab48bbc"
       },
       {
         "check": "present",
         "role": "derived",
         "path": "design/netlist/pll_top.spice",
         "passed": true,
-        "content_hash": "sha256:6283370b49b9f1e617619f61171070c0f0562cd27a9f8f4d77b2cd56013cf8e0"
+        "content_hash": "sha256:f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f"
       },
       {
         "check": "present",
         "role": "derived",
         "path": "design/netlist/prescaler.spice",
         "passed": true,
-        "content_hash": "sha256:c79c7b09c608405d67e2a0e266c63a2446c32081b5decb8e13e0a9853efc4ed4"
-      },
-      {
-        "check": "command",
-        "role": "freshness",
-        "target": "design/netlist/acounter.spice",
-        "generator": "klt netlist (design/netlist.sh)",
-        "argv": [
-          "bash",
-          "design/netlist.sh",
-          "--check",
-          "acounter"
-        ],
-        "cwd": ".",
-        "exit_status": 0,
-        "passed": true,
-        "local_only": true
-      },
-      {
-        "check": "command",
-        "role": "freshness",
-        "target": "design/netlist/cml2cmos.spice",
-        "generator": "klt netlist (design/netlist.sh)",
-        "argv": [
-          "bash",
-          "design/netlist.sh",
-          "--check",
-          "cml2cmos"
-        ],
-        "cwd": ".",
-        "exit_status": 0,
-        "passed": true,
-        "local_only": true
+        "content_hash": "sha256:add4d3b39706242e478f9c4f23a7d7352a63ec877af45d953eb68eba0d78e6ca"
       },
       {
         "check": "command",
@@ -513,13 +530,13 @@
       {
         "check": "command",
         "role": "freshness",
-        "target": "design/netlist/loopfilter.spice",
+        "target": "design/netlist/lock_detector.spice",
         "generator": "klt netlist (design/netlist.sh)",
         "argv": [
           "bash",
           "design/netlist.sh",
           "--check",
-          "loopfilter"
+          "lock_detector"
         ],
         "cwd": ".",
         "exit_status": 0,
@@ -529,13 +546,13 @@
       {
         "check": "command",
         "role": "freshness",
-        "target": "design/netlist/mcounter.spice",
+        "target": "design/netlist/loopfilter.spice",
         "generator": "klt netlist (design/netlist.sh)",
         "argv": [
           "bash",
           "design/netlist.sh",
           "--check",
-          "mcounter"
+          "loopfilter"
         ],
         "cwd": ".",
         "exit_status": 0,
@@ -593,16 +610,504 @@
     ]
   },
   "provenance": {
-    "klt_version": "0.8.0",
+    "klt_version": "0.9.1",
     "klayout_version": null,
     "pdk": null,
     "deck": null,
     "input": {
-      "path": {
-        "path": "manifests/design-sources.inventory.json",
-        "scope": "repo"
-      },
-      "content_hash": "sha256:584300d6e350f328343fbb5bb9d7fa0c9e240fc4b2d7fe1ae135271b801ea43c"
+      "paths": [
+        {
+          "path": {
+            "path": "design/acounter.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9db55c797428c2807cc9af70502b63dcd64876b20cbd983a1a1986b20b78ab7b"
+        },
+        {
+          "path": {
+            "path": "design/acounter.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:aa27b981faba62d3252e998792958d520ae9b2ee48ab7a2042deccd84fded3bf"
+        },
+        {
+          "path": {
+            "path": "design/cml2cmos.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:bd7fb0185f1562e5757724826250298fbf39ae2e7d9beac9e5347e2eb5a33f04"
+        },
+        {
+          "path": {
+            "path": "design/cml2cmos.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:17185ad60c5ac87bbb77387a56266c324911904d2c247954b78672eae4f634a7"
+        },
+        {
+          "path": {
+            "path": "design/cml_and2.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:8bbb58f54ece45c836e69f298db76bd726c5a5bc4c1cb91b49f49dd81465cc9f"
+        },
+        {
+          "path": {
+            "path": "design/cml_and2.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:ed485ef985c22205f84153bf43c8c1183fe08e42da0a05cd623361ce0516f71d"
+        },
+        {
+          "path": {
+            "path": "design/cml_dff.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9f1b3e831dfbb97e59a448234cabbe3a2116a1d34de7f83533e2d5da10c76f79"
+        },
+        {
+          "path": {
+            "path": "design/cml_dff.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:754628d3c1c2af459030f6b871673ae7ac4abba08ffc5c6f12e2c29312e589c6"
+        },
+        {
+          "path": {
+            "path": "design/cml_dff_latch.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a92dca225f12b5eb0355e71e74f679b12641cfc9724e6fafbd3bd2d0b02d8120"
+        },
+        {
+          "path": {
+            "path": "design/cml_dff_latch.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:55de01f2090872a701f0c75d4d7cb637178b1d2af074721d787f53d20267fce7"
+        },
+        {
+          "path": {
+            "path": "design/cml_div23.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a5f35bfb6cbd39e9476083e23676dd77a124c893cadfa470d405d71f8ba40101"
+        },
+        {
+          "path": {
+            "path": "design/cml_div23.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:d21857944e9713eece4dea5a3a4dbbe4019d2829563455351206b97194fc4f04"
+        },
+        {
+          "path": {
+            "path": "design/cml_ef.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0a4b410630f1771e505ce3ecbb1834915e33752d651387eeb0c52dc1833a6935"
+        },
+        {
+          "path": {
+            "path": "design/cml_ef.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9b9d65e86c20cd62b345c0b8213887b221cbfd9e681c5eda74fd20c3e0b12f56"
+        },
+        {
+          "path": {
+            "path": "design/cml_latch.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:692c9efdfe72f364d7c1ff66da871c40f35066e9578485a5d87e9c01ba9edade"
+        },
+        {
+          "path": {
+            "path": "design/cml_latch.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a4e16a36b062a3470f47861f14621a4906b0a059b074422b326c8d0a31dab6eb"
+        },
+        {
+          "path": {
+            "path": "design/cp.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:5a544408b15e3bb30aaef2efcb65832a7120674d1f4eb75f68126f66b8a819e7"
+        },
+        {
+          "path": {
+            "path": "design/cp.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:668a3593e189aea665c545b4825eb5497bc794a56fad12f7b411e3835a7932fb"
+        },
+        {
+          "path": {
+            "path": "design/cp_bias.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:8cad1eebce545beacdf1ec40fa87f7e048c24204488995de1ef3377986afe0ab"
+        },
+        {
+          "path": {
+            "path": "design/cp_bias.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2b6827c0916ddd64fa21f5b92dcfba11bb25fd11104961e92dd1cc4529fcf76a"
+        },
+        {
+          "path": {
+            "path": "design/cp_dumpbuf.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:ec174d52b1f43a3b5dd0df1a06f1098b1d86fd1b98783b7ef09e8630f774a133"
+        },
+        {
+          "path": {
+            "path": "design/cp_dumpbuf.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:1d2786f9f4e0857e7fd370c980bcec32a9d9c8fbf218fa44e87fc4098b454d6d"
+        },
+        {
+          "path": {
+            "path": "design/cp_leg_n.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:71ae8e25c84e4ea776cd0c0ed844a04732bdd886320dc99fc5237974a9364b61"
+        },
+        {
+          "path": {
+            "path": "design/cp_leg_n.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:43485739feea9fa03e5206968b870c9cce469e99a485e72c4b4ca2be4f352456"
+        },
+        {
+          "path": {
+            "path": "design/cp_leg_p.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:7fea8562e9aad3d4f10bd04da833fb073bca1d344212e85f6bb5732586907a01"
+        },
+        {
+          "path": {
+            "path": "design/cp_leg_p.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0fce3cca74afc23259f753645bbff385fd3f6a9698bd3a3390455a6c9db0f04e"
+        },
+        {
+          "path": {
+            "path": "design/dff_tg_hv_qn.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a1d0141d03aa5b1086bade773477c59501c2323c0b0c3232eb425b8bafc9df9b"
+        },
+        {
+          "path": {
+            "path": "design/dff_tg_hv_qn.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:09c94383bc9249cc46eca831c630ee6415ad74b4f03bb139e574350e14a60c73"
+        },
+        {
+          "path": {
+            "path": "design/div2_cml.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:12fddb6d7fb8151701fe3dfbf18c8470cb7b419d861e01ce85ec036565cdaea0"
+        },
+        {
+          "path": {
+            "path": "design/div2_cml.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:e2a32be92faf6406d4ace2cc9039926016712dc44cf02860e1f04954f737ba55"
+        },
+        {
+          "path": {
+            "path": "design/div2_cml_ls.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:c5f8770b5359e76ef34d1b408c032f61c48dabff341d9d34f783c517e81f9006"
+        },
+        {
+          "path": {
+            "path": "design/div2_cml_ls.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:de398305a4e76084ed0bb2fd2d8236fe34d375ca364d6eac01abbc5243f94ba1"
+        },
+        {
+          "path": {
+            "path": "design/div2_ef_hs.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2921ee62b8dcba7faafd3cfc312c69865272bcb4e72074193b8471b3b63b1876"
+        },
+        {
+          "path": {
+            "path": "design/div2_ef_hs.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:93ea6dcc4fb34dee05864a25a7962009d544d54bde97c094b8edc0032511c010"
+        },
+        {
+          "path": {
+            "path": "design/div2_latch_hs.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:d209c1095b2eb0a8422d5a65477ab35250f64fcd925cbeff6a7699cfb4051d10"
+        },
+        {
+          "path": {
+            "path": "design/div2_latch_hs.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:33031c4ace86fdbae0eabf5b1ea4f059354278ad12b05ed4cee8bca9ff8ea28d"
+        },
+        {
+          "path": {
+            "path": "design/div45_dm.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0dad55cc07a36aea4874fa9faee633de0ffb048fed6afbee78fcb1d5c00cc46e"
+        },
+        {
+          "path": {
+            "path": "design/div45_dm.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:f501b5218ca5c9f278b944cff8cd875c7ed8634adef7986cc87ed9cec8c35b84"
+        },
+        {
+          "path": {
+            "path": "design/div89_dm.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:947c32a12c92afa4a05f420f2967d92bd22c04aa69ff626b70919044d001a533"
+        },
+        {
+          "path": {
+            "path": "design/div89_dm.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:1979e4f1a6d4bef1a83a0b0bc867172f343ddb3b4c74a5544d011eccc802416f"
+        },
+        {
+          "path": {
+            "path": "design/divider.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:bac1ed805a04093ecd4915725ed47a2277af4037e2020c2f6ec315d0926d3137"
+        },
+        {
+          "path": {
+            "path": "design/divider.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:4ca99ee2bb26d2c43814120901c19b6602cf4d2dfafb8a227ceb20b111770f25"
+        },
+        {
+          "path": {
+            "path": "design/lock_detector.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:8cff1707cf9492c5bb4efdd4e5cf4a2c1234cb7d78ca7375307cb5bd4ae7c34e"
+        },
+        {
+          "path": {
+            "path": "design/lock_detector.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2f36959587ab4ab0aaa32b266ff839494eda542d6431cc9cb63e4ebc9631a539"
+        },
+        {
+          "path": {
+            "path": "design/loopfilter.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:7a99fa8108bf1a5f6cc02b59d2671d4f29ddcf910efde232241dcca81ffac4ae"
+        },
+        {
+          "path": {
+            "path": "design/loopfilter.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:52188f2d95618ac144486938a91951e707d4411b305d06cacbdd21f165675a78"
+        },
+        {
+          "path": {
+            "path": "design/mc_conv.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:7b8f054505a2086d0e44cad56de9419db7e2d6707a9d5c04a94fe9eed7dec821"
+        },
+        {
+          "path": {
+            "path": "design/mc_conv.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:f872cd98f05cc1cb1a6ad79bd012f584cc33490ea539502266dddc7929fc0668"
+        },
+        {
+          "path": {
+            "path": "design/mcounter.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:18c31feb117a8095205d0404ec990d37e0290d5d5d82f55e2ee8bba233bc48db"
+        },
+        {
+          "path": {
+            "path": "design/mcounter.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:99f3e64053ebec08913d4eea466559fc1254b429ef67db7e514a6d6a05dc08ef"
+        },
+        {
+          "path": {
+            "path": "design/mos_latch.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:088bed61a6f5350a5de9cbc509da5882bd10f263ac18701a867dd081e83fdeb6"
+        },
+        {
+          "path": {
+            "path": "design/mos_latch.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:0dd1641313cefd0932a807b343a28e29d36bc19732a80ad0a745babc603d2fac"
+        },
+        {
+          "path": {
+            "path": "design/netlist.sh",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2fb2d7dfab9e37e4b1142db76c66aec1cb79875fe27274b5d7bf7c75a48fc2a7"
+        },
+        {
+          "path": {
+            "path": "design/netlist/cp.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:99827833f70681faaf031e345f37730eeba9cb692f9eb46f59a149edfa9c213a"
+        },
+        {
+          "path": {
+            "path": "design/netlist/divider.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:f3ff0cd810385e360b4a9a89a63bde330dcf252837da953618981ec48258bc64"
+        },
+        {
+          "path": {
+            "path": "design/netlist/lock_detector.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:3357dcdb227eff24e140dbf1d93bc32032411029cf2272c59b8efb14c6ec5d6b"
+        },
+        {
+          "path": {
+            "path": "design/netlist/loopfilter.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:35341299a4ecc524d2c91db5dc5c5f2cb8284a414d70e5b37401c7f85a90ea04"
+        },
+        {
+          "path": {
+            "path": "design/netlist/mos_latch.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:078be8e9c3e05b7ca2ccc7741a67a2a6ced236da5733ebe4f60be7516ab48bbc"
+        },
+        {
+          "path": {
+            "path": "design/netlist/pll_top.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f"
+        },
+        {
+          "path": {
+            "path": "design/netlist/prescaler.spice",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:add4d3b39706242e478f9c4f23a7d7352a63ec877af45d953eb68eba0d78e6ca"
+        },
+        {
+          "path": {
+            "path": "design/pll_top.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:d7364065219a4daea9422e29fb789f8bbd8b3b0550f63d146df58b1f207c8275"
+        },
+        {
+          "path": {
+            "path": "design/pll_top.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:e1650034d2958c4d32356c16a5821db3af372bf24cb265d748cd03d80604294f"
+        },
+        {
+          "path": {
+            "path": "design/prescaler.sch",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:1148d2e803d38a480d7ae7d00ef2366e546d1235f99f12713af73a6fc6897827"
+        },
+        {
+          "path": {
+            "path": "design/prescaler.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:94866ac153b71c5b77cf1d8c9d192436bb9c26696feb50f281007f2f57b403fa"
+        },
+        {
+          "path": {
+            "path": "design/vco.sym",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:a95abd9b04ef7f65226535fb4e07238cae5be02715a44d7e2a9556f98e16318e"
+        },
+        {
+          "path": {
+            "path": "design/xschemrc",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:fb3ea48502cb2edfb6e79f6d42e5ba3e19a5d0423e7cd035a0fa4c07d9273dce"
+        },
+        {
+          "path": {
+            "path": "manifests/design-sources.inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:5844c710b9abd77ca8a1a3ab78be35e71504692cca8817b8e9a979d2abbb2661"
+        },
+        {
+          "path": {
+            "path": "reuse.lock.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:9ef5ea96459e9b89a9eabf32a0518cf68e753cc912d0cf27c2c73136aa1b7732"
+        },
+        {
+          "path": {
+            "path": "scripts/check-lockdet-divergence.sh",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:f4f45831e59a6a37b4b4442d87d867acf2603e2fa887694a8088481be8491fa0"
+        },
+        {
+          "path": {
+            "path": "sim/loop-model/loop-filter.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:4caddf618beb06cdd374c1273c555203666be51ad336449efd18f3f3f037ad3d"
+        }
+      ],
+      "content_hash": "sha256:bf93d5fc4934be113aa4ae704ecd951d2eb3ad1769acfe4005e9bbef112afb76"
     }
   }
 }

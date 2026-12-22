@@ -1,0 +1,73 @@
+* sg13g2-lc-pll :: sim/pump-noise -- DR-007 method-N charge-pump noise bench, circuit body for `klt sim`.
+* Circuit body only: `klt sim` owns the .control block and the .lib / .temp cards (the analysis
+* steps, the measurements and the corner grid are in the request gen_requests.py writes next to
+* the rendered copy of this file, pump_noise.cir). Structure follows sim/noise-probe/method_n_probe.spice.tmpl.
+*
+* Method N (DR-007 section 3), the charge pump ONLY. The pump is current-steering: both tails
+* conduct at all times and are switched between VOUT and VDUMP, so every steering state has a DC
+* operating point and ngspice's small-signal .noise can be taken about it. Four copies of cp, one
+* per steering state DR-007 names, each with its output held at V_ctrl by an ideal source and its
+* own ideal IREF:
+*
+*   XCP_B  UP and DN both asserted   the UP/DN reset-overlap state the pump is in during t_on in lock
+*   XCP_U  UP only                    the sourcing leg alone steers to VOUT
+*   XCP_D  DN only                    the sinking leg alone steers to VOUT
+*   XCP_Z  neither                    both tails dumped to VDUMP
+*
+* Quantity read: the pump's short-circuit OUTPUT CURRENT noise at VOUT, S_i(f) [A^2/Hz] over
+* 10 kHz-10 MHz. ngspice reports a voltage amplitude density, so each copy's output current is
+* read through a 0 V sense source plus a 1 V/A CCVS -- both noiseless -- after which v(n?) equals
+* i_n in A/sqrt(Hz) and S_i = i_n^2. The copies share only the ideal VDD, ground, hi and lo nodes
+* (zero-impedance, noiseless sources), so no copy's noise reaches another copy's output and the
+* four states share one deck, one corner and one run: the per-leg DC currents, the residual and the
+* spectra all come from the same netlist, corner and forced nodes.
+*
+* Units are calibrated in every run, not assumed: RCAL (1 kohm) read through the noiseless unity
+* VCVS ECAL must give onoise_spectrum = sqrt(4kTR) at the run's temperature (4.0714e-09 V/sqrt(Hz)
+* at 27 C), not 4kTR = 1.6576e-17. sim/pump-noise/pump_noise.py grades every corner against that.
+*
+* The loop filter is deliberately absent: the method-L model applies the loop shaping and R1's
+* thermal noise is already a separate model term (r1_thermal); including it here would double-count.
+* Also absent, and named in every record: the PFD's own edge jitter (method T) and the
+* divider/prescaler (method T-div, #88).
+*
+* The two placeholders above (VCTRL and IREF) are substituted by gen_requests.py; V_ctrl is then
+* set per corner by the request's variants axis, so the value in the body is the nominal it overrides.
+.option scale=1
+
+* ideal rails and the two stated parameters
+VDD vdd 0 3.3
+VHI hi 0 3.3
+VLO lo 0 0
+VCTRL vc 0 1.65
+
+* units calibration: a 1 kohm resistor through a noiseless unity VCVS
+RCAL ncal 0 1k
+ICAL 0 ncal dc 0 ac 1
+ECAL nrcal 0 ncal 0 1
+
+* both asserted (the overlap state): the joint spectrum, cross term through the shared bias included
+VSENSE_B voutb vc 0
+HSENS_B nb 0 VSENSE_B 1
+IREF_B vdd irefb dc 20u ac 1
+XCP_B hi hi irefb voutb vdd 0 cp
+
+* UP only: I_up = +i(VSENSE_U), the sourcing leg alone
+VSENSE_U voutu vc 0
+HSENS_U nu 0 VSENSE_U 1
+IREF_U vdd irefu dc 20u ac 1
+XCP_U hi lo irefu voutu vdd 0 cp
+
+* DN only: I_dn = -i(VSENSE_D), the sinking leg alone
+VSENSE_D voutd vc 0
+HSENS_D nd 0 VSENSE_D 1
+IREF_D vdd irefd dc 20u ac 1
+XCP_D lo hi irefd voutd vdd 0 cp
+
+* neither asserted: both tails dumped; recorded because DR-007 asks for its spectrum or a bound
+VSENSE_Z voutz vc 0
+HSENS_Z nz 0 VSENSE_Z 1
+IREF_Z vdd irefz dc 20u ac 1
+XCP_Z lo lo irefz voutz vdd 0 cp
+
+.include ../../design/netlist/cp.spice

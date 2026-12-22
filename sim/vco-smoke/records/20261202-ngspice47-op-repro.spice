@@ -1,0 +1,34 @@
+* Minimal self-contained ngspice-47 DC operating-point failure reproducer (issue #567)
+*
+* Zero PDK files, zero OSDI libraries, and zero .spiceinit settings are required.
+*
+* Reproduce (single local run on ngspice-47):
+*   HOME="$(mktemp -d)" OMP_NUM_THREADS=2 ngspice -b sim/vco-smoke/records/20261202-ngspice47-op-repro.spice
+*
+* Observed on ngspice-47 (sha256 e12148baf532d879d2e2053cecc5b498680bd4156a0dc3f69ce4f83e741e1314):
+*   Exit status 1. Prints "The temperature limiting function received NaN.", then
+*   dynamic gmin stepping, true gmin stepping, source stepping, and transient op all fail,
+*   ending with "doAnalyses: OP:  Timestep too small; trouble with qvbic-instance q1".
+*
+* Controls:
+*   - Same deck on ngspice-42: exit status 0, direct Newton converges with no homotopy
+*     (v(t) = 0.3712028 V, i(vc) = -8.44410e-06 A).
+*   - Removing the `off` keyword from D1 on ngspice-47: exit status 0, dynamic gmin stepping
+*     completes (v(t) = 0.3712028 V, i(vc) = -8.44410e-06 A).
+*   - Extracted from IHP-Open-PDK v0.3.0 npn13G2v (El=1.0, Nx=1, selft=1) + sg13_hv_svaricap
+*     substrate-well diode `dsubw ... off` (sg13g2_svaricaphv_mod.lib:80), reduced to a default
+*     SPICE diode model `.model dgen d` with `off` and minimal VBIC level=9 parameters.
+
+VC C 0 dc 3.3
+VB B 0 dc 0.7
+Q1 C B 0 0 T qvbic
+.model qvbic npn level=9 is=1.4654e-17 rth=13130 rbx=12.24 rbi=52.46 ea=1.030 xis=2.70 tnf=0.00015
+D1 W1 C dgen off
+R1 W1 0 280
+.model dgen d
+
+.control
+op
+print v(C) v(B) v(T) i(VC)
+.endc
+.end

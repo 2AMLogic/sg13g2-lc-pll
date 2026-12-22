@@ -1,0 +1,485 @@
+{
+ "t_ref_s": 2e-08,
+ "corners": [
+  {
+   "corner_id": "mos_tt/VCTRL=1.650_VDD=3.300_VHI=3.300V/-40C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018516286097554493,
+    "tau0_ps": 1007.465,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: mos_tt, -40 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -1.3822 / +7.8759 fC), tau_0 = 1007.46 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.07062421624834e-10,
+    "up_s": 1.0149160652341182e-09,
+    "dn_s": 1.2538005702697265e-11,
+    "off_s": 1.8365483507438352e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 607.06 ps at tau_0 = 1007.46 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_tt/VCTRL=1.650_VDD=3.300_VHI=3.300V/27C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018310638191855534,
+    "tau0_ps": 1057.03,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: mos_tt, 27 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1050 / 1100 ps (Q = -1.2873 / +7.8680 fC), tau_0 = 1057.03 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.173505338012863e-10,
+    "up_s": 1.0646308081767533e-09,
+    "dn_s": 1.4647959216489904e-11,
+    "off_s": 1.820337069880547e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1050 / 1100 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 717.35 ps at tau_0 = 1057.03 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_tt/VCTRL=1.650_VDD=3.300_VHI=3.300V/125C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018103482847097225,
+    "tau0_ps": 1010.943,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: mos_tt, 125 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -1.9810 / +7.0707 fC), tau_0 = 1010.94 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 9.10917768873058e-10,
+    "up_s": 1.018375358113643e-09,
+    "dn_s": 1.5154602334386526e-11,
+    "off_s": 1.8055552270678913e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 910.92 ps at tau_0 = 1010.94 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_tt/VCTRL=2.000_VDD=3.300_VHI=3.300V/-40C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001837827107974471,
+    "tau0_ps": 918.92,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: mos_tt, -40 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 910 / 920 ps (Q = -1.6393 / +0.1985 fC), tau_0 = 918.92 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.076768340683962e-10,
+    "up_s": 9.255377530718865e-10,
+    "dn_s": 9.06073092903932e-12,
+    "off_s": 1.845772468193068e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 910 / 920 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 607.68 ps at tau_0 = 918.92 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_tt/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018327451063953828,
+    "tau0_ps": 945.21,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: mos_tt, 27 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 940 / 950 ps (Q = -0.9549 / +0.8779 fC), tau_0 = 945.21 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.173849183571376e-10,
+    "up_s": 9.520661085836112e-10,
+    "dn_s": 1.0872044973797025e-11,
+    "off_s": 1.8319676928085454e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 940 / 950 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 717.38 ps at tau_0 = 945.21 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_tt/VCTRL=2.000_VDD=3.300_VHI=3.300V/125C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018118137843711827,
+    "tau0_ps": 901.493,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: mos_tt, 125 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 900 / 910 ps (Q = -0.2705 / +1.5413 fC), tau_0 = 901.49 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 9.108928159680866e-10,
+    "up_s": 9.081421422742074e-10,
+    "dn_s": 1.040672901987998e-11,
+    "off_s": 1.8170558312737828e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_tt/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 900 / 910 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 910.89 ps at tau_0 = 901.49 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=1.650_VDD=3.300_VHI=3.300V/-40C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018258660619929973,
+    "tau0_ps": 1040.356,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: mos_ss, -40 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -7.3684 / +1.7609 fC), tau_0 = 1040.36 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.782057110482889e-10,
+    "up_s": 1.0482748858946834e-09,
+    "dn_s": 1.2434915655096816e-11,
+    "off_s": 1.8261084487401933e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 678.21 ps at tau_0 = 1040.36 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=1.650_VDD=3.300_VHI=3.300V/27C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018070126505738898,
+    "tau0_ps": 1093.704,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: mos_ss, 27 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1050 / 1100 ps (Q = -7.8975 / +1.1376 fC), tau_0 = 1093.70 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.960455410926387e-10,
+    "up_s": 1.1017662208381086e-09,
+    "dn_s": 1.4196082408708863e-11,
+    "off_s": 1.8087992155660545e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1050 / 1100 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 796.05 ps at tau_0 = 1093.70 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=1.650_VDD=3.300_VHI=3.300V/125C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.0001783112492070783,
+    "tau0_ps": 1122.449,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: mos_ss, 125 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1100 / 1150 ps (Q = -4.0028 / +4.9127 fC), tau_0 = 1122.45 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 1.0015270332995173e-09,
+    "up_s": 1.130716000760666e-09,
+    "dn_s": 1.6297396159109943e-11,
+    "off_s": 1.7851459569780706e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1100 / 1150 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 1001.53 ps at tau_0 = 1122.45 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=2.000_VDD=3.300_VHI=3.300V/-40C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001806059539700383,
+    "tau0_ps": 933.028,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: mos_ss, -40 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 930 / 940 ps (Q = -0.5469 / +1.2592 fC), tau_0 = 933.03 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.784015585198115e-10,
+    "up_s": 9.40031306091961e-10,
+    "dn_s": 8.825585814308137e-12,
+    "off_s": 1.837274154957392e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 930 / 940 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 678.40 ps at tau_0 = 933.03 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00017665730256185495,
+    "tau0_ps": 969.172,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: mos_ss, 27 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 960 / 970 ps (Q = -1.6202 / +0.1464 fC), tau_0 = 969.17 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.962103932590708e-10,
+    "up_s": 9.763833988033074e-10,
+    "dn_s": 1.0041030779972641e-11,
+    "off_s": 1.821736517715765e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 960 / 970 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 796.21 ps at tau_0 = 969.17 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ss/VCTRL=2.000_VDD=3.300_VHI=3.300V/125C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001790920771928183,
+    "tau0_ps": 998.623,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: mos_ss, 125 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 990 / 1000 ps (Q = -1.5444 / +0.2465 fC), tau_0 = 998.62 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 1.0014886846327246e-09,
+    "up_s": 1.00602399451707e-09,
+    "dn_s": 1.122808546177954e-11,
+    "off_s": 1.7981259235388425e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ss/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 990 / 1000 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 1001.49 ps at tau_0 = 998.62 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=1.650_VDD=3.300_VHI=3.300V/-40C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.0001873728450236646,
+    "tau0_ps": 978.043,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: mos_ff, -40 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 970 / 980 ps (Q = -1.5070 / +0.3667 fC), tau_0 = 978.04 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 5.52303009861732e-10,
+    "up_s": 9.84815453049557e-10,
+    "dn_s": 1.2709886991755139e-11,
+    "off_s": 1.8450171650096955e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 970 / 980 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 552.30 ps at tau_0 = 978.04 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=1.650_VDD=3.300_VHI=3.300V/27C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018541521319878455,
+    "tau0_ps": 1009.613,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: mos_ff, 27 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -1.7824 / +7.4884 fC), tau_0 = 1009.61 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.566433016245328e-10,
+    "up_s": 1.0160157961377976e-09,
+    "dn_s": 1.4205715389231542e-11,
+    "off_s": 1.8313135186848437e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 656.64 ps at tau_0 = 1009.61 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=1.650_VDD=3.300_VHI=3.300V/125C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.0001808735617720026,
+    "tau0_ps": 914.343,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: mos_ff, 125 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 910 / 920 ps (Q = -0.7855 / +1.0233 fC), tau_0 = 914.34 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 8.386643326124155e-10,
+    "up_s": 9.219266678131081e-10,
+    "dn_s": 1.4386520850561334e-11,
+    "off_s": 1.8225022478723917e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 910 / 920 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 838.66 ps at tau_0 = 914.34 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=2.000_VDD=3.300_VHI=3.300V/-40C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001869550170827982,
+    "tau0_ps": 896.934,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: mos_ff, -40 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 890 / 900 ps (Q = -1.2964 / +0.5732 fC), tau_0 = 896.93 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 5.522715294845971e-10,
+    "up_s": 9.029530162730773e-10,
+    "dn_s": 9.728606516015743e-12,
+    "off_s": 1.853504684772631e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 890 / 900 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 552.27 ps at tau_0 = 896.93 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018568504406572177,
+    "tau0_ps": 915.491,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: mos_ff, 27 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 910 / 920 ps (Q = -1.0196 / +0.8372 fC), tau_0 = 915.49 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.565732767208435e-10,
+    "up_s": 9.212491677479537e-10,
+    "dn_s": 1.084371914524241e-11,
+    "off_s": 1.841133383638596e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 910 / 920 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 656.57 ps at tau_0 = 915.49 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_ff/VCTRL=2.000_VDD=3.300_VHI=3.300V/125C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018038122232841826,
+    "tau0_ps": 815.568,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: mos_ff, 125 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 810 / 820 ps (Q = -1.0044 / +0.7994 fC), tau_0 = 815.57 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 8.387257310829866e-10,
+    "up_s": 8.22259242554772e-10,
+    "dn_s": 9.813581070387909e-12,
+    "off_s": 1.8329201445291854e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_ff/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 810 / 820 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 838.73 ps at tau_0 = 815.57 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=1.650_VDD=3.300_VHI=3.300V/-40C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018469911867892132,
+    "tau0_ps": 1030.174,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: mos_sf, -40 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -5.5731 / +3.6619 fC), tau_0 = 1030.17 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.209475693238096e-10,
+    "up_s": 1.0359045439109714e-09,
+    "dn_s": 1.2384905562961086e-11,
+    "off_s": 1.833076298120226e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 620.95 ps at tau_0 = 1030.17 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=1.650_VDD=3.300_VHI=3.300V/27C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.0001827169837878816,
+    "tau0_ps": 1071.383,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: mos_sf, 27 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1050 / 1100 ps (Q = -3.9070 / +5.2289 fC), tau_0 = 1071.38 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.32505035307483e-10,
+    "up_s": 1.0773830416134575e-09,
+    "dn_s": 1.3891698110120695e-11,
+    "off_s": 1.817622022496894e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1050 / 1100 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 732.51 ps at tau_0 = 1071.38 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=1.650_VDD=3.300_VHI=3.300V/125C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.0001804687349042409,
+    "tau0_ps": 1067.222,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: mos_sf, 125 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1050 / 1100 ps (Q = -3.1080 / +5.9154 fC), tau_0 = 1067.22 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 9.279327431490787e-10,
+    "up_s": 1.0737533522521729e-09,
+    "dn_s": 1.5351748692669673e-11,
+    "off_s": 1.798296215590608e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1050 / 1100 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 927.93 ps at tau_0 = 1067.22 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=2.000_VDD=3.300_VHI=3.300V/-40C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018514320617501825,
+    "tau0_ps": 937.324,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: mos_sf, -40 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 930 / 940 ps (Q = -1.3561 / +0.4954 fC), tau_0 = 937.32 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 6.211409616354012e-10,
+    "up_s": 9.4220491623993e-10,
+    "dn_s": 8.906122809767123e-12,
+    "off_s": 1.8427747999314903e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 930 / 940 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 621.14 ps at tau_0 = 937.32 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001821222493099828,
+    "tau0_ps": 964.149,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: mos_sf, 27 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 960 / 970 ps (Q = -0.7556 / +1.0656 fC), tau_0 = 964.15 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.326358051816612e-10,
+    "up_s": 9.693885585646591e-10,
+    "dn_s": 9.911029337328545e-12,
+    "off_s": 1.828806460691635e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 960 / 970 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 732.64 ps at tau_0 = 964.15 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_sf/VCTRL=2.000_VDD=3.300_VHI=3.300V/125C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001809479146409983,
+    "tau0_ps": 954.803,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: mos_sf, 125 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 950 / 960 ps (Q = -0.8691 / +0.9404 fC), tau_0 = 954.80 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 9.279229826899883e-10,
+    "up_s": 9.60555603387652e-10,
+    "dn_s": 1.0310732056393325e-11,
+    "off_s": 1.8101210681865968e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_sf/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 950 / 960 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 927.92 ps at tau_0 = 954.80 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=1.650_VDD=3.300_VHI=3.300V/-40C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00019018198972198304,
+    "tau0_ps": 976.034,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: mos_fs, -40 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 970 / 980 ps (Q = -1.1476 / +0.7543 fC), tau_0 = 976.03 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 5.965161069606133e-10,
+    "up_s": 9.845276317768591e-10,
+    "dn_s": 1.2899859586593858e-11,
+    "off_s": 1.8406056401675935e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/-40C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 970 / 980 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 596.52 ps at tau_0 = 976.03 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=1.650_VDD=3.300_VHI=3.300V/27C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018336836344970737,
+    "tau0_ps": 1042.779,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: mos_fs, 27 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 1000 / 1050 ps (Q = -7.8443 / +1.3241 fC), tau_0 = 1042.78 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.063380161273439e-10,
+    "up_s": 1.0514363464402672e-09,
+    "dn_s": 1.481774013475249e-11,
+    "off_s": 1.822740789729764e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/27C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 1000 / 1050 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 706.34 ps at tau_0 = 1042.78 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=1.650_VDD=3.300_VHI=3.300V/125C/@vctrl_1p65",
+   "vctrl_v": 1.65,
+   "i_eff": {
+    "value_a": 0.00018139244360467827,
+    "tau0_ps": 954.43,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: mos_fs, 125 C, VDD 3.300 V, V_ctrl 1.650 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 950 / 960 ps (Q = -0.8035 / +1.0104 fC), tau_0 = 954.43 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 8.96873566976842e-10,
+    "up_s": 9.636941311079975e-10,
+    "dn_s": 1.5175793800331038e-11,
+    "off_s": 1.812425650811483e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=1.650_VREF=3.300V/125C/@vctrl_1p65 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 950 / 960 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 896.87 ps at tau_0 = 954.43 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=2.000_VDD=3.300_VHI=3.300V/-40C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018529325983929822,
+    "tau0_ps": 893.482,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: mos_fs, -40 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 890 / 900 ps (Q = -0.6453 / +1.2077 fC), tau_0 = 893.48 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 5.965329837673673e-10,
+    "up_s": 9.011786777313723e-10,
+    "dn_s": 9.720432698620916e-12,
+    "off_s": 1.849256790580264e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/-40C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 890 / 900 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 596.53 ps at tau_0 = 893.48 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=2.000_VDD=3.300_VHI=3.300V/27C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.00018364842811501825,
+    "tau0_ps": 932.261,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: mos_fs, 27 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 930 / 940 ps (Q = -0.4153 / +1.4212 fC), tau_0 = 932.26 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 7.063582939380242e-10,
+    "up_s": 9.402145195382557e-10,
+    "dn_s": 1.1257846038084635e-11,
+    "off_s": 1.8342169340485636e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/27C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 930 / 940 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 706.36 ps at tau_0 = 932.26 ps); simulated, not measured"
+   }
+  },
+  {
+   "corner_id": "mos_fs/VCTRL=2.000_VDD=3.300_VHI=3.300V/125C/@vctrl_2p00",
+   "vctrl_v": 2.0,
+   "i_eff": {
+    "value_a": 0.0001815083479785383,
+    "tau0_ps": 846.805,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: mos_fs, 125 C, VDD 3.300 V, V_ctrl 2.000 V; I_eff = dQ/dtau at tau_0 by the central difference over the bracket phi = 840 / 850 ps (Q = -1.2353 / +0.5798 fC), tau_0 = 846.81 ps; simulated, not measured; not the VCO's lock point (gate G4 open)"
+   },
+   "durations": {
+    "both_s": 8.968523922915388e-10,
+    "up_s": 8.552044425188431e-10,
+    "dn_s": 1.0617129979815454e-11,
+    "off_s": 1.8237326035209804e-08,
+    "source": "sim/pfd/records/20261201-030715-dd1c6d6-stage1.md; corner mos_fs/VDD=3.300_VFB=3.300_VO=2.000_VREF=3.300V/125C/@vctrl_2p00 of that record: UP and DN pulse edges at VDD/2 in the two bracketing cycles (phi = 840 / 850 ps), both-on their overlap, UP-only and DN-only the rest of each pulse, both-dumped the rest of T_ref; at tau_0 the linear interpolation of the two brackets (UP-DN overlap 896.85 ps at tau_0 = 846.81 ps); simulated, not measured"
+   }
+  }
+ ]
+}

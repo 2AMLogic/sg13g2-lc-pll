@@ -1,0 +1,417 @@
+* klt sim -- generated corner deck, do not edit
+.lib /var/tmp/eda-job-klt-sim-d9aaa1ca0c99/inputs/cornerMOShv.lib mos_tt
+.include /var/tmp/eda-job-klt-sim-d9aaa1ca0c99/inputs/netlist.cir
+.temp 27
+.control
+pre_osdi /opt/pdk/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi
+pre_osdi /opt/pdk/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi
+save all
+alter VCTRL=2.0
+alter VDD=3.3
+alter VHI=3.3
+setplot new
+echo klt_step_begin 0 $curplot
+op
+echo klt_step_end 0 $curplot
+set klt_plot_0 = $curplot
+let i_both = i(VSENSE_B)
+let op__i_both = i_both
+print op__i_both
+let i_up = i(VSENSE_U)
+let op__i_up = i_up
+print op__i_up
+let i_dn = i(VSENSE_D)
+let op__i_dn = i_dn
+print op__i_dn
+let i_off = i(VSENSE_Z)
+let op__i_off = i_off
+print op__i_off
+setplot new
+echo klt_step_begin 1 $curplot
+noise v(nb) IREF_B dec 10 10000 1e+07
+echo klt_step_end 1 $curplot
+set klt_plot_1 = $curplot
+set klt_pa1 = none
+set klt_pb1 = none
+foreach klt_p $plots
+set klt_pa1 = $klt_pb1
+set klt_pb1 = $klt_p
+end
+set klt_plot_1_spectrum = $klt_pa1
+let total = onoise_total
+let both__total = total
+print both__total
+setplot new
+echo klt_step_begin 2 $curplot
+noise v(nu) IREF_U dec 10 10000 1e+07
+echo klt_step_end 2 $curplot
+set klt_plot_2 = $curplot
+set klt_pa2 = none
+set klt_pb2 = none
+foreach klt_p $plots
+set klt_pa2 = $klt_pb2
+set klt_pb2 = $klt_p
+end
+set klt_plot_2_spectrum = $klt_pa2
+let total = onoise_total
+let up__total = total
+print up__total
+setplot new
+echo klt_step_begin 3 $curplot
+noise v(nd) IREF_D dec 10 10000 1e+07
+echo klt_step_end 3 $curplot
+set klt_plot_3 = $curplot
+set klt_pa3 = none
+set klt_pb3 = none
+foreach klt_p $plots
+set klt_pa3 = $klt_pb3
+set klt_pb3 = $klt_p
+end
+set klt_plot_3_spectrum = $klt_pa3
+let total = onoise_total
+let dn__total = total
+print dn__total
+setplot new
+echo klt_step_begin 4 $curplot
+noise v(nz) IREF_Z dec 10 10000 1e+07
+echo klt_step_end 4 $curplot
+set klt_plot_4 = $curplot
+set klt_pa4 = none
+set klt_pb4 = none
+foreach klt_p $plots
+set klt_pa4 = $klt_pb4
+set klt_pb4 = $klt_p
+end
+set klt_plot_4_spectrum = $klt_pa4
+let total = onoise_total
+let off__total = total
+print off__total
+setplot new
+echo klt_step_begin 5 $curplot
+noise v(nrcal) ICAL dec 10 10000 1e+07
+echo klt_step_end 5 $curplot
+set klt_plot_5 = $curplot
+set klt_pa5 = none
+set klt_pb5 = none
+foreach klt_p $plots
+set klt_pa5 = $klt_pb5
+set klt_pb5 = $klt_p
+end
+set klt_plot_5_spectrum = $klt_pa5
+let total = onoise_total
+let cal__total = total
+print cal__total
+setplot new
+let both_n00 = {$klt_plot_1_spectrum}.onoise_spectrum[0]
+print both_n00
+let both_n01 = {$klt_plot_1_spectrum}.onoise_spectrum[1]
+print both_n01
+let both_n02 = {$klt_plot_1_spectrum}.onoise_spectrum[2]
+print both_n02
+let both_n03 = {$klt_plot_1_spectrum}.onoise_spectrum[3]
+print both_n03
+let both_n04 = {$klt_plot_1_spectrum}.onoise_spectrum[4]
+print both_n04
+let both_n05 = {$klt_plot_1_spectrum}.onoise_spectrum[5]
+print both_n05
+let both_n06 = {$klt_plot_1_spectrum}.onoise_spectrum[6]
+print both_n06
+let both_n07 = {$klt_plot_1_spectrum}.onoise_spectrum[7]
+print both_n07
+let both_n08 = {$klt_plot_1_spectrum}.onoise_spectrum[8]
+print both_n08
+let both_n09 = {$klt_plot_1_spectrum}.onoise_spectrum[9]
+print both_n09
+let both_n10 = {$klt_plot_1_spectrum}.onoise_spectrum[10]
+print both_n10
+let both_n11 = {$klt_plot_1_spectrum}.onoise_spectrum[11]
+print both_n11
+let both_n12 = {$klt_plot_1_spectrum}.onoise_spectrum[12]
+print both_n12
+let both_n13 = {$klt_plot_1_spectrum}.onoise_spectrum[13]
+print both_n13
+let both_n14 = {$klt_plot_1_spectrum}.onoise_spectrum[14]
+print both_n14
+let both_n15 = {$klt_plot_1_spectrum}.onoise_spectrum[15]
+print both_n15
+let both_n16 = {$klt_plot_1_spectrum}.onoise_spectrum[16]
+print both_n16
+let both_n17 = {$klt_plot_1_spectrum}.onoise_spectrum[17]
+print both_n17
+let both_n18 = {$klt_plot_1_spectrum}.onoise_spectrum[18]
+print both_n18
+let both_n19 = {$klt_plot_1_spectrum}.onoise_spectrum[19]
+print both_n19
+let both_n20 = {$klt_plot_1_spectrum}.onoise_spectrum[20]
+print both_n20
+let both_n21 = {$klt_plot_1_spectrum}.onoise_spectrum[21]
+print both_n21
+let both_n22 = {$klt_plot_1_spectrum}.onoise_spectrum[22]
+print both_n22
+let both_n23 = {$klt_plot_1_spectrum}.onoise_spectrum[23]
+print both_n23
+let both_n24 = {$klt_plot_1_spectrum}.onoise_spectrum[24]
+print both_n24
+let both_n25 = {$klt_plot_1_spectrum}.onoise_spectrum[25]
+print both_n25
+let both_n26 = {$klt_plot_1_spectrum}.onoise_spectrum[26]
+print both_n26
+let both_n27 = {$klt_plot_1_spectrum}.onoise_spectrum[27]
+print both_n27
+let both_n28 = {$klt_plot_1_spectrum}.onoise_spectrum[28]
+print both_n28
+let both_n29 = {$klt_plot_1_spectrum}.onoise_spectrum[29]
+print both_n29
+let both_n30 = {$klt_plot_1_spectrum}.onoise_spectrum[30]
+print both_n30
+let up_n00 = {$klt_plot_2_spectrum}.onoise_spectrum[0]
+print up_n00
+let up_n01 = {$klt_plot_2_spectrum}.onoise_spectrum[1]
+print up_n01
+let up_n02 = {$klt_plot_2_spectrum}.onoise_spectrum[2]
+print up_n02
+let up_n03 = {$klt_plot_2_spectrum}.onoise_spectrum[3]
+print up_n03
+let up_n04 = {$klt_plot_2_spectrum}.onoise_spectrum[4]
+print up_n04
+let up_n05 = {$klt_plot_2_spectrum}.onoise_spectrum[5]
+print up_n05
+let up_n06 = {$klt_plot_2_spectrum}.onoise_spectrum[6]
+print up_n06
+let up_n07 = {$klt_plot_2_spectrum}.onoise_spectrum[7]
+print up_n07
+let up_n08 = {$klt_plot_2_spectrum}.onoise_spectrum[8]
+print up_n08
+let up_n09 = {$klt_plot_2_spectrum}.onoise_spectrum[9]
+print up_n09
+let up_n10 = {$klt_plot_2_spectrum}.onoise_spectrum[10]
+print up_n10
+let up_n11 = {$klt_plot_2_spectrum}.onoise_spectrum[11]
+print up_n11
+let up_n12 = {$klt_plot_2_spectrum}.onoise_spectrum[12]
+print up_n12
+let up_n13 = {$klt_plot_2_spectrum}.onoise_spectrum[13]
+print up_n13
+let up_n14 = {$klt_plot_2_spectrum}.onoise_spectrum[14]
+print up_n14
+let up_n15 = {$klt_plot_2_spectrum}.onoise_spectrum[15]
+print up_n15
+let up_n16 = {$klt_plot_2_spectrum}.onoise_spectrum[16]
+print up_n16
+let up_n17 = {$klt_plot_2_spectrum}.onoise_spectrum[17]
+print up_n17
+let up_n18 = {$klt_plot_2_spectrum}.onoise_spectrum[18]
+print up_n18
+let up_n19 = {$klt_plot_2_spectrum}.onoise_spectrum[19]
+print up_n19
+let up_n20 = {$klt_plot_2_spectrum}.onoise_spectrum[20]
+print up_n20
+let up_n21 = {$klt_plot_2_spectrum}.onoise_spectrum[21]
+print up_n21
+let up_n22 = {$klt_plot_2_spectrum}.onoise_spectrum[22]
+print up_n22
+let up_n23 = {$klt_plot_2_spectrum}.onoise_spectrum[23]
+print up_n23
+let up_n24 = {$klt_plot_2_spectrum}.onoise_spectrum[24]
+print up_n24
+let up_n25 = {$klt_plot_2_spectrum}.onoise_spectrum[25]
+print up_n25
+let up_n26 = {$klt_plot_2_spectrum}.onoise_spectrum[26]
+print up_n26
+let up_n27 = {$klt_plot_2_spectrum}.onoise_spectrum[27]
+print up_n27
+let up_n28 = {$klt_plot_2_spectrum}.onoise_spectrum[28]
+print up_n28
+let up_n29 = {$klt_plot_2_spectrum}.onoise_spectrum[29]
+print up_n29
+let up_n30 = {$klt_plot_2_spectrum}.onoise_spectrum[30]
+print up_n30
+let dn_n00 = {$klt_plot_3_spectrum}.onoise_spectrum[0]
+print dn_n00
+let dn_n01 = {$klt_plot_3_spectrum}.onoise_spectrum[1]
+print dn_n01
+let dn_n02 = {$klt_plot_3_spectrum}.onoise_spectrum[2]
+print dn_n02
+let dn_n03 = {$klt_plot_3_spectrum}.onoise_spectrum[3]
+print dn_n03
+let dn_n04 = {$klt_plot_3_spectrum}.onoise_spectrum[4]
+print dn_n04
+let dn_n05 = {$klt_plot_3_spectrum}.onoise_spectrum[5]
+print dn_n05
+let dn_n06 = {$klt_plot_3_spectrum}.onoise_spectrum[6]
+print dn_n06
+let dn_n07 = {$klt_plot_3_spectrum}.onoise_spectrum[7]
+print dn_n07
+let dn_n08 = {$klt_plot_3_spectrum}.onoise_spectrum[8]
+print dn_n08
+let dn_n09 = {$klt_plot_3_spectrum}.onoise_spectrum[9]
+print dn_n09
+let dn_n10 = {$klt_plot_3_spectrum}.onoise_spectrum[10]
+print dn_n10
+let dn_n11 = {$klt_plot_3_spectrum}.onoise_spectrum[11]
+print dn_n11
+let dn_n12 = {$klt_plot_3_spectrum}.onoise_spectrum[12]
+print dn_n12
+let dn_n13 = {$klt_plot_3_spectrum}.onoise_spectrum[13]
+print dn_n13
+let dn_n14 = {$klt_plot_3_spectrum}.onoise_spectrum[14]
+print dn_n14
+let dn_n15 = {$klt_plot_3_spectrum}.onoise_spectrum[15]
+print dn_n15
+let dn_n16 = {$klt_plot_3_spectrum}.onoise_spectrum[16]
+print dn_n16
+let dn_n17 = {$klt_plot_3_spectrum}.onoise_spectrum[17]
+print dn_n17
+let dn_n18 = {$klt_plot_3_spectrum}.onoise_spectrum[18]
+print dn_n18
+let dn_n19 = {$klt_plot_3_spectrum}.onoise_spectrum[19]
+print dn_n19
+let dn_n20 = {$klt_plot_3_spectrum}.onoise_spectrum[20]
+print dn_n20
+let dn_n21 = {$klt_plot_3_spectrum}.onoise_spectrum[21]
+print dn_n21
+let dn_n22 = {$klt_plot_3_spectrum}.onoise_spectrum[22]
+print dn_n22
+let dn_n23 = {$klt_plot_3_spectrum}.onoise_spectrum[23]
+print dn_n23
+let dn_n24 = {$klt_plot_3_spectrum}.onoise_spectrum[24]
+print dn_n24
+let dn_n25 = {$klt_plot_3_spectrum}.onoise_spectrum[25]
+print dn_n25
+let dn_n26 = {$klt_plot_3_spectrum}.onoise_spectrum[26]
+print dn_n26
+let dn_n27 = {$klt_plot_3_spectrum}.onoise_spectrum[27]
+print dn_n27
+let dn_n28 = {$klt_plot_3_spectrum}.onoise_spectrum[28]
+print dn_n28
+let dn_n29 = {$klt_plot_3_spectrum}.onoise_spectrum[29]
+print dn_n29
+let dn_n30 = {$klt_plot_3_spectrum}.onoise_spectrum[30]
+print dn_n30
+let off_n00 = {$klt_plot_4_spectrum}.onoise_spectrum[0]
+print off_n00
+let off_n01 = {$klt_plot_4_spectrum}.onoise_spectrum[1]
+print off_n01
+let off_n02 = {$klt_plot_4_spectrum}.onoise_spectrum[2]
+print off_n02
+let off_n03 = {$klt_plot_4_spectrum}.onoise_spectrum[3]
+print off_n03
+let off_n04 = {$klt_plot_4_spectrum}.onoise_spectrum[4]
+print off_n04
+let off_n05 = {$klt_plot_4_spectrum}.onoise_spectrum[5]
+print off_n05
+let off_n06 = {$klt_plot_4_spectrum}.onoise_spectrum[6]
+print off_n06
+let off_n07 = {$klt_plot_4_spectrum}.onoise_spectrum[7]
+print off_n07
+let off_n08 = {$klt_plot_4_spectrum}.onoise_spectrum[8]
+print off_n08
+let off_n09 = {$klt_plot_4_spectrum}.onoise_spectrum[9]
+print off_n09
+let off_n10 = {$klt_plot_4_spectrum}.onoise_spectrum[10]
+print off_n10
+let off_n11 = {$klt_plot_4_spectrum}.onoise_spectrum[11]
+print off_n11
+let off_n12 = {$klt_plot_4_spectrum}.onoise_spectrum[12]
+print off_n12
+let off_n13 = {$klt_plot_4_spectrum}.onoise_spectrum[13]
+print off_n13
+let off_n14 = {$klt_plot_4_spectrum}.onoise_spectrum[14]
+print off_n14
+let off_n15 = {$klt_plot_4_spectrum}.onoise_spectrum[15]
+print off_n15
+let off_n16 = {$klt_plot_4_spectrum}.onoise_spectrum[16]
+print off_n16
+let off_n17 = {$klt_plot_4_spectrum}.onoise_spectrum[17]
+print off_n17
+let off_n18 = {$klt_plot_4_spectrum}.onoise_spectrum[18]
+print off_n18
+let off_n19 = {$klt_plot_4_spectrum}.onoise_spectrum[19]
+print off_n19
+let off_n20 = {$klt_plot_4_spectrum}.onoise_spectrum[20]
+print off_n20
+let off_n21 = {$klt_plot_4_spectrum}.onoise_spectrum[21]
+print off_n21
+let off_n22 = {$klt_plot_4_spectrum}.onoise_spectrum[22]
+print off_n22
+let off_n23 = {$klt_plot_4_spectrum}.onoise_spectrum[23]
+print off_n23
+let off_n24 = {$klt_plot_4_spectrum}.onoise_spectrum[24]
+print off_n24
+let off_n25 = {$klt_plot_4_spectrum}.onoise_spectrum[25]
+print off_n25
+let off_n26 = {$klt_plot_4_spectrum}.onoise_spectrum[26]
+print off_n26
+let off_n27 = {$klt_plot_4_spectrum}.onoise_spectrum[27]
+print off_n27
+let off_n28 = {$klt_plot_4_spectrum}.onoise_spectrum[28]
+print off_n28
+let off_n29 = {$klt_plot_4_spectrum}.onoise_spectrum[29]
+print off_n29
+let off_n30 = {$klt_plot_4_spectrum}.onoise_spectrum[30]
+print off_n30
+let cal_n00 = {$klt_plot_5_spectrum}.onoise_spectrum[0]
+print cal_n00
+let cal_n01 = {$klt_plot_5_spectrum}.onoise_spectrum[1]
+print cal_n01
+let cal_n02 = {$klt_plot_5_spectrum}.onoise_spectrum[2]
+print cal_n02
+let cal_n03 = {$klt_plot_5_spectrum}.onoise_spectrum[3]
+print cal_n03
+let cal_n04 = {$klt_plot_5_spectrum}.onoise_spectrum[4]
+print cal_n04
+let cal_n05 = {$klt_plot_5_spectrum}.onoise_spectrum[5]
+print cal_n05
+let cal_n06 = {$klt_plot_5_spectrum}.onoise_spectrum[6]
+print cal_n06
+let cal_n07 = {$klt_plot_5_spectrum}.onoise_spectrum[7]
+print cal_n07
+let cal_n08 = {$klt_plot_5_spectrum}.onoise_spectrum[8]
+print cal_n08
+let cal_n09 = {$klt_plot_5_spectrum}.onoise_spectrum[9]
+print cal_n09
+let cal_n10 = {$klt_plot_5_spectrum}.onoise_spectrum[10]
+print cal_n10
+let cal_n11 = {$klt_plot_5_spectrum}.onoise_spectrum[11]
+print cal_n11
+let cal_n12 = {$klt_plot_5_spectrum}.onoise_spectrum[12]
+print cal_n12
+let cal_n13 = {$klt_plot_5_spectrum}.onoise_spectrum[13]
+print cal_n13
+let cal_n14 = {$klt_plot_5_spectrum}.onoise_spectrum[14]
+print cal_n14
+let cal_n15 = {$klt_plot_5_spectrum}.onoise_spectrum[15]
+print cal_n15
+let cal_n16 = {$klt_plot_5_spectrum}.onoise_spectrum[16]
+print cal_n16
+let cal_n17 = {$klt_plot_5_spectrum}.onoise_spectrum[17]
+print cal_n17
+let cal_n18 = {$klt_plot_5_spectrum}.onoise_spectrum[18]
+print cal_n18
+let cal_n19 = {$klt_plot_5_spectrum}.onoise_spectrum[19]
+print cal_n19
+let cal_n20 = {$klt_plot_5_spectrum}.onoise_spectrum[20]
+print cal_n20
+let cal_n21 = {$klt_plot_5_spectrum}.onoise_spectrum[21]
+print cal_n21
+let cal_n22 = {$klt_plot_5_spectrum}.onoise_spectrum[22]
+print cal_n22
+let cal_n23 = {$klt_plot_5_spectrum}.onoise_spectrum[23]
+print cal_n23
+let cal_n24 = {$klt_plot_5_spectrum}.onoise_spectrum[24]
+print cal_n24
+let cal_n25 = {$klt_plot_5_spectrum}.onoise_spectrum[25]
+print cal_n25
+let cal_n26 = {$klt_plot_5_spectrum}.onoise_spectrum[26]
+print cal_n26
+let cal_n27 = {$klt_plot_5_spectrum}.onoise_spectrum[27]
+print cal_n27
+let cal_n28 = {$klt_plot_5_spectrum}.onoise_spectrum[28]
+print cal_n28
+let cal_n29 = {$klt_plot_5_spectrum}.onoise_spectrum[29]
+print cal_n29
+let cal_n30 = {$klt_plot_5_spectrum}.onoise_spectrum[30]
+print cal_n30
+quit
+.endc
+.end

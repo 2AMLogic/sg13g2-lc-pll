@@ -1,7 +1,8 @@
 v {xschem version=3.4.8RC file_version=1.3
 sg13g2-lc-pll :: cp -- charge pump: UP/DN steering, reference-current bias, source + sink legs, dump buffer
 Design source for spec row 6 (I_cp typ 200 uA at IREF = 20 uA; 100-400 uA by scaling IREF 10-40 uA, no on-chip
-trim DAC) and row 7 (compliance window measured by sim/cp-dc/; NOT graded against V_hi,req).
+trim DAC) and row 7 (compliance window extracted from the simulation by sim/cp-dc/; NOT graded
+against V_hi,req).
 Starting topology: sg13g2-pll cp (83e59fe) with the bias generation moved inside (cp_bias) and
 IREF as the only bias input. UPB/DNB come from the two inverters below (same sizes as sg13g2-pll inv_hv).
 Device flavour: SG13G2 3.3 V thick-oxide CMOS (sg13_hv_nmos / sg13_hv_pmos), as the adopted

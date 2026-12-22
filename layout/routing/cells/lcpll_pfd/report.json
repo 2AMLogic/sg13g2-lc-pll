@@ -1,0 +1,310 @@
+{
+ "cell": "lcpll_pfd",
+ "diagnostics": [],
+ "exit_code": 0,
+ "klt": "klt 0.9.3.dev5517+g9fff520e45e2",
+ "nets": [
+  {
+   "landed_on_block": true,
+   "net": "DN",
+   "pin_count": 7,
+   "route_length_um": 306.41,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "UP",
+   "pin_count": 7,
+   "route_length_um": 354.27000000000004,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "reset",
+   "pin_count": 6,
+   "route_length_um": 533.6,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.ntmp",
+   "pin_count": 5,
+   "route_length_um": 334.15,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.ntmp",
+   "pin_count": 5,
+   "route_length_um": 379.51000000000005,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "net1",
+   "pin_count": 5,
+   "route_length_um": 444.57000000000005,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "net2",
+   "pin_count": 5,
+   "route_length_um": 451.0500000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "reset_raw",
+   "pin_count": 5,
+   "route_length_um": 476.7100000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "FB",
+   "pin_count": 4,
+   "route_length_um": 240.3000000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "REF",
+   "pin_count": 4,
+   "route_length_um": 245.16000000000003,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.XD5",
+   "pin_count": 4,
+   "route_length_um": 261.89,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.d1",
+   "pin_count": 4,
+   "route_length_um": 267.87000000000006,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.d2",
+   "pin_count": 4,
+   "route_length_um": 272.7300000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.d3",
+   "pin_count": 4,
+   "route_length_um": 277.59000000000003,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.d4",
+   "pin_count": 4,
+   "route_length_um": 282.45,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.XD5",
+   "pin_count": 4,
+   "route_length_um": 295.91,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.d1",
+   "pin_count": 4,
+   "route_length_um": 301.89,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.d2",
+   "pin_count": 4,
+   "route_length_um": 306.75000000000006,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.d3",
+   "pin_count": 4,
+   "route_length_um": 311.61,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.d4",
+   "pin_count": 4,
+   "route_length_um": 316.47,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLD.RB",
+   "pin_count": 4,
+   "route_length_um": 333.6700000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLD.SB",
+   "pin_count": 4,
+   "route_length_um": 334.79,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLU.RB",
+   "pin_count": 4,
+   "route_length_um": 353.11,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLU.SB",
+   "pin_count": 4,
+   "route_length_um": 354.23,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "reset_d1",
+   "pin_count": 4,
+   "route_length_um": 384.51,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "reset_d2",
+   "pin_count": 4,
+   "route_length_um": 368.88,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "set_dn",
+   "pin_count": 4,
+   "route_length_um": 421.5300000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "set_up",
+   "pin_count": 4,
+   "route_length_um": 433.87000000000006,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_DN.XN1.mid1",
+   "pin_count": 2,
+   "route_length_um": 43.5,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XED_UP.XN1.mid1",
+   "pin_count": 2,
+   "route_length_um": 54.84,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLD.XNQ.mid1",
+   "pin_count": 2,
+   "route_length_um": 67.80000000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLD.XNQB.mid1",
+   "pin_count": 2,
+   "route_length_um": 69.42,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLU.XNQ.mid1",
+   "pin_count": 2,
+   "route_length_um": 74.28,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XLU.XNQB.mid1",
+   "pin_count": 2,
+   "route_length_um": 75.9,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XNR.mid1",
+   "pin_count": 2,
+   "route_length_um": 77.52000000000002,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "VDD",
+   "pin_count": 35,
+   "route_length_um": 1148.28,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "VSS",
+   "pin_count": 28,
+   "route_length_um": 1064.99,
+   "routed": true,
+   "status": "routed"
+  }
+ ],
+ "note": "Regenerate with layout/gen_cells.py --blocks lcpll_pfd. Run klt gen-compose lcpll_pfd.compose.json --format json from the output directory. The request is verbatim. This report retains per-net outcomes and omits per-leg geometry.",
+ "schema": 1,
+ "single_pin_nets": [],
+ "status": "routed",
+ "unrouted_nets": [],
+ "warnings": []
+}

@@ -15,22 +15,21 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-loop-power: error: $*" >&2; exit 1; }
 source "${ROOT}/scripts/lib-pdk.sh"
+source "${ROOT}/scripts/lib-record.sh"
 "${ROOT}/design/netlist.sh" --check prescaler divider >/dev/null 2>&1 || die "design/netlist/{prescaler,divider}.spice is stale against the schematics (run design/netlist.sh)"
 PRESC_NETLIST="${ROOT}/design/netlist/prescaler.spice"; DIV_NETLIST="${ROOT}/design/netlist/divider.spice"
 TSTOP="${TSTOP:-120n}"; W0="${W0:-40n}"
-REC_DIR="${RECORD_DIR:-${ROOT}/sim/loop-power/records}"; mkdir -p "${REC_DIR}"
+rec_dir loop-power
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
-sed -e "s|@@MODELS_DIR@@|${MODELS}|g" -e "s|@@OSDI_PSP@@|${OSDI_PSP}|g" -e "s|@@PRESC_NETLIST@@|${PRESC_NETLIST}|g" \
+sed -e "s|@@MODELS_DIR@@|${MODELS}|g" -e "s|@@OSDI_PSP@@|${OSDI_PSP}|g" -e "s|@@OSDI_PSP_NQS@@|${OSDI_PSP_NQS}|g" -e "s|@@OSDI_R3@@|${OSDI_R3}|g" -e "s|@@PRESC_NETLIST@@|${PRESC_NETLIST}|g" \
     -e "s|@@DIV_NETLIST@@|${DIV_NETLIST}|g" -e "s|@@TSTOP@@|${TSTOP}|g" -e "s|@@W0@@|${W0}|g" -e "s|@@OUT_DIR@@|${WORK}|g" \
     "${ROOT}/sim/loop-power/loop_power.spice.tmpl" > "${WORK}/loop_power.spice"
-if grep -vE '^[[:space:]]*\*' "${WORK}/loop_power.spice" | grep -q '@@'; then die "unsubstituted placeholder left in the deck"; fi
-printf 'set ngbehavior=hsa\n' > "${WORK}/.spiceinit"
+check_deck_placeholders "${WORK}/loop_power.spice"
+write_spiceinit "${WORK}"
 
-COMMIT="$(git -C "${ROOT}" rev-parse --short=7 HEAD)"
-DIRTY=""; [ -z "$(git -C "${ROOT}" status --porcelain -- design sim scripts reuse.lock.json ':(exclude)sim/*/records/*' ':(exclude)sim/*/negative-control-*' 2>/dev/null)" ] || DIRTY="-dirty"
-ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT}${DIRTY}"
+record_stamp
 REC="${REC_DIR}/${ID}.md"
-[ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
+assert_new_record "${REC}"
 T_START="$(date +%s)"
 set +e
 ( cd "${WORK}" && HOME="${WORK}" "${NGSPICE}" -b loop_power.spice ) > "${WORK}/ngspice.log" 2>&1
@@ -40,6 +39,7 @@ WALL=$(( $(date +%s) - T_START ))
 cp "${WORK}/ngspice.log" "${REC_DIR}/${ID}-ngspice.txt"
 grep -q '^ipavg' "${WORK}/ngspice.log" && grep -q '^idavg' "${WORK}/ngspice.log" && [ -s "${WORK}/fb.data" ] \
   || { echo "run-loop-power: ngspice produced no measurements (rc=${NG_RC}); see ${REC_DIR}/${ID}-ngspice.txt" >&2; exit 1; }
+check_no_ignored_models "${REC_DIR}/${ID}-ngspice.txt"
 M() { awk -v k="$1" '$1==k {print $3}' "${WORK}/ngspice.log" | head -1; }
 IP="$(M ipavg)"; ID_="$(M idavg)"; OP_P="$(M OP_IDDP)"; OP_D="$(M OP_IDDD)"
 [ -n "${IP}" ] && [ -n "${ID_}" ] || die "could not read the averaged currents"
@@ -68,12 +68,13 @@ TOT="$(awk -v a="${PP}" -v b="${PD}" -v c="${LT_MW}" 'BEGIN{printf "%.2f", a+b+c
   echo "- **Scope**: nominal only: \`hbt_typ\`, \`mos_tt\`, \`cap_typ\`, 27 C, 3.3 V. No corner grid. Spec row 11 is **not graded**: it is a C-grid row and its sum needs the lock detector, reference and clock buffering, which are **not in this design** (no schematic exists for them: listed as owed, not as zero). Row 11 allocates prescaler <= 10 mW, CP + PFD + bias <= 2 mW, post-prescaler counters + lock detector <= 4 mW, reference and clock buffering <= 4 mW."
   echo "- **Netlists**: \`design/netlist/prescaler.spice\` sha256 \`$(sha256sum "${PRESC_NETLIST}" | cut -d' ' -f1)\`, \`design/netlist/divider.spice\` sha256 \`$(sha256sum "${DIV_NETLIST}" | cut -d' ' -f1)\`, both checked fresh against their schematics with \`design/netlist.sh --check\` before the run."
   echo "- **Deck**: \`sim/loop-power/loop_power.spice.tmpl\` sha256 \`$(sha256sum "${ROOT}/sim/loop-power/loop_power.spice.tmpl" | cut -d' ' -f1)\`, placeholder substitution only."
-  echo "- **Stimulus**: ideal differential sine, 5.0 GHz, 0.4 Vpp differential (0.1 V amplitude per side, antiphase), common mode 3.3 V, zero source impedance (the VCO core is excluded by the row's definition). Division code N = 100 (M = 12, A = 2; P = 8/10, DR-002). Ideal 50 uA reference current into the shared IREF node, as in \`design/pll_top.sch\` (its source is **not** in the design: that bias generation is not counted and is not an owed zero either)."
+  echo "- **Stimulus**: ideal differential sine, 5.0 GHz, 0.4 Vpp differential (0.1 V amplitude per side, antiphase), common mode 3.3 V, zero source impedance (the VCO core is excluded by the row's definition). Division code N = 100 (M = 12, A = 4; P = 8/9, DR-005). Ideal 50 uA reference current into the shared IREF node, as in \`design/pll_top.sch\` (its source is **not** in the design: that bias generation is not counted and is not an owed zero either)."
   echo "- **Method (DC/transient average, not an op-point alone)**: \`tran 4p ${TSTOP} 0 4p\`; supply current of each rail averaged over ${W0}-${TSTOP} (\`meas ... avg\`), power = 3.3 V x |I|. The prescaler rail also carries the 50 uA reference. FB rising edges at 1.65 V counted in the same window to confirm the division (${FB_N} edges, mean period $(awk -v t="${FB_T}" 'BEGIN{printf "%.2f", t*1e9}') ns). Window ${W0}-${TSTOP} is $(awk -v a="${FB_T}" 'BEGIN{ if (a>0) printf "%.1f", (120e-9-40e-9)/a; else print "NA"}') FB periods (default window); the divide-by-2, /4/5 and counter chain is fully dynamic, so the average depends on the clock being present."
   echo "- **DC operating point (no clock)**: prescaler rail $(awk -v i="${OP_P}" 'BEGIN{printf "%.1f", i*1e6}') uA, divider rail $(awk -v i="${OP_D}" 'BEGIN{printf "%.1f", i*1e6}') uA."
   echo "- **PFD + CP + bias**: $([ -n "${LT_P}" ] && echo "${LT_MW} mW taken from \`sim/loop-tran/records/$(basename "${LT}")\` (locked-state mean supply current of the real PFD/CP, 50 MHz, 200 uA I_cp, IREF 20 uA ideal), not re-simulated here." || echo "no locked loop-tran record found; not included.")"
   echo "- **PDK**: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}") (model libraries hash-checked against \`sim/pins.json\`); PSP103 OSDI \`psp103.osdi\` sha256 \`$(jq -r .psp103.osdi_sha256 "${PINS}")\` (pinned)"
   echo "- **Simulator**: \`${NG_VER}\` (\`${NGSPICE}\`), one local \`ngspice -b\`, exit status ${NG_RC}, wall ${WALL} s, OMP_NUM_THREADS ${OMP_NUM_THREADS}; scratch \`.spiceinit\` = \`set ngbehavior=hsa\`"
+  echo "- **Model cards**: ngspice log has ${NG_IGNORED_MODELS} 'Unknown model type ... ignored' line(s) (the run is refused otherwise)"
   echo "- **Pin check**: ${NG_PIN_STATUS}"
   echo "- **Commit**: \`${COMMIT}${DIRTY}\` of this repository"
   echo "- **Host**: $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)"

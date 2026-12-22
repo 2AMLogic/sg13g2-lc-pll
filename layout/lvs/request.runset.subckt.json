@@ -1,0 +1,17 @@
+{
+  "layout": {"file": "../top.gds", "top": "lc_pll_top"},
+  "reference": {
+    "netlist": "top.reference.spice",
+    "top": "pll_top",
+    "form": "subckt-call",
+    "ideal_passives": {
+      "vco": {
+        "RTE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "7.468u"},
+        "RREF": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "79.048u"},
+        "RRE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "15.206u"}
+      }
+    }
+  },
+  "options": {"power_connectivity": {"expected_nets": {"VDD": "VDD", "VDDV": "VDDV", "VSS": "VSS"}}},
+  "engine": "klayout-runset"
+}

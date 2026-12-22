@@ -23,9 +23,10 @@ die() { echo "run-vco-smoke: error: $*" >&2; exit 1; }
 
 "${ROOT}/scripts/fetch-vco.sh"
 
-# ---- PDK + ngspice: shared check against sim/pins.json, 2-thread cap (PSP103 is not used here) ----
-PDK_SKIP_PSP103=1
+# ---- PDK + ngspice: shared check against sim/pins.json, 2-thread cap (none of the three OSDI libraries is used here) ----
+PDK_SKIP_OSDI_PINS=1
 source "${ROOT}/scripts/lib-pdk.sh"
+source "${ROOT}/scripts/lib-record.sh"
 
 # ---- OSDI: compile the PDK's own mosvar.va (never trust a prebuilt binary blindly)
 VA_DIR="${PDK_DIR}/libs.tech/verilog-a/mosvar"
@@ -48,15 +49,15 @@ TMPL="${FETCHED}/sg13g2-vco/design/vco.spice"
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 sed -e "s|@@MODELS_DIR@@|${MODELS}|g" -e "s|@@IND_MODEL@@|${IND}|g" -e "s|@@OSDI_MOSVAR@@|${OSDI}|g" \
   "${TMPL}" > "${WORK}/vco_elab.spice"
-if grep -vE '^[[:space:]]*\*' "${WORK}/vco_elab.spice" | grep -q '@@'; then die "unsubstituted placeholder left in the rendered deck"; fi
-printf 'set ngbehavior=hsa\n' > "${WORK}/.spiceinit"
+check_deck_placeholders "${WORK}/vco_elab.spice"
+write_spiceinit "${WORK}"
 
 # ---- the one run ---------------------------------------------------------------
 COMMIT="$(jq -r '.imports[] | select(.from=="2AMLogic/sg13g2-vco") | .commit' "${ROOT}/reuse.lock.json")"
 ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT:0:7}"
 REC_DIR="${ROOT}/sim/vco-smoke/records"; mkdir -p "${REC_DIR}"
 REC="${REC_DIR}/${ID}.md"
-[ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
+assert_new_record "${REC}"
 RUN=("${NGSPICE}" -b vco_elab.spice)
 [ -z "${SMOKE_CPUSET:-}" ] || RUN=(taskset -c "${SMOKE_CPUSET}" "${RUN[@]}")
 set +e
@@ -76,7 +77,9 @@ measure() { # <wrdata file> -> "f_GHz vpp_V cycles" or "NA NA 0"
 }
 ROWS=""; OSC=0
 for v in 0 1.65 3.3; do
-  read -r f vpp cyc < <(measure "${WORK}/vco_tran_${v}.data")
+  # ngspice-46 wrdata writes vco_tran_<v> with no suffix; other builds append .data. Accept either.
+  TRAN="${WORK}/vco_tran_${v}.data"; [ -s "${TRAN}" ] || TRAN="${WORK}/vco_tran_${v}"
+  read -r f vpp cyc < <(measure "${TRAN}")
   ROWS="${ROWS}| ${v} | ${f} | ${vpp} | ${cyc} |"$'\n'
   if [ "${v}" = 1.65 ] && [ "${f}" != NA ] && awk -v f="${f}" -v p="${vpp}" 'BEGIN{exit !(f>1 && p>0.1)}'; then OSC=1; fi
 done

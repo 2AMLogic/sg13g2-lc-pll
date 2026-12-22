@@ -1,0 +1,206 @@
+{
+ "cell": "lcpll_lockdet",
+ "diagnostics": [],
+ "exit_code": 0,
+ "klt": "klt 0.9.3.dev5517+g9fff520e45e2",
+ "nets": [
+  {
+   "landed_on_block": true,
+   "net": "ERR",
+   "pin_count": 7,
+   "route_length_um": 806.91,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "VWIN",
+   "pin_count": 7,
+   "route_length_um": 1090.8200000000004,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.n1",
+   "pin_count": 7,
+   "route_length_um": 978.1300000000003,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "ERRD",
+   "pin_count": 5,
+   "route_length_um": 675.96,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.n2",
+   "pin_count": 5,
+   "route_length_um": 695.99,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.n3",
+   "pin_count": 5,
+   "route_length_um": 698.7299999999999,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "nwide",
+   "pin_count": 5,
+   "route_length_um": 701.4700000000001,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "DN",
+   "pin_count": 4,
+   "route_length_um": 438.21999999999997,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "LOCK",
+   "pin_count": 4,
+   "route_length_um": 460.9,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "UP",
+   "pin_count": 4,
+   "route_length_um": 453.91999999999996,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XDW.d1",
+   "pin_count": 4,
+   "route_length_um": 482.99,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XDW.d2",
+   "pin_count": 4,
+   "route_length_um": 487.84999999999997,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XDW.d3",
+   "pin_count": 4,
+   "route_length_um": 492.71000000000004,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "WIDE",
+   "pin_count": 3,
+   "route_length_um": 426.35999999999996,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XSCH.nn",
+   "pin_count": 3,
+   "route_length_um": 290.43999999999994,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XSCH.np",
+   "pin_count": 3,
+   "route_length_um": 284.42,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XNW.mid1",
+   "pin_count": 2,
+   "route_length_um": 143.86,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.XN1.mid1",
+   "pin_count": 2,
+   "route_length_um": 148.72,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.XN2.mid1",
+   "pin_count": 2,
+   "route_length_um": 150.34,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.XN3.mid1",
+   "pin_count": 2,
+   "route_length_um": 151.96,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "XXOR.XN4.mid1",
+   "pin_count": 2,
+   "route_length_um": 153.58,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "VDD",
+   "pin_count": 20,
+   "route_length_um": 2579.1900000000005,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "VSS",
+   "pin_count": 18,
+   "route_length_um": 2420.87,
+   "routed": true,
+   "status": "routed"
+  },
+  {
+   "landed_on_block": true,
+   "net": "sub!",
+   "pin_count": 2,
+   "route_length_um": 155.8400000000001,
+   "routed": true,
+   "status": "routed"
+  }
+ ],
+ "note": "Regenerate with layout/gen_cells.py --blocks lcpll_lockdet. Run klt gen-compose lcpll_lockdet.compose.json --format json from the output directory. The request is verbatim. This report retains per-net outcomes and omits per-leg geometry.",
+ "schema": 1,
+ "single_pin_nets": [],
+ "status": "routed",
+ "unrouted_nets": [],
+ "warnings": []
+}

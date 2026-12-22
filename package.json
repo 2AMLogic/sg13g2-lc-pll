@@ -4,8 +4,8 @@
   "private": true,
   "scripts": {
     "worktree:return": "./.loom/scripts/worktree-return.sh",
-    "check:ci": "pnpm test",
-    "check:all": "pnpm test",
+    "check:ci": "npm test",
+    "check:all": "npm test",
     "test": "bash scripts/ci-harness.sh"
   }
 }

@@ -20,26 +20,25 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 die() { echo "run-cp-dc: error: $*" >&2; exit 1; }
 source "${ROOT}/scripts/lib-pdk.sh"
+source "${ROOT}/scripts/lib-record.sh"
 
 CP_NETLIST="${CP_NETLIST:-${ROOT}/design/netlist/cp.spice}"
 [ -f "${CP_NETLIST}" ] || die "${CP_NETLIST} not found"
 "${ROOT}/design/netlist.sh" --check cp >/dev/null 2>&1 || {
   [ "${CP_NETLIST}" != "${ROOT}/design/netlist/cp.spice" ] || die "design/netlist/cp.spice is stale against design/cp.sch (run design/netlist.sh)"
 }
-REC_DIR="${RECORD_DIR:-${ROOT}/sim/cp-dc/records}"; mkdir -p "${REC_DIR}"
+rec_dir cp-dc
 WORK="$(mktemp -d)"; trap 'rm -rf "${WORK}"' EXIT
 
-sed -e "s|@@MODELS_DIR@@|${MODELS}|g" -e "s|@@OSDI_PSP@@|${OSDI_PSP}|g" \
+sed -e "s|@@MODELS_DIR@@|${MODELS}|g" -e "s|@@OSDI_PSP@@|${OSDI_PSP}|g" -e "s|@@OSDI_PSP_NQS@@|${OSDI_PSP_NQS}|g" \
     -e "s|@@CP_NETLIST@@|${CP_NETLIST}|g" -e "s|@@DATA_OUT@@|${WORK}/cp_dc.data|g" \
     "${ROOT}/sim/cp-dc/cp_dc.spice.tmpl" > "${WORK}/cp_dc.spice"
-if grep -vE '^[[:space:]]*\*' "${WORK}/cp_dc.spice" | grep -q '@@'; then die "unsubstituted placeholder left in the deck"; fi
-printf 'set ngbehavior=hsa\n' > "${WORK}/.spiceinit"
+check_deck_placeholders "${WORK}/cp_dc.spice"
+write_spiceinit "${WORK}"
 
-COMMIT="$(git -C "${ROOT}" rev-parse --short=7 HEAD)"
-DIRTY=""; [ -z "$(git -C "${ROOT}" status --porcelain -- design sim scripts reuse.lock.json ':(exclude)sim/*/records/*' ':(exclude)sim/*/negative-control-*' 2>/dev/null)" ] || DIRTY="-dirty"
-ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT}${DIRTY}"
+record_stamp
 REC="${REC_DIR}/${ID}.md"
-[ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
+assert_new_record "${REC}"
 
 set +e
 ( cd "${WORK}" && HOME="${WORK}" "${NGSPICE}" -b cp_dc.spice ) > "${WORK}/ngspice.log" 2>&1
@@ -47,6 +46,7 @@ NG_RC=$?
 set -e
 cp "${WORK}/ngspice.log" "${REC_DIR}/${ID}-ngspice.txt"
 [ -s "${WORK}/cp_dc.data" ] || { echo "run-cp-dc: ngspice produced no data (rc=${NG_RC}); see ${REC_DIR}/${ID}-ngspice.txt" >&2; exit 1; }
+check_no_ignored_models "${REC_DIR}/${ID}-ngspice.txt"
 
 ICP_NOM=200e-6; TOL=2.0
 # cols: V, i(VA), V, i(VMB).  mismatch % = |I_up - I_dn| / I_cp,nom * 100
@@ -68,21 +68,22 @@ CPSHA="$(sha256sum "${CP_NETLIST}" | cut -d' ' -f1)"
   echo "# cp-dc run ${ID}"
   echo
   if [ "${IN165}" = 1 ]; then
-    echo "**Result: measured mismatch <= ${TOL} % window = ${V_LO} V to ${V_TOP} V** (contiguous around 1.65 V; mismatch at 1.65 V = $(MIS_AT 1.65) %). **Spec row 7 is NOT graded here.**"
+    echo "**Result (extracted from the simulation): mismatch <= ${TOL} % window = ${V_LO} V to ${V_TOP} V** (contiguous around 1.65 V; mismatch at 1.65 V = $(MIS_AT 1.65) %). **Spec row 7 is NOT graded here.**"
   else
-    echo "**Result: mismatch at 1.65 V exceeds ${TOL} % ($(MIS_AT 1.65) %); no window around 1.65 V.** **Spec row 7 is NOT graded here.**"
+    echo "**Result (extracted from the simulation): mismatch at 1.65 V exceeds ${TOL} % ($(MIS_AT 1.65) %); no window around 1.65 V.** **Spec row 7 is NOT graded here.**"
   fi
   echo
-  echo "- **Scope**: typical corner (\`mos_tt\`) only, 27 C, nominal 3.3 V supply, one nominal I_cp = 200 uA. No corner grid, no Monte Carlo. **Spec row 7 is not graded:** its upper bound V_hi,req needs the VCO's graded f(Vctrl) curve (gate G4), which does not exist yet. This record lists only the measured window. The numbers are **simulated, not measured**."
+  echo "- **Scope**: typical corner (\`mos_tt\`) only, 27 C, nominal 3.3 V supply, one nominal I_cp = 200 uA. No corner grid, no Monte Carlo. **Spec row 7 is not graded:** its upper bound V_hi,req needs the VCO's graded f(Vctrl) curve (gate G4), which does not exist yet. This record lists only the window extracted from the simulation. The numbers are **simulated, not measured**."
   echo "- **Netlist**: \`${CP_NETLIST#"${ROOT}/"}\` sha256 \`${CPSHA}\`$([ "${CP_NETLIST}" = "${ROOT}/design/netlist/cp.spice" ] && echo ', checked against design/cp.sch with design/netlist.sh --check' || echo ' (NOT the committed netlist: an override, see CP_NETLIST)')"
   echo "- **Deck**: \`sim/cp-dc/cp_dc.spice.tmpl\` sha256 \`$(sha256sum "${ROOT}/sim/cp-dc/cp_dc.spice.tmpl" | cut -d' ' -f1)\`, placeholder substitution only"
   echo "- **PDK**: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}") (model libraries hash-checked against \`sim/pins.json\`); PDK_ROOT \`${PDK_ROOT}\`; PSP103 OSDI \`psp103.osdi\` sha256 \`$(jq -r .psp103.osdi_sha256 "${PINS}")\` (pinned)"
   echo "- **Simulator**: \`${NG_VER}\` (\`${NGSPICE}\`), one local \`ngspice -b\`, exit status ${NG_RC}; scratch \`.spiceinit\` = \`set ngbehavior=hsa\`"
+  echo "- **Model cards**: ngspice log has ${NG_IGNORED_MODELS} 'Unknown model type ... ignored' line(s) (the run is refused otherwise)"
   echo "- **Pin check**: ${NG_PIN_STATUS}"
   echo "- **Commit**: \`${COMMIT}${DIRTY}\` of this repository"
   echo "- **Method**: one \`.dc\` sweep of V_out, 1.0 V to 3.3 V in 0.05 V steps (${NPTS} points). Two copies of \`cp\` in the same deck: copy A has UP=1, DN=0 (I_up = current it sources into the output node); copy B has UP=0, DN=1 (I_dn = current it sinks), its output tied to copy A's by a unity VCVS. IREF = 20 uA into each copy (I_cp = ~10 x IREF; 100-400 uA is IREF 10-40 uA, not exercised here)."
   echo "- **Mismatch definition**: mismatch (%) = |I_up - I_dn| / I_cp,nom x 100, with I_cp,nom = 200 uA (spec row 6 typical), at the same V_out. It is a static DC quantity: no switching, no charge sharing, no pulse-width effect."
-  echo "- **Window definition**: the contiguous run of sweep points with mismatch <= ${TOL} % that contains 1.65 V, extended up and down; V_top is its upper end. Endpoints are not clipped: points outside compliance are reported as measured."
+  echo "- **Window definition**: the contiguous run of sweep points with mismatch <= ${TOL} % that contains 1.65 V, extended up and down; V_top is its upper end. Endpoints are not clipped: points outside compliance are reported at the mismatch extracted from the simulation."
   echo "- **Host**: $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo
   echo "| V_out (V) | I_up (uA) | I_dn (uA) | mismatch (% of I_cp,nom) |"

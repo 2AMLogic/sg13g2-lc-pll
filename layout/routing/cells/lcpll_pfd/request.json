@@ -1,0 +1,10409 @@
+{
+ "blocks": [
+  {
+   "generator_report": {
+    "bbox_um": {
+     "x0": -1.25,
+     "x1": 118.53,
+     "y0": -1.25,
+     "y1": 4.17
+    },
+    "cell_name": "lcpll_pfd_nfet_w2_l0p5",
+    "dbu_um": 0.001,
+    "device_count": 32,
+    "drc_hints": {
+     "matched_group_id": "mos_array:1x32:array",
+     "min_spacing_um": 0.4,
+     "notes": [
+      "family 'sg13g2' declares no S/D implant role ('nplus') for flavor 'nfet' -- no implant mask was drawn"
+     ],
+     "sd_implant_present": false,
+     "snapped_to_grid": false,
+     "voltage_flavor": "hv",
+     "voltage_flavor_mark_present": true
+    },
+    "gds_path": "lcpll_pfd_nfet_w2_l0p5.gds",
+    "generator": "mos_array",
+    "navigable_regions": [
+     {
+      "x0_um": 1.34,
+      "x1_um": 3.74,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 5.08,
+      "x1_um": 7.48,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 8.82,
+      "x1_um": 11.22,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 12.56,
+      "x1_um": 14.96,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 16.3,
+      "x1_um": 18.700000000000003,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 20.040000000000003,
+      "x1_um": 22.44,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 23.78,
+      "x1_um": 26.18,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 27.52,
+      "x1_um": 29.92,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 31.26,
+      "x1_um": 33.660000000000004,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 35.00000000000001,
+      "x1_um": 37.400000000000006,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 38.74000000000001,
+      "x1_um": 41.14,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 42.480000000000004,
+      "x1_um": 44.88,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 46.220000000000006,
+      "x1_um": 48.620000000000005,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 49.96000000000001,
+      "x1_um": 52.36,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 53.7,
+      "x1_um": 56.1,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 57.440000000000005,
+      "x1_um": 59.84,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 61.18000000000001,
+      "x1_um": 63.580000000000005,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 64.92,
+      "x1_um": 67.32000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 68.66000000000001,
+      "x1_um": 71.06,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 72.4,
+      "x1_um": 74.80000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 76.14000000000001,
+      "x1_um": 78.54,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 79.88000000000001,
+      "x1_um": 82.28,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 83.62,
+      "x1_um": 86.02000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 87.36000000000001,
+      "x1_um": 89.76,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 91.10000000000001,
+      "x1_um": 93.5,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 94.84,
+      "x1_um": 97.24000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 98.58000000000001,
+      "x1_um": 100.98,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 102.32000000000001,
+      "x1_um": 104.72,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 106.06,
+      "x1_um": 108.46000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 109.80000000000001,
+      "x1_um": 112.2,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     },
+     {
+      "x0_um": 113.54,
+      "x1_um": 115.94000000000001,
+      "y0_um": 0.0,
+      "y1_um": 2.92
+     }
+    ],
+    "pdk": {
+     "name": "ihp-sg13g2",
+     "variant": "ihp-sg13g2",
+     "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+    },
+    "ports": [
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 0.21000000000000002,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 1.1300000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 0.67,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 3.95,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 4.87,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 4.41,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 7.69,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 8.610000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 8.15,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 11.430000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 12.350000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 11.89,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 15.170000000000002,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 16.09,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 15.63,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 18.910000000000004,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 19.830000000000002,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 19.370000000000005,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 22.650000000000002,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 23.57,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 23.110000000000003,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 26.39,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 27.31,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 26.85,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 30.130000000000003,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 31.05,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 30.590000000000003,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 33.870000000000005,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 34.790000000000006,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 34.330000000000005,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 37.61000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 38.53000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 38.07000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 41.35,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 42.27,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 41.81,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 45.09,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 46.010000000000005,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 45.550000000000004,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 48.830000000000005,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 49.75000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 49.290000000000006,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 52.57,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 53.49,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 53.03,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 56.31,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 57.230000000000004,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 56.77,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 60.050000000000004,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 60.970000000000006,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 60.510000000000005,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 63.790000000000006,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 64.71000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 64.25,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 67.53,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 68.45,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 67.99000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 71.27,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 72.19,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 71.73,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 75.01,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 75.93,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 75.47000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 78.75,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 79.67,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 79.21000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 82.49,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 83.41,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 82.95,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 86.23,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 87.15,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 86.69000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 89.97,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 90.89,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 90.43,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 93.71,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 94.63,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 94.17,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 97.45,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 98.37,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 97.91000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 101.19,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 102.11,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 101.65,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 104.92999999999999,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 105.85,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 105.39,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 108.67,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 109.59,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 109.13000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 112.41,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 113.33,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 112.87,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_S",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 116.15,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_D",
+      "net": null,
+      "width_um": 2.0,
+      "x_um": 117.07000000000001,
+      "y_um": 1.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 116.61000000000001,
+      "y_um": 2.71
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_N",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 58.640000000000015,
+      "y_um": 3.7799999999999994
+     },
+     {
+      "direction_deg": 270,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_S",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 58.640000000000015,
+      "y_um": -0.8600000000000001
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_E",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 118.14000000000004,
+      "y_um": 1.4599999999999997
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_W",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": -0.8600000000000001,
+      "y_um": 1.4599999999999997
+     }
+    ],
+    "provenance": {
+     "deck": null,
+     "input": null,
+     "klayout_version": "0.30.13",
+     "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_version": "0.9.3.dev5517+g9fff520e45e2",
+     "pdk": {
+      "name": "ihp-sg13g2",
+      "source": "PDK_ROOT environment variable",
+      "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+     }
+    },
+    "schema_version": 1,
+    "subcell_naming_scheme": "core-suffix-v1",
+    "warnings": []
+   },
+   "id": "lcpll_pfd_nfet_w2_l0p5"
+  },
+  {
+   "generator_report": {
+    "bbox_um": {
+     "x0": -1.25,
+     "x1": 2.59,
+     "y0": -1.25,
+     "y1": 6.17
+    },
+    "cell_name": "lcpll_pfd_nfet_w4_l0p5",
+    "dbu_um": 0.001,
+    "device_count": 1,
+    "drc_hints": {
+     "matched_group_id": "mos_array:1x1:array",
+     "min_spacing_um": 0.4,
+     "notes": [
+      "family 'sg13g2' declares no S/D implant role ('nplus') for flavor 'nfet' -- no implant mask was drawn"
+     ],
+     "sd_implant_present": false,
+     "snapped_to_grid": false,
+     "voltage_flavor": "hv",
+     "voltage_flavor_mark_present": true
+    },
+    "gds_path": "lcpll_pfd_nfet_w4_l0p5.gds",
+    "generator": "mos_array",
+    "navigable_regions": [],
+    "pdk": {
+     "name": "ihp-sg13g2",
+     "variant": "ihp-sg13g2",
+     "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+    },
+    "ports": [
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_S",
+      "net": null,
+      "width_um": 4.0,
+      "x_um": 0.21000000000000002,
+      "y_um": 2.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_D",
+      "net": null,
+      "width_um": 4.0,
+      "x_um": 1.1300000000000001,
+      "y_um": 2.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 0.67,
+      "y_um": 4.71
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_N",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 0.6699999999999997,
+      "y_um": 5.78
+     },
+     {
+      "direction_deg": 270,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_S",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 0.6699999999999997,
+      "y_um": -0.8600000000000001
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_E",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 2.1999999999999993,
+      "y_um": 2.46
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_W",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": -0.8600000000000001,
+      "y_um": 2.46
+     }
+    ],
+    "provenance": {
+     "deck": null,
+     "input": null,
+     "klayout_version": "0.30.13",
+     "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_version": "0.9.3.dev5517+g9fff520e45e2",
+     "pdk": {
+      "name": "ihp-sg13g2",
+      "source": "PDK_ROOT environment variable",
+      "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+     }
+    },
+    "schema_version": 1,
+    "subcell_naming_scheme": "core-suffix-v1",
+    "warnings": []
+   },
+   "id": "lcpll_pfd_nfet_w4_l0p5"
+  },
+  {
+   "generator_report": {
+    "bbox_um": {
+     "x0": -1.79,
+     "x1": 3.13,
+     "y0": -1.79,
+     "y1": 12.71
+    },
+    "cell_name": "lcpll_pfd_pfet_w10_l0p5",
+    "dbu_um": 0.001,
+    "device_count": 1,
+    "drc_hints": {
+     "matched_group_id": "mos_array:1x1:array",
+     "min_spacing_um": 0.4,
+     "notes": [],
+     "sd_implant_present": true,
+     "snapped_to_grid": false,
+     "voltage_flavor": "hv",
+     "voltage_flavor_mark_present": true
+    },
+    "gds_path": "lcpll_pfd_pfet_w10_l0p5.gds",
+    "generator": "mos_array",
+    "navigable_regions": [],
+    "pdk": {
+     "name": "ihp-sg13g2",
+     "variant": "ihp-sg13g2",
+     "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+    },
+    "ports": [
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_S",
+      "net": null,
+      "width_um": 10.0,
+      "x_um": 0.21000000000000002,
+      "y_um": 5.0
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_D",
+      "net": null,
+      "width_um": 10.0,
+      "x_um": 1.1300000000000001,
+      "y_um": 5.0
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 0.67,
+      "y_um": 10.71
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_N",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 0.6699999999999999,
+      "y_um": 12.249999999999996
+     },
+     {
+      "direction_deg": 270,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_S",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 0.6699999999999999,
+      "y_um": -1.33
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_E",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 2.67,
+      "y_um": 5.459999999999999
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_W",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": -1.33,
+      "y_um": 5.459999999999999
+     }
+    ],
+    "provenance": {
+     "deck": null,
+     "input": null,
+     "klayout_version": "0.30.13",
+     "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_version": "0.9.3.dev5517+g9fff520e45e2",
+     "pdk": {
+      "name": "ihp-sg13g2",
+      "source": "PDK_ROOT environment variable",
+      "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+     }
+    },
+    "schema_version": 1,
+    "subcell_naming_scheme": "core-suffix-v1",
+    "warnings": []
+   },
+   "id": "lcpll_pfd_pfet_w10_l0p5"
+  },
+  {
+   "generator_report": {
+    "bbox_um": {
+     "x0": -1.79,
+     "x1": 119.07000000000001,
+     "y0": -1.79,
+     "y1": 7.71
+    },
+    "cell_name": "lcpll_pfd_pfet_w5_l0p5",
+    "dbu_um": 0.001,
+    "device_count": 32,
+    "drc_hints": {
+     "matched_group_id": "mos_array:1x32:array",
+     "min_spacing_um": 0.4,
+     "notes": [],
+     "sd_implant_present": true,
+     "snapped_to_grid": false,
+     "voltage_flavor": "hv",
+     "voltage_flavor_mark_present": true
+    },
+    "gds_path": "lcpll_pfd_pfet_w5_l0p5.gds",
+    "generator": "mos_array",
+    "navigable_regions": [
+     {
+      "x0_um": 1.34,
+      "x1_um": 3.74,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 5.08,
+      "x1_um": 7.48,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 8.82,
+      "x1_um": 11.22,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 12.56,
+      "x1_um": 14.96,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 16.3,
+      "x1_um": 18.700000000000003,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 20.040000000000003,
+      "x1_um": 22.44,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 23.78,
+      "x1_um": 26.18,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 27.52,
+      "x1_um": 29.92,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 31.26,
+      "x1_um": 33.660000000000004,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 35.00000000000001,
+      "x1_um": 37.400000000000006,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 38.74000000000001,
+      "x1_um": 41.14,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 42.480000000000004,
+      "x1_um": 44.88,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 46.220000000000006,
+      "x1_um": 48.620000000000005,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 49.96000000000001,
+      "x1_um": 52.36,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 53.7,
+      "x1_um": 56.1,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 57.440000000000005,
+      "x1_um": 59.84,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 61.18000000000001,
+      "x1_um": 63.580000000000005,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 64.92,
+      "x1_um": 67.32000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 68.66000000000001,
+      "x1_um": 71.06,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 72.4,
+      "x1_um": 74.80000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 76.14000000000001,
+      "x1_um": 78.54,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 79.88000000000001,
+      "x1_um": 82.28,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 83.62,
+      "x1_um": 86.02000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 87.36000000000001,
+      "x1_um": 89.76,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 91.10000000000001,
+      "x1_um": 93.5,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 94.84,
+      "x1_um": 97.24000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 98.58000000000001,
+      "x1_um": 100.98,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 102.32000000000001,
+      "x1_um": 104.72,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 106.06,
+      "x1_um": 108.46000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 109.80000000000001,
+      "x1_um": 112.2,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     },
+     {
+      "x0_um": 113.54,
+      "x1_um": 115.94000000000001,
+      "y0_um": 0.0,
+      "y1_um": 5.92
+     }
+    ],
+    "pdk": {
+     "name": "ihp-sg13g2",
+     "variant": "ihp-sg13g2",
+     "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+    },
+    "ports": [
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 0.21000000000000002,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 1.1300000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U0_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 0.67,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 3.95,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 4.87,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U1_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 4.41,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 7.69,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 8.610000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U2_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 8.15,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 11.430000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 12.350000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U3_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 11.89,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 15.170000000000002,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 16.09,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U4_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 15.63,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 18.910000000000004,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 19.830000000000002,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U5_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 19.370000000000005,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 22.650000000000002,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 23.57,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U6_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 23.110000000000003,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 26.39,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 27.31,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U7_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 26.85,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 30.130000000000003,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 31.05,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U8_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 30.590000000000003,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 33.870000000000005,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 34.790000000000006,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U9_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 34.330000000000005,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 37.61000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 38.53000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U10_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 38.07000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 41.35,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 42.27,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U11_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 41.81,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 45.09,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 46.010000000000005,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U12_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 45.550000000000004,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 48.830000000000005,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 49.75000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U13_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 49.290000000000006,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 52.57,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 53.49,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U14_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 53.03,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 56.31,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 57.230000000000004,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U15_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 56.77,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 60.050000000000004,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 60.970000000000006,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U16_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 60.510000000000005,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 63.790000000000006,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 64.71000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U17_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 64.25,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 67.53,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 68.45,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U18_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 67.99000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 71.27,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 72.19,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U19_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 71.73,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 75.01,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 75.93,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U20_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 75.47000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 78.75,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 79.67,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U21_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 79.21000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 82.49,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 83.41,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U22_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 82.95,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 86.23,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 87.15,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U23_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 86.69000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 89.97,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 90.89,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U24_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 90.43,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 93.71,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 94.63,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U25_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 94.17,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 97.45,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 98.37,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U26_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 97.91000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 101.19,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 102.11,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U27_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 101.65,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 104.92999999999999,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 105.85,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U28_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 105.39,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 108.67,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 109.59,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U29_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 109.13000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 112.41,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 113.33,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U30_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 112.87,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_S",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 116.15,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_D",
+      "net": null,
+      "width_um": 5.0,
+      "x_um": 117.07000000000001,
+      "y_um": 2.5
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "U31_G",
+      "net": null,
+      "width_um": 0.42000000000000004,
+      "x_um": 116.61000000000001,
+      "y_um": 5.71
+     },
+     {
+      "direction_deg": 90,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_N",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 58.640000000000015,
+      "y_um": 7.249999999999999
+     },
+     {
+      "direction_deg": 270,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_S",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 58.640000000000015,
+      "y_um": -1.33
+     },
+     {
+      "direction_deg": 0,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_E",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": 118.61000000000003,
+      "y_um": 2.96
+     },
+     {
+      "direction_deg": 180,
+      "layer": {
+       "datatype": 0,
+       "layer": 8,
+       "name": null
+      },
+      "name": "TAP_W",
+      "net": null,
+      "width_um": 0.42,
+      "x_um": -1.33,
+      "y_um": 2.96
+     }
+    ],
+    "provenance": {
+     "deck": null,
+     "input": null,
+     "klayout_version": "0.30.13",
+     "klt_git_commit": "9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@9fff520e45e2aeefa6af5261bb509248493f2215",
+     "klt_version": "0.9.3.dev5517+g9fff520e45e2",
+     "pdk": {
+      "name": "ihp-sg13g2",
+      "source": "PDK_ROOT environment variable",
+      "version": "git:5cccb161f7492697cfa52eb14dc03beb00bdca9e"
+     }
+    },
+    "schema_version": 1,
+    "subcell_naming_scheme": "core-suffix-v1",
+    "warnings": []
+   },
+   "id": "lcpll_pfd_pfet_w5_l0p5"
+  }
+ ],
+ "connectivity": [
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U24_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U27_G"
+     },
+     "waypoints_um": [
+      [
+       91.31,
+       1.0
+      ],
+      [
+       91.31,
+       13.91,
+       "metal2"
+      ],
+      [
+       101.65,
+       13.91,
+       "metal3"
+      ],
+      [
+       101.65,
+       3.13
+      ],
+      [
+       101.65,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U27_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U29_G"
+     },
+     "waypoints_um": [
+      [
+       101.65,
+       3.13
+      ],
+      [
+       101.65,
+       13.91,
+       "metal2"
+      ],
+      [
+       109.13,
+       13.91,
+       "metal3"
+      ],
+      [
+       109.13,
+       3.13
+      ],
+      [
+       109.13,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U29_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U24_D"
+     },
+     "waypoints_um": [
+      [
+       109.13,
+       3.13
+      ],
+      [
+       109.13,
+       13.91,
+       "metal2"
+      ],
+      [
+       249.85,
+       13.91,
+       "metal3"
+      ],
+      [
+       249.85,
+       2.5
+      ],
+      [
+       249.43,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U24_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_D"
+     },
+     "waypoints_um": [
+      [
+       249.85,
+       2.5
+      ],
+      [
+       249.85,
+       13.91,
+       "metal2"
+      ],
+      [
+       253.59,
+       13.91,
+       "metal3"
+      ],
+      [
+       253.59,
+       2.5
+      ],
+      [
+       253.17,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U27_G"
+     },
+     "waypoints_um": [
+      [
+       253.59,
+       2.5
+      ],
+      [
+       253.59,
+       13.91,
+       "metal2"
+      ],
+      [
+       260.19,
+       13.91,
+       "metal3"
+      ],
+      [
+       260.19,
+       6.13
+      ],
+      [
+       260.19,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U27_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U29_G"
+     },
+     "waypoints_um": [
+      [
+       260.19,
+       6.13
+      ],
+      [
+       260.19,
+       13.91,
+       "metal2"
+      ],
+      [
+       267.67,
+       13.91,
+       "metal3"
+      ],
+      [
+       267.67,
+       6.13
+      ],
+      [
+       267.67,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "DN",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U24_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U27_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U29_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U24_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U25_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U27_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U29_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U18_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U21_G"
+     },
+     "waypoints_um": [
+      [
+       68.87,
+       1.0
+      ],
+      [
+       68.87,
+       16.34,
+       "metal2"
+      ],
+      [
+       79.21,
+       16.34,
+       "metal3"
+      ],
+      [
+       79.21,
+       3.13
+      ],
+      [
+       79.21,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U21_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U28_G"
+     },
+     "waypoints_um": [
+      [
+       79.21,
+       3.13
+      ],
+      [
+       79.21,
+       16.34,
+       "metal2"
+      ],
+      [
+       105.39,
+       16.34,
+       "metal3"
+      ],
+      [
+       105.39,
+       3.13
+      ],
+      [
+       105.39,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U28_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U18_D"
+     },
+     "waypoints_um": [
+      [
+       105.39,
+       3.13
+      ],
+      [
+       105.39,
+       16.34,
+       "metal2"
+      ],
+      [
+       227.41,
+       16.34,
+       "metal3"
+      ],
+      [
+       227.41,
+       2.5
+      ],
+      [
+       226.99,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U18_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_D"
+     },
+     "waypoints_um": [
+      [
+       227.41,
+       2.5
+      ],
+      [
+       227.41,
+       16.34,
+       "metal2"
+      ],
+      [
+       231.15,
+       16.34,
+       "metal3"
+      ],
+      [
+       231.15,
+       2.5
+      ],
+      [
+       230.73,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U21_G"
+     },
+     "waypoints_um": [
+      [
+       231.15,
+       2.5
+      ],
+      [
+       231.15,
+       16.34,
+       "metal2"
+      ],
+      [
+       237.75,
+       16.34,
+       "metal3"
+      ],
+      [
+       237.75,
+       6.13
+      ],
+      [
+       237.75,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U21_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U28_G"
+     },
+     "waypoints_um": [
+      [
+       237.75,
+       6.13
+      ],
+      [
+       237.75,
+       16.34,
+       "metal2"
+      ],
+      [
+       263.93,
+       16.34,
+       "metal3"
+      ],
+      [
+       263.93,
+       6.13
+      ],
+      [
+       263.93,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "UP",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U18_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U21_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U28_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U18_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U19_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U21_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U28_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U17_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U23_G"
+     },
+     "waypoints_um": [
+      [
+       64.25,
+       3.13
+      ],
+      [
+       64.25,
+       39.02,
+       "metal2"
+      ],
+      [
+       86.69,
+       39.02,
+       "metal3"
+      ],
+      [
+       86.69,
+       3.13
+      ],
+      [
+       86.69,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U23_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "U0_D"
+     },
+     "waypoints_um": [
+      [
+       86.69,
+       3.13
+      ],
+      [
+       86.69,
+       39.02,
+       "metal2"
+      ],
+      [
+       131.33,
+       39.02,
+       "metal3"
+      ],
+      [
+       131.33,
+       2.0
+      ],
+      [
+       130.91,
+       2.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "U0_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_D"
+     },
+     "waypoints_um": [
+      [
+       131.33,
+       2.0
+      ],
+      [
+       131.33,
+       39.02,
+       "metal2"
+      ],
+      [
+       145.17,
+       39.02,
+       "metal3"
+      ],
+      [
+       145.17,
+       5.0
+      ],
+      [
+       144.75,
+       5.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_G"
+     },
+     "waypoints_um": [
+      [
+       145.17,
+       5.0
+      ],
+      [
+       145.17,
+       39.02,
+       "metal2"
+      ],
+      [
+       222.79,
+       39.02,
+       "metal3"
+      ],
+      [
+       222.79,
+       6.13
+      ],
+      [
+       222.79,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U23_G"
+     },
+     "waypoints_um": [
+      [
+       222.79,
+       6.13
+      ],
+      [
+       222.79,
+       39.02,
+       "metal2"
+      ],
+      [
+       245.23,
+       39.02,
+       "metal3"
+      ],
+      [
+       245.23,
+       6.13
+      ],
+      [
+       245.23,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "reset",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U17_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U23_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w4_l0p5",
+     "port": "U0_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w10_l0p5",
+     "port": "U0_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U17_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U23_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U13_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U15_G"
+     },
+     "waypoints_um": [
+      [
+       50.17,
+       1.0
+      ],
+      [
+       50.17,
+       23.63,
+       "metal2"
+      ],
+      [
+       56.77,
+       23.63,
+       "metal3"
+      ],
+      [
+       56.77,
+       3.13
+      ],
+      [
+       56.77,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U15_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U13_D"
+     },
+     "waypoints_um": [
+      [
+       56.77,
+       3.13
+      ],
+      [
+       56.77,
+       23.63,
+       "metal2"
+      ],
+      [
+       208.71,
+       23.63,
+       "metal3"
+      ],
+      [
+       208.71,
+       2.5
+      ],
+      [
+       208.29,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U13_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U14_D"
+     },
+     "waypoints_um": [
+      [
+       208.71,
+       2.5
+      ],
+      [
+       208.71,
+       23.63,
+       "metal2"
+      ],
+      [
+       212.45,
+       23.63,
+       "metal3"
+      ],
+      [
+       212.45,
+       2.5
+      ],
+      [
+       212.03,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U14_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U15_G"
+     },
+     "waypoints_um": [
+      [
+       212.45,
+       2.5
+      ],
+      [
+       212.45,
+       23.63,
+       "metal2"
+      ],
+      [
+       215.31,
+       23.63,
+       "metal3"
+      ],
+      [
+       215.31,
+       6.13
+      ],
+      [
+       215.31,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.ntmp",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U13_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U15_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U13_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U14_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U15_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U5_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U7_G"
+     },
+     "waypoints_um": [
+      [
+       20.25,
+       1.0
+      ],
+      [
+       20.25,
+       29.3,
+       "metal2"
+      ],
+      [
+       26.85,
+       29.3,
+       "metal3"
+      ],
+      [
+       26.85,
+       3.13
+      ],
+      [
+       26.85,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U7_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U5_D"
+     },
+     "waypoints_um": [
+      [
+       26.85,
+       3.13
+      ],
+      [
+       26.85,
+       29.3,
+       "metal2"
+      ],
+      [
+       178.79,
+       29.3,
+       "metal3"
+      ],
+      [
+       178.79,
+       2.5
+      ],
+      [
+       178.37,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U5_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U6_D"
+     },
+     "waypoints_um": [
+      [
+       178.79,
+       2.5
+      ],
+      [
+       178.79,
+       29.3,
+       "metal2"
+      ],
+      [
+       182.53,
+       29.3,
+       "metal3"
+      ],
+      [
+       182.53,
+       2.5
+      ],
+      [
+       182.11,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U6_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U7_G"
+     },
+     "waypoints_um": [
+      [
+       182.53,
+       2.5
+      ],
+      [
+       182.53,
+       29.3,
+       "metal2"
+      ],
+      [
+       185.39,
+       29.3,
+       "metal3"
+      ],
+      [
+       185.39,
+       6.13
+      ],
+      [
+       185.39,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.ntmp",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U5_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U7_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U5_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U6_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U7_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U19_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U20_D"
+     },
+     "waypoints_um": [
+      [
+       71.73,
+       3.13
+      ],
+      [
+       71.73,
+       37.4,
+       "metal2"
+      ],
+      [
+       76.35,
+       37.4,
+       "metal3"
+      ],
+      [
+       76.35,
+       1.0
+      ],
+      [
+       75.93,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U20_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_G"
+     },
+     "waypoints_um": [
+      [
+       76.35,
+       1.0
+      ],
+      [
+       76.35,
+       37.4,
+       "metal2"
+      ],
+      [
+       230.27,
+       37.4,
+       "metal3"
+      ],
+      [
+       230.27,
+       6.13
+      ],
+      [
+       230.27,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U20_D"
+     },
+     "waypoints_um": [
+      [
+       230.27,
+       6.13
+      ],
+      [
+       230.27,
+       37.4,
+       "metal2"
+      ],
+      [
+       234.89,
+       37.4,
+       "metal3"
+      ],
+      [
+       234.89,
+       2.5
+      ],
+      [
+       234.47,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U20_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U21_D"
+     },
+     "waypoints_um": [
+      [
+       234.89,
+       2.5
+      ],
+      [
+       234.89,
+       37.4,
+       "metal2"
+      ],
+      [
+       238.63,
+       37.4,
+       "metal3"
+      ],
+      [
+       238.63,
+       2.5
+      ],
+      [
+       238.21,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "net1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U19_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U20_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U19_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U20_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U21_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U25_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U26_D"
+     },
+     "waypoints_um": [
+      [
+       94.17,
+       3.13
+      ],
+      [
+       94.17,
+       38.21,
+       "metal2"
+      ],
+      [
+       98.79,
+       38.21,
+       "metal3"
+      ],
+      [
+       98.79,
+       1.0
+      ],
+      [
+       98.37,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U26_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_G"
+     },
+     "waypoints_um": [
+      [
+       98.79,
+       1.0
+      ],
+      [
+       98.79,
+       38.21,
+       "metal2"
+      ],
+      [
+       252.71,
+       38.21,
+       "metal3"
+      ],
+      [
+       252.71,
+       6.13
+      ],
+      [
+       252.71,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U26_D"
+     },
+     "waypoints_um": [
+      [
+       252.71,
+       6.13
+      ],
+      [
+       252.71,
+       38.21,
+       "metal2"
+      ],
+      [
+       257.33,
+       38.21,
+       "metal3"
+      ],
+      [
+       257.33,
+       2.5
+      ],
+      [
+       256.91,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U26_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U27_D"
+     },
+     "waypoints_um": [
+      [
+       257.33,
+       2.5
+      ],
+      [
+       257.33,
+       38.21,
+       "metal2"
+      ],
+      [
+       261.07,
+       38.21,
+       "metal3"
+      ],
+      [
+       261.07,
+       2.5
+      ],
+      [
+       260.65,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "net2",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U25_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U26_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U25_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U26_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U27_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U28_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U30_G"
+     },
+     "waypoints_um": [
+      [
+       106.27,
+       1.0
+      ],
+      [
+       106.27,
+       41.45,
+       "metal2"
+      ],
+      [
+       112.87,
+       41.45,
+       "metal3"
+      ],
+      [
+       112.87,
+       3.13
+      ],
+      [
+       112.87,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U30_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U28_D"
+     },
+     "waypoints_um": [
+      [
+       112.87,
+       3.13
+      ],
+      [
+       112.87,
+       41.45,
+       "metal2"
+      ],
+      [
+       264.81,
+       41.45,
+       "metal3"
+      ],
+      [
+       264.81,
+       2.5
+      ],
+      [
+       264.39,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U28_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U29_D"
+     },
+     "waypoints_um": [
+      [
+       264.81,
+       2.5
+      ],
+      [
+       264.81,
+       41.45,
+       "metal2"
+      ],
+      [
+       268.55,
+       41.45,
+       "metal3"
+      ],
+      [
+       268.55,
+       2.5
+      ],
+      [
+       268.13,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U29_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U30_G"
+     },
+     "waypoints_um": [
+      [
+       268.55,
+       2.5
+      ],
+      [
+       268.55,
+       41.45,
+       "metal2"
+      ],
+      [
+       271.41,
+       41.45,
+       "metal3"
+      ],
+      [
+       271.41,
+       6.13
+      ],
+      [
+       271.41,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "reset_raw",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U28_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U30_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U28_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U29_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U30_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U8_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U13_G"
+     },
+     "waypoints_um": [
+      [
+       30.59,
+       3.13
+      ],
+      [
+       30.59,
+       14.72,
+       "metal2"
+      ],
+      [
+       49.29,
+       14.72,
+       "metal3"
+      ],
+      [
+       49.29,
+       3.13
+      ],
+      [
+       49.29,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U13_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_G"
+     },
+     "waypoints_um": [
+      [
+       49.29,
+       3.13
+      ],
+      [
+       49.29,
+       14.72,
+       "metal2"
+      ],
+      [
+       189.13,
+       14.72,
+       "metal3"
+      ],
+      [
+       189.13,
+       6.13
+      ],
+      [
+       189.13,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U13_G"
+     },
+     "waypoints_um": [
+      [
+       189.13,
+       6.13
+      ],
+      [
+       189.13,
+       14.72,
+       "metal2"
+      ],
+      [
+       207.83,
+       14.72,
+       "metal3"
+      ],
+      [
+       207.83,
+       6.13
+      ],
+      [
+       207.83,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "FB",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U8_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U13_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U8_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U13_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U0_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U5_G"
+     },
+     "waypoints_um": [
+      [
+       0.67,
+       3.13
+      ],
+      [
+       0.67,
+       15.53,
+       "metal2"
+      ],
+      [
+       19.37,
+       15.53,
+       "metal3"
+      ],
+      [
+       19.37,
+       3.13
+      ],
+      [
+       19.37,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U5_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_G"
+     },
+     "waypoints_um": [
+      [
+       19.37,
+       3.13
+      ],
+      [
+       19.37,
+       15.53,
+       "metal2"
+      ],
+      [
+       159.21,
+       15.53,
+       "metal3"
+      ],
+      [
+       159.21,
+       6.13
+      ],
+      [
+       159.21,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U5_G"
+     },
+     "waypoints_um": [
+      [
+       159.21,
+       6.13
+      ],
+      [
+       159.21,
+       15.53,
+       "metal2"
+      ],
+      [
+       177.91,
+       15.53,
+       "metal3"
+      ],
+      [
+       177.91,
+       6.13
+      ],
+      [
+       177.91,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "REF",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U0_G"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U5_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U0_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U5_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U12_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U14_G"
+     },
+     "waypoints_um": [
+      [
+       46.43,
+       1.0
+      ],
+      [
+       46.43,
+       18.77,
+       "metal2"
+      ],
+      [
+       53.03,
+       18.77,
+       "metal3"
+      ],
+      [
+       53.03,
+       3.13
+      ],
+      [
+       53.03,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U14_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U12_D"
+     },
+     "waypoints_um": [
+      [
+       53.03,
+       3.13
+      ],
+      [
+       53.03,
+       18.77,
+       "metal2"
+      ],
+      [
+       204.97,
+       18.77,
+       "metal3"
+      ],
+      [
+       204.97,
+       2.5
+      ],
+      [
+       204.55,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U12_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U14_G"
+     },
+     "waypoints_um": [
+      [
+       204.97,
+       2.5
+      ],
+      [
+       204.97,
+       18.77,
+       "metal2"
+      ],
+      [
+       211.57,
+       18.77,
+       "metal3"
+      ],
+      [
+       211.57,
+       6.13
+      ],
+      [
+       211.57,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.XD5",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U12_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U14_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U12_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U14_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U8_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U9_G"
+     },
+     "waypoints_um": [
+      [
+       31.47,
+       1.0
+      ],
+      [
+       31.47,
+       20.39,
+       "metal2"
+      ],
+      [
+       34.33,
+       20.39,
+       "metal3"
+      ],
+      [
+       34.33,
+       3.13
+      ],
+      [
+       34.33,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U9_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_D"
+     },
+     "waypoints_um": [
+      [
+       34.33,
+       3.13
+      ],
+      [
+       34.33,
+       20.39,
+       "metal2"
+      ],
+      [
+       190.01,
+       20.39,
+       "metal3"
+      ],
+      [
+       190.01,
+       2.5
+      ],
+      [
+       189.59,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U9_G"
+     },
+     "waypoints_um": [
+      [
+       190.01,
+       2.5
+      ],
+      [
+       190.01,
+       20.39,
+       "metal2"
+      ],
+      [
+       192.87,
+       20.39,
+       "metal3"
+      ],
+      [
+       192.87,
+       6.13
+      ],
+      [
+       192.87,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.d1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U8_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U9_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U8_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U9_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U9_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U10_G"
+     },
+     "waypoints_um": [
+      [
+       35.21,
+       1.0
+      ],
+      [
+       35.21,
+       21.2,
+       "metal2"
+      ],
+      [
+       38.07,
+       21.2,
+       "metal3"
+      ],
+      [
+       38.07,
+       3.13
+      ],
+      [
+       38.07,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U10_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U9_D"
+     },
+     "waypoints_um": [
+      [
+       38.07,
+       3.13
+      ],
+      [
+       38.07,
+       21.2,
+       "metal2"
+      ],
+      [
+       193.75,
+       21.2,
+       "metal3"
+      ],
+      [
+       193.75,
+       2.5
+      ],
+      [
+       193.33,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U9_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U10_G"
+     },
+     "waypoints_um": [
+      [
+       193.75,
+       2.5
+      ],
+      [
+       193.75,
+       21.2,
+       "metal2"
+      ],
+      [
+       196.61,
+       21.2,
+       "metal3"
+      ],
+      [
+       196.61,
+       6.13
+      ],
+      [
+       196.61,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.d2",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U9_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U10_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U9_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U10_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U10_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U11_G"
+     },
+     "waypoints_um": [
+      [
+       38.95,
+       1.0
+      ],
+      [
+       38.95,
+       22.01,
+       "metal2"
+      ],
+      [
+       41.81,
+       22.01,
+       "metal3"
+      ],
+      [
+       41.81,
+       3.13
+      ],
+      [
+       41.81,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U11_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U10_D"
+     },
+     "waypoints_um": [
+      [
+       41.81,
+       3.13
+      ],
+      [
+       41.81,
+       22.01,
+       "metal2"
+      ],
+      [
+       197.49,
+       22.01,
+       "metal3"
+      ],
+      [
+       197.49,
+       2.5
+      ],
+      [
+       197.07,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U10_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U11_G"
+     },
+     "waypoints_um": [
+      [
+       197.49,
+       2.5
+      ],
+      [
+       197.49,
+       22.01,
+       "metal2"
+      ],
+      [
+       200.35,
+       22.01,
+       "metal3"
+      ],
+      [
+       200.35,
+       6.13
+      ],
+      [
+       200.35,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.d3",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U10_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U11_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U10_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U11_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U11_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U12_G"
+     },
+     "waypoints_um": [
+      [
+       42.69,
+       1.0
+      ],
+      [
+       42.69,
+       22.82,
+       "metal2"
+      ],
+      [
+       45.55,
+       22.82,
+       "metal3"
+      ],
+      [
+       45.55,
+       3.13
+      ],
+      [
+       45.55,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U12_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U11_D"
+     },
+     "waypoints_um": [
+      [
+       45.55,
+       3.13
+      ],
+      [
+       45.55,
+       22.82,
+       "metal2"
+      ],
+      [
+       201.23,
+       22.82,
+       "metal3"
+      ],
+      [
+       201.23,
+       2.5
+      ],
+      [
+       200.81,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U11_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U12_G"
+     },
+     "waypoints_um": [
+      [
+       201.23,
+       2.5
+      ],
+      [
+       201.23,
+       22.82,
+       "metal2"
+      ],
+      [
+       204.09,
+       22.82,
+       "metal3"
+      ],
+      [
+       204.09,
+       6.13
+      ],
+      [
+       204.09,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.d4",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U11_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U12_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U11_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U12_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U4_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U6_G"
+     },
+     "waypoints_um": [
+      [
+       16.51,
+       1.0
+      ],
+      [
+       16.51,
+       24.44,
+       "metal2"
+      ],
+      [
+       23.11,
+       24.44,
+       "metal3"
+      ],
+      [
+       23.11,
+       3.13
+      ],
+      [
+       23.11,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U6_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U4_D"
+     },
+     "waypoints_um": [
+      [
+       23.11,
+       3.13
+      ],
+      [
+       23.11,
+       24.44,
+       "metal2"
+      ],
+      [
+       175.05,
+       24.44,
+       "metal3"
+      ],
+      [
+       175.05,
+       2.5
+      ],
+      [
+       174.63,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U4_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U6_G"
+     },
+     "waypoints_um": [
+      [
+       175.05,
+       2.5
+      ],
+      [
+       175.05,
+       24.44,
+       "metal2"
+      ],
+      [
+       181.65,
+       24.44,
+       "metal3"
+      ],
+      [
+       181.65,
+       6.13
+      ],
+      [
+       181.65,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.XD5",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U4_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U6_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U4_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U6_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U0_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U1_G"
+     },
+     "waypoints_um": [
+      [
+       1.55,
+       1.0
+      ],
+      [
+       1.55,
+       26.06,
+       "metal2"
+      ],
+      [
+       4.41,
+       26.06,
+       "metal3"
+      ],
+      [
+       4.41,
+       3.13
+      ],
+      [
+       4.41,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U1_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_D"
+     },
+     "waypoints_um": [
+      [
+       4.41,
+       3.13
+      ],
+      [
+       4.41,
+       26.06,
+       "metal2"
+      ],
+      [
+       160.09,
+       26.06,
+       "metal3"
+      ],
+      [
+       160.09,
+       2.5
+      ],
+      [
+       159.67,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U1_G"
+     },
+     "waypoints_um": [
+      [
+       160.09,
+       2.5
+      ],
+      [
+       160.09,
+       26.06,
+       "metal2"
+      ],
+      [
+       162.95,
+       26.06,
+       "metal3"
+      ],
+      [
+       162.95,
+       6.13
+      ],
+      [
+       162.95,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.d1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U0_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U1_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U0_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U1_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U1_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U2_G"
+     },
+     "waypoints_um": [
+      [
+       5.29,
+       1.0
+      ],
+      [
+       5.29,
+       26.87,
+       "metal2"
+      ],
+      [
+       8.15,
+       26.87,
+       "metal3"
+      ],
+      [
+       8.15,
+       3.13
+      ],
+      [
+       8.15,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U2_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U1_D"
+     },
+     "waypoints_um": [
+      [
+       8.15,
+       3.13
+      ],
+      [
+       8.15,
+       26.87,
+       "metal2"
+      ],
+      [
+       163.83,
+       26.87,
+       "metal3"
+      ],
+      [
+       163.83,
+       2.5
+      ],
+      [
+       163.41,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U1_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U2_G"
+     },
+     "waypoints_um": [
+      [
+       163.83,
+       2.5
+      ],
+      [
+       163.83,
+       26.87,
+       "metal2"
+      ],
+      [
+       166.69,
+       26.87,
+       "metal3"
+      ],
+      [
+       166.69,
+       6.13
+      ],
+      [
+       166.69,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.d2",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U1_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U2_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U1_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U2_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U2_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U3_G"
+     },
+     "waypoints_um": [
+      [
+       9.03,
+       1.0
+      ],
+      [
+       9.03,
+       27.68,
+       "metal2"
+      ],
+      [
+       11.89,
+       27.68,
+       "metal3"
+      ],
+      [
+       11.89,
+       3.13
+      ],
+      [
+       11.89,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U3_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U2_D"
+     },
+     "waypoints_um": [
+      [
+       11.89,
+       3.13
+      ],
+      [
+       11.89,
+       27.68,
+       "metal2"
+      ],
+      [
+       167.57,
+       27.68,
+       "metal3"
+      ],
+      [
+       167.57,
+       2.5
+      ],
+      [
+       167.15,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U2_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U3_G"
+     },
+     "waypoints_um": [
+      [
+       167.57,
+       2.5
+      ],
+      [
+       167.57,
+       27.68,
+       "metal2"
+      ],
+      [
+       170.43,
+       27.68,
+       "metal3"
+      ],
+      [
+       170.43,
+       6.13
+      ],
+      [
+       170.43,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.d3",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U2_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U3_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U2_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U3_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U3_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U4_G"
+     },
+     "waypoints_um": [
+      [
+       12.77,
+       1.0
+      ],
+      [
+       12.77,
+       28.49,
+       "metal2"
+      ],
+      [
+       15.63,
+       28.49,
+       "metal3"
+      ],
+      [
+       15.63,
+       3.13
+      ],
+      [
+       15.63,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U4_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U3_D"
+     },
+     "waypoints_um": [
+      [
+       15.63,
+       3.13
+      ],
+      [
+       15.63,
+       28.49,
+       "metal2"
+      ],
+      [
+       171.31,
+       28.49,
+       "metal3"
+      ],
+      [
+       171.31,
+       2.5
+      ],
+      [
+       170.89,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U3_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U4_G"
+     },
+     "waypoints_um": [
+      [
+       171.31,
+       2.5
+      ],
+      [
+       171.31,
+       28.49,
+       "metal2"
+      ],
+      [
+       174.17,
+       28.49,
+       "metal3"
+      ],
+      [
+       174.17,
+       6.13
+      ],
+      [
+       174.17,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.d4",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U3_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U4_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U3_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U4_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U23_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U26_G"
+     },
+     "waypoints_um": [
+      [
+       87.57,
+       1.0
+      ],
+      [
+       87.57,
+       30.11,
+       "metal2"
+      ],
+      [
+       97.91,
+       30.11,
+       "metal3"
+      ],
+      [
+       97.91,
+       3.13
+      ],
+      [
+       97.91,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U26_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U23_D"
+     },
+     "waypoints_um": [
+      [
+       97.91,
+       3.13
+      ],
+      [
+       97.91,
+       30.11,
+       "metal2"
+      ],
+      [
+       246.11,
+       30.11,
+       "metal3"
+      ],
+      [
+       246.11,
+       2.5
+      ],
+      [
+       245.69,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U23_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U26_G"
+     },
+     "waypoints_um": [
+      [
+       246.11,
+       2.5
+      ],
+      [
+       246.11,
+       30.11,
+       "metal2"
+      ],
+      [
+       256.45,
+       30.11,
+       "metal3"
+      ],
+      [
+       256.45,
+       6.13
+      ],
+      [
+       256.45,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLD.RB",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U23_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U26_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U23_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U26_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U22_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U24_G"
+     },
+     "waypoints_um": [
+      [
+       83.83,
+       1.0
+      ],
+      [
+       83.83,
+       30.92,
+       "metal2"
+      ],
+      [
+       90.43,
+       30.92,
+       "metal3"
+      ],
+      [
+       90.43,
+       3.13
+      ],
+      [
+       90.43,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U24_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U22_D"
+     },
+     "waypoints_um": [
+      [
+       90.43,
+       3.13
+      ],
+      [
+       90.43,
+       30.92,
+       "metal2"
+      ],
+      [
+       242.37,
+       30.92,
+       "metal3"
+      ],
+      [
+       242.37,
+       2.5
+      ],
+      [
+       241.95,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U22_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U24_G"
+     },
+     "waypoints_um": [
+      [
+       242.37,
+       2.5
+      ],
+      [
+       242.37,
+       30.92,
+       "metal2"
+      ],
+      [
+       248.97,
+       30.92,
+       "metal3"
+      ],
+      [
+       248.97,
+       6.13
+      ],
+      [
+       248.97,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLD.SB",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U22_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U24_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U22_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U24_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U17_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U20_G"
+     },
+     "waypoints_um": [
+      [
+       65.13,
+       1.0
+      ],
+      [
+       65.13,
+       33.35,
+       "metal2"
+      ],
+      [
+       75.47,
+       33.35,
+       "metal3"
+      ],
+      [
+       75.47,
+       3.13
+      ],
+      [
+       75.47,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U20_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_D"
+     },
+     "waypoints_um": [
+      [
+       75.47,
+       3.13
+      ],
+      [
+       75.47,
+       33.35,
+       "metal2"
+      ],
+      [
+       223.67,
+       33.35,
+       "metal3"
+      ],
+      [
+       223.67,
+       2.5
+      ],
+      [
+       223.25,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U20_G"
+     },
+     "waypoints_um": [
+      [
+       223.67,
+       2.5
+      ],
+      [
+       223.67,
+       33.35,
+       "metal2"
+      ],
+      [
+       234.01,
+       33.35,
+       "metal3"
+      ],
+      [
+       234.01,
+       6.13
+      ],
+      [
+       234.01,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLU.RB",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U17_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U20_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U17_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U20_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U16_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U18_G"
+     },
+     "waypoints_um": [
+      [
+       61.39,
+       1.0
+      ],
+      [
+       61.39,
+       34.16,
+       "metal2"
+      ],
+      [
+       67.99,
+       34.16,
+       "metal3"
+      ],
+      [
+       67.99,
+       3.13
+      ],
+      [
+       67.99,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U18_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U16_D"
+     },
+     "waypoints_um": [
+      [
+       67.99,
+       3.13
+      ],
+      [
+       67.99,
+       34.16,
+       "metal2"
+      ],
+      [
+       219.93,
+       34.16,
+       "metal3"
+      ],
+      [
+       219.93,
+       2.5
+      ],
+      [
+       219.51,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U16_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U18_G"
+     },
+     "waypoints_um": [
+      [
+       219.93,
+       2.5
+      ],
+      [
+       219.93,
+       34.16,
+       "metal2"
+      ],
+      [
+       226.53,
+       34.16,
+       "metal3"
+      ],
+      [
+       226.53,
+       6.13
+      ],
+      [
+       226.53,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLU.SB",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U16_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U18_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U16_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U18_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U30_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U31_G"
+     },
+     "waypoints_um": [
+      [
+       113.75,
+       1.0
+      ],
+      [
+       113.75,
+       39.83,
+       "metal2"
+      ],
+      [
+       116.61,
+       39.83,
+       "metal3"
+      ],
+      [
+       116.61,
+       3.13
+      ],
+      [
+       116.61,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U31_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U30_D"
+     },
+     "waypoints_um": [
+      [
+       116.61,
+       3.13
+      ],
+      [
+       116.61,
+       39.83,
+       "metal2"
+      ],
+      [
+       272.29,
+       39.83,
+       "metal3"
+      ],
+      [
+       272.29,
+       2.5
+      ],
+      [
+       271.87,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U30_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U31_G"
+     },
+     "waypoints_um": [
+      [
+       272.29,
+       2.5
+      ],
+      [
+       272.29,
+       39.83,
+       "metal2"
+      ],
+      [
+       275.15,
+       39.83,
+       "metal3"
+      ],
+      [
+       275.15,
+       6.13
+      ],
+      [
+       275.15,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "reset_d1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U30_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U31_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U30_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U31_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U31_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "U0_G"
+     },
+     "waypoints_um": [
+      [
+       117.49,
+       1.0
+      ],
+      [
+       117.49,
+       40.64,
+       "metal2"
+      ],
+      [
+       130.45,
+       40.64,
+       "metal3"
+      ],
+      [
+       130.45,
+       5.13
+      ],
+      [
+       130.45,
+       4.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "U0_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_G"
+     },
+     "waypoints_um": [
+      [
+       130.45,
+       5.13
+      ],
+      [
+       130.45,
+       40.64,
+       "metal2"
+      ],
+      [
+       144.29,
+       40.64,
+       "metal3"
+      ],
+      [
+       144.29,
+       11.13
+      ],
+      [
+       144.29,
+       10.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U31_D"
+     },
+     "waypoints_um": [
+      [
+       144.29,
+       11.13
+      ],
+      [
+       144.29,
+       40.64,
+       "metal2"
+      ],
+      [
+       276.03,
+       40.64,
+       "metal3"
+      ],
+      [
+       276.03,
+       2.5
+      ],
+      [
+       275.61,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "reset_d2",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U31_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w4_l0p5",
+     "port": "U0_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w10_l0p5",
+     "port": "U0_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U31_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U15_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U22_G"
+     },
+     "waypoints_um": [
+      [
+       57.65,
+       1.0
+      ],
+      [
+       57.65,
+       42.26,
+       "metal2"
+      ],
+      [
+       82.95,
+       42.26,
+       "metal3"
+      ],
+      [
+       82.95,
+       3.13
+      ],
+      [
+       82.95,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U22_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U15_D"
+     },
+     "waypoints_um": [
+      [
+       82.95,
+       3.13
+      ],
+      [
+       82.95,
+       42.26,
+       "metal2"
+      ],
+      [
+       216.19,
+       42.26,
+       "metal3"
+      ],
+      [
+       216.19,
+       2.5
+      ],
+      [
+       215.77,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U15_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U22_G"
+     },
+     "waypoints_um": [
+      [
+       216.19,
+       2.5
+      ],
+      [
+       216.19,
+       42.26,
+       "metal2"
+      ],
+      [
+       241.49,
+       42.26,
+       "metal3"
+      ],
+      [
+       241.49,
+       6.13
+      ],
+      [
+       241.49,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "set_dn",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U15_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U22_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U15_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U22_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U7_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U16_G"
+     },
+     "waypoints_um": [
+      [
+       27.73,
+       1.0
+      ],
+      [
+       27.73,
+       43.07,
+       "metal2"
+      ],
+      [
+       60.51,
+       43.07,
+       "metal3"
+      ],
+      [
+       60.51,
+       3.13
+      ],
+      [
+       60.51,
+       2.71
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U16_G"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U7_D"
+     },
+     "waypoints_um": [
+      [
+       60.51,
+       3.13
+      ],
+      [
+       60.51,
+       43.07,
+       "metal2"
+      ],
+      [
+       186.27,
+       43.07,
+       "metal3"
+      ],
+      [
+       186.27,
+       2.5
+      ],
+      [
+       185.85,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U7_D"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U16_G"
+     },
+     "waypoints_um": [
+      [
+       186.27,
+       2.5
+      ],
+      [
+       186.27,
+       43.07,
+       "metal2"
+      ],
+      [
+       219.05,
+       43.07,
+       "metal3"
+      ],
+      [
+       219.05,
+       6.13
+      ],
+      [
+       219.05,
+       5.71
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "set_up",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U7_D"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U16_G"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U7_D"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U16_G"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U13_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U14_D"
+     },
+     "waypoints_um": [
+      [
+       48.41,
+       1.0
+      ],
+      [
+       48.41,
+       19.58,
+       "metal2"
+      ],
+      [
+       53.91,
+       19.58,
+       "metal3"
+      ],
+      [
+       53.91,
+       1.0
+      ],
+      [
+       53.49,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_DN.XN1.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U13_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U14_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U5_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U6_D"
+     },
+     "waypoints_um": [
+      [
+       18.49,
+       1.0
+      ],
+      [
+       18.49,
+       25.25,
+       "metal2"
+      ],
+      [
+       23.99,
+       25.25,
+       "metal3"
+      ],
+      [
+       23.99,
+       1.0
+      ],
+      [
+       23.57,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XED_UP.XN1.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U5_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U6_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U24_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U25_D"
+     },
+     "waypoints_um": [
+      [
+       89.55,
+       1.0
+      ],
+      [
+       89.55,
+       31.73,
+       "metal2"
+      ],
+      [
+       95.05,
+       31.73,
+       "metal3"
+      ],
+      [
+       95.05,
+       1.0
+      ],
+      [
+       94.63,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLD.XNQ.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U24_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U25_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U26_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U27_D"
+     },
+     "waypoints_um": [
+      [
+       97.03,
+       1.0
+      ],
+      [
+       97.03,
+       32.54,
+       "metal2"
+      ],
+      [
+       102.53,
+       32.54,
+       "metal3"
+      ],
+      [
+       102.53,
+       1.0
+      ],
+      [
+       102.11,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLD.XNQB.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U26_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U27_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U18_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U19_D"
+     },
+     "waypoints_um": [
+      [
+       67.11,
+       1.0
+      ],
+      [
+       67.11,
+       34.97,
+       "metal2"
+      ],
+      [
+       72.61,
+       34.97,
+       "metal3"
+      ],
+      [
+       72.61,
+       1.0
+      ],
+      [
+       72.19,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLU.XNQ.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U18_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U19_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U20_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U21_D"
+     },
+     "waypoints_um": [
+      [
+       74.59,
+       1.0
+      ],
+      [
+       74.59,
+       35.78,
+       "metal2"
+      ],
+      [
+       80.09,
+       35.78,
+       "metal3"
+      ],
+      [
+       80.09,
+       1.0
+      ],
+      [
+       79.67,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XLU.XNQB.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U20_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U21_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U28_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U29_D"
+     },
+     "waypoints_um": [
+      [
+       104.51,
+       1.0
+      ],
+      [
+       104.51,
+       36.59,
+       "metal2"
+      ],
+      [
+       110.01,
+       36.59,
+       "metal3"
+      ],
+      [
+       110.01,
+       1.0
+      ],
+      [
+       109.59,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "XNR.mid1",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U28_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U29_D"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "TAP_W"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_S"
+     },
+     "waypoints_um": [
+      [
+       141.87,
+       5.46
+      ],
+      [
+       141.87,
+       17.15,
+       "metal2"
+      ],
+      [
+       143.41,
+       17.15,
+       "metal3"
+      ],
+      [
+       143.41,
+       5.0
+      ],
+      [
+       143.83,
+       5.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w10_l0p5",
+      "port": "U0_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "TAP_W"
+     },
+     "waypoints_um": [
+      [
+       143.41,
+       5.0
+      ],
+      [
+       143.41,
+       17.15,
+       "metal2"
+      ],
+      [
+       156.79,
+       17.15,
+       "metal3"
+      ],
+      [
+       156.79,
+       2.96
+      ],
+      [
+       157.21,
+       2.96
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "TAP_W"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_S"
+     },
+     "waypoints_um": [
+      [
+       156.79,
+       2.96
+      ],
+      [
+       156.79,
+       17.15,
+       "metal2"
+      ],
+      [
+       158.33,
+       17.15,
+       "metal3"
+      ],
+      [
+       158.33,
+       2.5
+      ],
+      [
+       158.75,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U0_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U1_S"
+     },
+     "waypoints_um": [
+      [
+       158.33,
+       2.5
+      ],
+      [
+       158.33,
+       17.15,
+       "metal2"
+      ],
+      [
+       162.07,
+       17.15,
+       "metal3"
+      ],
+      [
+       162.07,
+       2.5
+      ],
+      [
+       162.49,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U1_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U2_S"
+     },
+     "waypoints_um": [
+      [
+       162.07,
+       2.5
+      ],
+      [
+       162.07,
+       17.15,
+       "metal2"
+      ],
+      [
+       165.81,
+       17.15,
+       "metal3"
+      ],
+      [
+       165.81,
+       2.5
+      ],
+      [
+       166.23,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U2_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U3_S"
+     },
+     "waypoints_um": [
+      [
+       165.81,
+       2.5
+      ],
+      [
+       165.81,
+       17.15,
+       "metal2"
+      ],
+      [
+       169.55,
+       17.15,
+       "metal3"
+      ],
+      [
+       169.55,
+       2.5
+      ],
+      [
+       169.97,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U3_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U4_S"
+     },
+     "waypoints_um": [
+      [
+       169.55,
+       2.5
+      ],
+      [
+       169.55,
+       17.15,
+       "metal2"
+      ],
+      [
+       173.29,
+       17.15,
+       "metal3"
+      ],
+      [
+       173.29,
+       2.5
+      ],
+      [
+       173.71,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U4_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U5_S"
+     },
+     "waypoints_um": [
+      [
+       173.29,
+       2.5
+      ],
+      [
+       173.29,
+       17.15,
+       "metal2"
+      ],
+      [
+       177.03,
+       17.15,
+       "metal3"
+      ],
+      [
+       177.03,
+       2.5
+      ],
+      [
+       177.45,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U5_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U6_S"
+     },
+     "waypoints_um": [
+      [
+       177.03,
+       2.5
+      ],
+      [
+       177.03,
+       17.15,
+       "metal2"
+      ],
+      [
+       180.77,
+       17.15,
+       "metal3"
+      ],
+      [
+       180.77,
+       2.5
+      ],
+      [
+       181.19,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U6_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U7_S"
+     },
+     "waypoints_um": [
+      [
+       180.77,
+       2.5
+      ],
+      [
+       180.77,
+       17.15,
+       "metal2"
+      ],
+      [
+       184.51,
+       17.15,
+       "metal3"
+      ],
+      [
+       184.51,
+       2.5
+      ],
+      [
+       184.93,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U7_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_S"
+     },
+     "waypoints_um": [
+      [
+       184.51,
+       2.5
+      ],
+      [
+       184.51,
+       17.15,
+       "metal2"
+      ],
+      [
+       188.25,
+       17.15,
+       "metal3"
+      ],
+      [
+       188.25,
+       2.5
+      ],
+      [
+       188.67,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U8_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U9_S"
+     },
+     "waypoints_um": [
+      [
+       188.25,
+       2.5
+      ],
+      [
+       188.25,
+       17.15,
+       "metal2"
+      ],
+      [
+       191.99,
+       17.15,
+       "metal3"
+      ],
+      [
+       191.99,
+       2.5
+      ],
+      [
+       192.41,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U9_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U10_S"
+     },
+     "waypoints_um": [
+      [
+       191.99,
+       2.5
+      ],
+      [
+       191.99,
+       17.15,
+       "metal2"
+      ],
+      [
+       195.73,
+       17.15,
+       "metal3"
+      ],
+      [
+       195.73,
+       2.5
+      ],
+      [
+       196.15,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U10_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U11_S"
+     },
+     "waypoints_um": [
+      [
+       195.73,
+       2.5
+      ],
+      [
+       195.73,
+       17.15,
+       "metal2"
+      ],
+      [
+       199.47,
+       17.15,
+       "metal3"
+      ],
+      [
+       199.47,
+       2.5
+      ],
+      [
+       199.89,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U11_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U12_S"
+     },
+     "waypoints_um": [
+      [
+       199.47,
+       2.5
+      ],
+      [
+       199.47,
+       17.15,
+       "metal2"
+      ],
+      [
+       203.21,
+       17.15,
+       "metal3"
+      ],
+      [
+       203.21,
+       2.5
+      ],
+      [
+       203.63,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U12_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U13_S"
+     },
+     "waypoints_um": [
+      [
+       203.21,
+       2.5
+      ],
+      [
+       203.21,
+       17.15,
+       "metal2"
+      ],
+      [
+       206.95,
+       17.15,
+       "metal3"
+      ],
+      [
+       206.95,
+       2.5
+      ],
+      [
+       207.37,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U13_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U14_S"
+     },
+     "waypoints_um": [
+      [
+       206.95,
+       2.5
+      ],
+      [
+       206.95,
+       17.15,
+       "metal2"
+      ],
+      [
+       210.69,
+       17.15,
+       "metal3"
+      ],
+      [
+       210.69,
+       2.5
+      ],
+      [
+       211.11,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U14_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U15_S"
+     },
+     "waypoints_um": [
+      [
+       210.69,
+       2.5
+      ],
+      [
+       210.69,
+       17.15,
+       "metal2"
+      ],
+      [
+       214.43,
+       17.15,
+       "metal3"
+      ],
+      [
+       214.43,
+       2.5
+      ],
+      [
+       214.85,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U15_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U16_S"
+     },
+     "waypoints_um": [
+      [
+       214.43,
+       2.5
+      ],
+      [
+       214.43,
+       17.15,
+       "metal2"
+      ],
+      [
+       218.17,
+       17.15,
+       "metal3"
+      ],
+      [
+       218.17,
+       2.5
+      ],
+      [
+       218.59,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U16_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_S"
+     },
+     "waypoints_um": [
+      [
+       218.17,
+       2.5
+      ],
+      [
+       218.17,
+       17.15,
+       "metal2"
+      ],
+      [
+       221.91,
+       17.15,
+       "metal3"
+      ],
+      [
+       221.91,
+       2.5
+      ],
+      [
+       222.33,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U17_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U18_S"
+     },
+     "waypoints_um": [
+      [
+       221.91,
+       2.5
+      ],
+      [
+       221.91,
+       17.15,
+       "metal2"
+      ],
+      [
+       225.65,
+       17.15,
+       "metal3"
+      ],
+      [
+       225.65,
+       2.5
+      ],
+      [
+       226.07,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U18_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_S"
+     },
+     "waypoints_um": [
+      [
+       225.65,
+       2.5
+      ],
+      [
+       225.65,
+       17.15,
+       "metal2"
+      ],
+      [
+       229.39,
+       17.15,
+       "metal3"
+      ],
+      [
+       229.39,
+       2.5
+      ],
+      [
+       229.81,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U19_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U20_S"
+     },
+     "waypoints_um": [
+      [
+       229.39,
+       2.5
+      ],
+      [
+       229.39,
+       17.15,
+       "metal2"
+      ],
+      [
+       233.13,
+       17.15,
+       "metal3"
+      ],
+      [
+       233.13,
+       2.5
+      ],
+      [
+       233.55,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U20_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U21_S"
+     },
+     "waypoints_um": [
+      [
+       233.13,
+       2.5
+      ],
+      [
+       233.13,
+       17.15,
+       "metal2"
+      ],
+      [
+       236.87,
+       17.15,
+       "metal3"
+      ],
+      [
+       236.87,
+       2.5
+      ],
+      [
+       237.29,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U21_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U22_S"
+     },
+     "waypoints_um": [
+      [
+       236.87,
+       2.5
+      ],
+      [
+       236.87,
+       17.15,
+       "metal2"
+      ],
+      [
+       240.61,
+       17.15,
+       "metal3"
+      ],
+      [
+       240.61,
+       2.5
+      ],
+      [
+       241.03,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U22_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U23_S"
+     },
+     "waypoints_um": [
+      [
+       240.61,
+       2.5
+      ],
+      [
+       240.61,
+       17.15,
+       "metal2"
+      ],
+      [
+       244.35,
+       17.15,
+       "metal3"
+      ],
+      [
+       244.35,
+       2.5
+      ],
+      [
+       244.77,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U23_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U24_S"
+     },
+     "waypoints_um": [
+      [
+       244.35,
+       2.5
+      ],
+      [
+       244.35,
+       17.15,
+       "metal2"
+      ],
+      [
+       248.09,
+       17.15,
+       "metal3"
+      ],
+      [
+       248.09,
+       2.5
+      ],
+      [
+       248.51,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U24_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_S"
+     },
+     "waypoints_um": [
+      [
+       248.09,
+       2.5
+      ],
+      [
+       248.09,
+       17.15,
+       "metal2"
+      ],
+      [
+       251.83,
+       17.15,
+       "metal3"
+      ],
+      [
+       251.83,
+       2.5
+      ],
+      [
+       252.25,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U25_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U26_S"
+     },
+     "waypoints_um": [
+      [
+       251.83,
+       2.5
+      ],
+      [
+       251.83,
+       17.15,
+       "metal2"
+      ],
+      [
+       255.57,
+       17.15,
+       "metal3"
+      ],
+      [
+       255.57,
+       2.5
+      ],
+      [
+       255.99,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U26_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U27_S"
+     },
+     "waypoints_um": [
+      [
+       255.57,
+       2.5
+      ],
+      [
+       255.57,
+       17.15,
+       "metal2"
+      ],
+      [
+       259.31,
+       17.15,
+       "metal3"
+      ],
+      [
+       259.31,
+       2.5
+      ],
+      [
+       259.73,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U27_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U28_S"
+     },
+     "waypoints_um": [
+      [
+       259.31,
+       2.5
+      ],
+      [
+       259.31,
+       17.15,
+       "metal2"
+      ],
+      [
+       263.05,
+       17.15,
+       "metal3"
+      ],
+      [
+       263.05,
+       2.5
+      ],
+      [
+       263.47,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U28_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U29_S"
+     },
+     "waypoints_um": [
+      [
+       263.05,
+       2.5
+      ],
+      [
+       263.05,
+       17.15,
+       "metal2"
+      ],
+      [
+       266.79,
+       17.15,
+       "metal3"
+      ],
+      [
+       266.79,
+       2.5
+      ],
+      [
+       267.21,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U29_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U30_S"
+     },
+     "waypoints_um": [
+      [
+       266.79,
+       2.5
+      ],
+      [
+       266.79,
+       17.15,
+       "metal2"
+      ],
+      [
+       270.53,
+       17.15,
+       "metal3"
+      ],
+      [
+       270.53,
+       2.5
+      ],
+      [
+       270.95,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U30_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_pfet_w5_l0p5",
+      "port": "U31_S"
+     },
+     "waypoints_um": [
+      [
+       270.53,
+       2.5
+      ],
+      [
+       270.53,
+       17.15,
+       "metal2"
+      ],
+      [
+       274.27,
+       17.15,
+       "metal3"
+      ],
+      [
+       274.27,
+       2.5
+      ],
+      [
+       274.69,
+       2.5
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "VDD",
+   "pins": [
+    {
+     "block": "lcpll_pfd_pfet_w10_l0p5",
+     "port": "TAP_W"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w10_l0p5",
+     "port": "U0_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "TAP_W"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U0_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U1_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U2_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U3_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U4_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U5_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U6_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U7_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U8_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U9_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U10_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U11_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U12_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U13_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U14_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U15_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U16_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U17_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U18_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U19_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U20_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U21_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U22_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U23_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U24_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U25_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U26_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U27_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U28_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U29_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U30_S"
+    },
+    {
+     "block": "lcpll_pfd_pfet_w5_l0p5",
+     "port": "U31_S"
+    }
+   ]
+  },
+  {
+   "legs": [
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "TAP_W"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U0_S"
+     },
+     "waypoints_um": [
+      [
+       -1.28,
+       1.46
+      ],
+      [
+       -1.28,
+       17.96,
+       "metal2"
+      ],
+      [
+       -0.21,
+       17.96,
+       "metal3"
+      ],
+      [
+       -0.21,
+       1.0
+      ],
+      [
+       0.21,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U0_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U1_S"
+     },
+     "waypoints_um": [
+      [
+       -0.21,
+       1.0
+      ],
+      [
+       -0.21,
+       17.96,
+       "metal2"
+      ],
+      [
+       3.53,
+       17.96,
+       "metal3"
+      ],
+      [
+       3.53,
+       1.0
+      ],
+      [
+       3.95,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U1_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U2_S"
+     },
+     "waypoints_um": [
+      [
+       3.53,
+       1.0
+      ],
+      [
+       3.53,
+       17.96,
+       "metal2"
+      ],
+      [
+       7.27,
+       17.96,
+       "metal3"
+      ],
+      [
+       7.27,
+       1.0
+      ],
+      [
+       7.69,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U2_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U3_S"
+     },
+     "waypoints_um": [
+      [
+       7.27,
+       1.0
+      ],
+      [
+       7.27,
+       17.96,
+       "metal2"
+      ],
+      [
+       11.01,
+       17.96,
+       "metal3"
+      ],
+      [
+       11.01,
+       1.0
+      ],
+      [
+       11.43,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U3_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U4_S"
+     },
+     "waypoints_um": [
+      [
+       11.01,
+       1.0
+      ],
+      [
+       11.01,
+       17.96,
+       "metal2"
+      ],
+      [
+       14.75,
+       17.96,
+       "metal3"
+      ],
+      [
+       14.75,
+       1.0
+      ],
+      [
+       15.17,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U4_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U6_S"
+     },
+     "waypoints_um": [
+      [
+       14.75,
+       1.0
+      ],
+      [
+       14.75,
+       17.96,
+       "metal2"
+      ],
+      [
+       22.23,
+       17.96,
+       "metal3"
+      ],
+      [
+       22.23,
+       1.0
+      ],
+      [
+       22.65,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U6_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U7_S"
+     },
+     "waypoints_um": [
+      [
+       22.23,
+       1.0
+      ],
+      [
+       22.23,
+       17.96,
+       "metal2"
+      ],
+      [
+       25.97,
+       17.96,
+       "metal3"
+      ],
+      [
+       25.97,
+       1.0
+      ],
+      [
+       26.39,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U7_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U8_S"
+     },
+     "waypoints_um": [
+      [
+       25.97,
+       1.0
+      ],
+      [
+       25.97,
+       17.96,
+       "metal2"
+      ],
+      [
+       29.71,
+       17.96,
+       "metal3"
+      ],
+      [
+       29.71,
+       1.0
+      ],
+      [
+       30.13,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U8_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U9_S"
+     },
+     "waypoints_um": [
+      [
+       29.71,
+       1.0
+      ],
+      [
+       29.71,
+       17.96,
+       "metal2"
+      ],
+      [
+       33.45,
+       17.96,
+       "metal3"
+      ],
+      [
+       33.45,
+       1.0
+      ],
+      [
+       33.87,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U9_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U10_S"
+     },
+     "waypoints_um": [
+      [
+       33.45,
+       1.0
+      ],
+      [
+       33.45,
+       17.96,
+       "metal2"
+      ],
+      [
+       37.19,
+       17.96,
+       "metal3"
+      ],
+      [
+       37.19,
+       1.0
+      ],
+      [
+       37.61,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U10_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U11_S"
+     },
+     "waypoints_um": [
+      [
+       37.19,
+       1.0
+      ],
+      [
+       37.19,
+       17.96,
+       "metal2"
+      ],
+      [
+       40.93,
+       17.96,
+       "metal3"
+      ],
+      [
+       40.93,
+       1.0
+      ],
+      [
+       41.35,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U11_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U12_S"
+     },
+     "waypoints_um": [
+      [
+       40.93,
+       1.0
+      ],
+      [
+       40.93,
+       17.96,
+       "metal2"
+      ],
+      [
+       44.67,
+       17.96,
+       "metal3"
+      ],
+      [
+       44.67,
+       1.0
+      ],
+      [
+       45.09,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U12_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U14_S"
+     },
+     "waypoints_um": [
+      [
+       44.67,
+       1.0
+      ],
+      [
+       44.67,
+       17.96,
+       "metal2"
+      ],
+      [
+       52.15,
+       17.96,
+       "metal3"
+      ],
+      [
+       52.15,
+       1.0
+      ],
+      [
+       52.57,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U14_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U15_S"
+     },
+     "waypoints_um": [
+      [
+       52.15,
+       1.0
+      ],
+      [
+       52.15,
+       17.96,
+       "metal2"
+      ],
+      [
+       55.89,
+       17.96,
+       "metal3"
+      ],
+      [
+       55.89,
+       1.0
+      ],
+      [
+       56.31,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U15_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U16_S"
+     },
+     "waypoints_um": [
+      [
+       55.89,
+       1.0
+      ],
+      [
+       55.89,
+       17.96,
+       "metal2"
+      ],
+      [
+       59.63,
+       17.96,
+       "metal3"
+      ],
+      [
+       59.63,
+       1.0
+      ],
+      [
+       60.05,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U16_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U17_S"
+     },
+     "waypoints_um": [
+      [
+       59.63,
+       1.0
+      ],
+      [
+       59.63,
+       17.96,
+       "metal2"
+      ],
+      [
+       63.37,
+       17.96,
+       "metal3"
+      ],
+      [
+       63.37,
+       1.0
+      ],
+      [
+       63.79,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U17_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U19_S"
+     },
+     "waypoints_um": [
+      [
+       63.37,
+       1.0
+      ],
+      [
+       63.37,
+       17.96,
+       "metal2"
+      ],
+      [
+       70.85,
+       17.96,
+       "metal3"
+      ],
+      [
+       70.85,
+       1.0
+      ],
+      [
+       71.27,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U19_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U21_S"
+     },
+     "waypoints_um": [
+      [
+       70.85,
+       1.0
+      ],
+      [
+       70.85,
+       17.96,
+       "metal2"
+      ],
+      [
+       78.33,
+       17.96,
+       "metal3"
+      ],
+      [
+       78.33,
+       1.0
+      ],
+      [
+       78.75,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U21_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U22_S"
+     },
+     "waypoints_um": [
+      [
+       78.33,
+       1.0
+      ],
+      [
+       78.33,
+       17.96,
+       "metal2"
+      ],
+      [
+       82.07,
+       17.96,
+       "metal3"
+      ],
+      [
+       82.07,
+       1.0
+      ],
+      [
+       82.49,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U22_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U23_S"
+     },
+     "waypoints_um": [
+      [
+       82.07,
+       1.0
+      ],
+      [
+       82.07,
+       17.96,
+       "metal2"
+      ],
+      [
+       85.81,
+       17.96,
+       "metal3"
+      ],
+      [
+       85.81,
+       1.0
+      ],
+      [
+       86.23,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U23_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U25_S"
+     },
+     "waypoints_um": [
+      [
+       85.81,
+       1.0
+      ],
+      [
+       85.81,
+       17.96,
+       "metal2"
+      ],
+      [
+       93.29,
+       17.96,
+       "metal3"
+      ],
+      [
+       93.29,
+       1.0
+      ],
+      [
+       93.71,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U25_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U27_S"
+     },
+     "waypoints_um": [
+      [
+       93.29,
+       1.0
+      ],
+      [
+       93.29,
+       17.96,
+       "metal2"
+      ],
+      [
+       100.77,
+       17.96,
+       "metal3"
+      ],
+      [
+       100.77,
+       1.0
+      ],
+      [
+       101.19,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U27_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U29_S"
+     },
+     "waypoints_um": [
+      [
+       100.77,
+       1.0
+      ],
+      [
+       100.77,
+       17.96,
+       "metal2"
+      ],
+      [
+       108.25,
+       17.96,
+       "metal3"
+      ],
+      [
+       108.25,
+       1.0
+      ],
+      [
+       108.67,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U29_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U30_S"
+     },
+     "waypoints_um": [
+      [
+       108.25,
+       1.0
+      ],
+      [
+       108.25,
+       17.96,
+       "metal2"
+      ],
+      [
+       111.99,
+       17.96,
+       "metal3"
+      ],
+      [
+       111.99,
+       1.0
+      ],
+      [
+       112.41,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U30_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U31_S"
+     },
+     "waypoints_um": [
+      [
+       111.99,
+       1.0
+      ],
+      [
+       111.99,
+       17.96,
+       "metal2"
+      ],
+      [
+       115.73,
+       17.96,
+       "metal3"
+      ],
+      [
+       115.73,
+       1.0
+      ],
+      [
+       116.15,
+       1.0
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w2_l0p5",
+      "port": "U31_S"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "TAP_W"
+     },
+     "waypoints_um": [
+      [
+       115.73,
+       1.0
+      ],
+      [
+       115.73,
+       17.96,
+       "metal2"
+      ],
+      [
+       128.5,
+       17.96,
+       "metal3"
+      ],
+      [
+       128.5,
+       2.46
+      ],
+      [
+       128.92,
+       2.46
+      ]
+     ],
+     "width_um": 0.42
+    },
+    {
+     "from_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "TAP_W"
+     },
+     "layer_role": "metal3",
+     "to_pin": {
+      "block": "lcpll_pfd_nfet_w4_l0p5",
+      "port": "U0_S"
+     },
+     "waypoints_um": [
+      [
+       128.5,
+       2.46
+      ],
+      [
+       128.5,
+       17.96,
+       "metal2"
+      ],
+      [
+       129.57,
+       17.96,
+       "metal3"
+      ],
+      [
+       129.57,
+       2.0
+      ],
+      [
+       129.99,
+       2.0
+      ]
+     ],
+     "width_um": 0.42
+    }
+   ],
+   "net": "VSS",
+   "pins": [
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "TAP_W"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U0_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U1_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U2_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U3_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U4_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U6_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U7_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U8_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U9_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U10_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U11_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U12_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U14_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U15_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U16_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U17_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U19_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U21_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U22_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U23_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U25_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U27_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U29_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U30_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w2_l0p5",
+     "port": "U31_S"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w4_l0p5",
+     "port": "TAP_W"
+    },
+    {
+     "block": "lcpll_pfd_nfet_w4_l0p5",
+     "port": "U0_S"
+    }
+   ]
+  }
+ ],
+ "options": {
+  "cell_name": "lcpll_pfd",
+  "output": "lcpll_pfd.raw.gds"
+ },
+ "pdk": {
+  "variant": "ihp-sg13g2"
+ },
+ "placement": {
+  "order": [
+   "lcpll_pfd_nfet_w2_l0p5",
+   "lcpll_pfd_nfet_w4_l0p5",
+   "lcpll_pfd_pfet_w10_l0p5",
+   "lcpll_pfd_pfet_w5_l0p5"
+  ],
+  "origins_um": {
+   "lcpll_pfd_nfet_w2_l0p5": {
+    "x": 0.0,
+    "y": 0.0
+   },
+   "lcpll_pfd_nfet_w4_l0p5": {
+    "x": 129.78,
+    "y": 0.0
+   },
+   "lcpll_pfd_pfet_w10_l0p5": {
+    "x": 143.62,
+    "y": 0.0
+   },
+   "lcpll_pfd_pfet_w5_l0p5": {
+    "x": 158.54,
+    "y": 0.0
+   }
+  },
+  "strategy": "explicit"
+ },
+ "routing": {
+  "cross_block_layer_role": "metal3",
+  "layer_role": "metal2",
+  "width_um": 0.42
+ },
+ "schema": "klt.gen_compose.request/1"
+}

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "kind": "t1-attestation-inventory",
   "t1_item": 1,
-  "description": "Design sources: every committed xschem schematic and symbol under design/, the netlist generator and its xschem config, reuse.lock.json (pins of the VCO, PFD and lock detector, which are fetched, not committed) and the loop-filter sizing file; plus each netlist derived from them. Freshness is design/netlist.sh --check (klt netlist, then diff), which needs xschem and the SG13G2 PDK, so it is local_only.",
+  "description": "Design sources: every committed xschem schematic and symbol under design/, the netlist generator, its lock-detector divergence guard and xschem config, reuse.lock.json (pins of the VCO and PFD and the upstream lock-detector baseline; the local lock-detector schematic and symbol are recorded in DR-009) and the loop-filter sizing file; plus each netlist derived from them. Freshness is design/netlist.sh --check (klt netlist, then diff), which needs xschem and the SG13G2 PDK, so it is local_only. Archived (kept as committed evidence, still attested): design/div2_cml, div2_ef_hs, div2_latch_hs and div45_dm (.sch and .sym) are archived: not instantiated since DR-005.",
   "sources": [
     "design/acounter.sch",
     "design/acounter.sym",
@@ -12,6 +12,8 @@
     "design/cml_and2.sym",
     "design/cml_dff.sch",
     "design/cml_dff.sym",
+    "design/cml_dff_latch.sch",
+    "design/cml_dff_latch.sym",
     "design/cml_div23.sch",
     "design/cml_div23.sym",
     "design/cml_ef.sch",
@@ -28,6 +30,8 @@
     "design/cp_leg_n.sym",
     "design/cp_leg_p.sch",
     "design/cp_leg_p.sym",
+    "design/dff_tg_hv_qn.sch",
+    "design/dff_tg_hv_qn.sym",
     "design/div2_cml.sch",
     "design/div2_cml.sym",
     "design/div2_cml_ls.sch",
@@ -38,8 +42,12 @@
     "design/div2_latch_hs.sym",
     "design/div45_dm.sch",
     "design/div45_dm.sym",
+    "design/div89_dm.sch",
+    "design/div89_dm.sym",
     "design/divider.sch",
     "design/divider.sym",
+    "design/lock_detector.sch",
+    "design/lock_detector.sym",
     "design/loopfilter.sch",
     "design/loopfilter.sym",
     "design/mc_conv.sch",
@@ -56,6 +64,7 @@
     "design/netlist.sh",
     "design/xschemrc",
     "reuse.lock.json",
+    "scripts/check-lockdet-divergence.sh",
     "sim/loop-model/loop-filter.json"
   ],
   "derived": [
@@ -112,45 +121,6 @@
       }
     },
     {
-      "path": "design/netlist/cml2cmos.spice",
-      "generator": "klt netlist (design/netlist.sh)",
-      "check": {
-        "argv": [
-          "bash",
-          "design/netlist.sh",
-          "--check",
-          "cml2cmos"
-        ],
-        "local_only": true
-      }
-    },
-    {
-      "path": "design/netlist/mcounter.spice",
-      "generator": "klt netlist (design/netlist.sh)",
-      "check": {
-        "argv": [
-          "bash",
-          "design/netlist.sh",
-          "--check",
-          "mcounter"
-        ],
-        "local_only": true
-      }
-    },
-    {
-      "path": "design/netlist/acounter.spice",
-      "generator": "klt netlist (design/netlist.sh)",
-      "check": {
-        "argv": [
-          "bash",
-          "design/netlist.sh",
-          "--check",
-          "acounter"
-        ],
-        "local_only": true
-      }
-    },
-    {
       "path": "design/netlist/divider.spice",
       "generator": "klt netlist (design/netlist.sh)",
       "check": {
@@ -159,6 +129,19 @@
           "design/netlist.sh",
           "--check",
           "divider"
+        ],
+        "local_only": true
+      }
+    },
+    {
+      "path": "design/netlist/lock_detector.spice",
+      "generator": "klt netlist (design/netlist.sh)",
+      "check": {
+        "argv": [
+          "bash",
+          "design/netlist.sh",
+          "--check",
+          "lock_detector"
         ],
         "local_only": true
       }
