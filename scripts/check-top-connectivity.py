@@ -1,7 +1,65 @@
 """Trace the tank divider path, loop nets, supplies and VCO ground on the integrated stream."""
+import collections
 import sys
 
 import klayout.db as db
+
+METALS = [8, 10, 30, 50, 67, 126, 134]
+VIAS = [19, 29, 49, 66, 125, 133]
+# Conductors of one loop cell that the top netlist joins. Top-level metal may join no others.
+JOINED = {
+    # pll_top's XDIV line ties the divider's modulus pins to the supplies.
+    "lcpll_divider": ({"VDD", "M2", "M3", "A2"}, {"VSS", "M0", "M1", "A0", "A1"}),
+    # The tank nodes: the VCO's spiral is drawn metal between them.
+    "lcpll_prescaler": ({"INP", "INN"},),
+}
+
+
+def conductors(layout, cell):
+    """Extractor and layer regions for the drawn interconnect under `cell`, flattened."""
+    extractor = db.LayoutToNetlist(cell.name, layout.dbu)
+    layers = {}
+    for number in METALS + VIAS:
+        region = db.Region(cell.begin_shapes_rec(layout.layer(number, 0)))
+        extractor.register(region, str(number))
+        extractor.connect(region)
+        layers[number] = region
+    for lower, via, upper in zip(METALS, VIAS, METALS[1:]):
+        extractor.connect(layers[lower], layers[via])
+        extractor.connect(layers[via], layers[upper])
+    extractor.extract_netlist()
+    return extractor, layers
+
+
+def joined_in_cell(layout, inst, top_extractor, top_layers):
+    """(conductor count, groups) for one placed loop cell: each group lists the pin names of the
+    cell's own conductors that sit on one top-level conductor. A conductor without a pin text
+    has an empty name set and is described by a point on it."""
+    cell = inst.cell
+    extractor, layers = conductors(layout, cell)
+    names = collections.defaultdict(set)
+    for number in METALS:
+        for shape in cell.shapes(layout.layer(number, 25)).each(db.Shapes.STexts):
+            net = extractor.probe_net(layers[number], db.Point(shape.text_trans.disp))
+            if net is not None:
+                names[net.cluster_id].add(shape.text_string)
+    groups, count = collections.defaultdict(list), 0
+    for net in extractor.netlist().circuit_by_name(cell.name).each_net():
+        for number in METALS:
+            metal = extractor.shapes_of_net(net, layers[number], True)
+            if not metal.is_empty():
+                break
+        else:
+            continue
+        count += 1
+        # A point inside the conductor: the centre of one trapezoid of its first polygon.
+        point = next(db.Region(next(metal.each())).decompose_trapezoids_to_region().each()).bbox().center()
+        where = f"{cell.name} conductor at ({point.x * layout.dbu:.2f}, {point.y * layout.dbu:.2f}) on {number}/0"
+        on_top = top_extractor.probe_net(top_layers[number], inst.cplx_trans * point)
+        if on_top is None:
+            raise ValueError(f"{where} has no top-level conductor")
+        groups[on_top.cluster_id].append((names[net.cluster_id], where))
+    return count, [group for group in groups.values() if len(group) > 1]
 
 
 def check(stream):
@@ -12,19 +70,8 @@ def check(stream):
 
     # Flatten only the interconnect for this check. Probe the conductors at the
     # physical pin texts, independently of the router's paths and collision count.
-    extractor = db.LayoutToNetlist(top.name, layout.dbu)
-    metals = [8, 10, 30, 50, 67, 126, 134]
-    vias = [19, 29, 49, 66, 125, 133]
-    layers = {}
-    for number in metals + vias:
-        region = db.Region(top.begin_shapes_rec(layout.layer(number, 0)))
-        extractor.register(region, str(number))
-        extractor.connect(region)
-        layers[number] = region
-    for lower, via, upper in zip(metals, vias, metals[1:]):
-        extractor.connect(layers[lower], layers[via])
-        extractor.connect(layers[via], layers[upper])
-    extractor.extract_netlist()
+    metals = METALS
+    extractor, layers = conductors(layout, top)
 
     def probe(cell, pin, vco_layer=None):
         inst = cells[cell] if cell != top.name else None
@@ -72,7 +119,7 @@ def check(stream):
         "LOCK": ((top.name, "LOCK"), ("lcpll_lockdet", "LOCK")),
         "VDD": ((top.name, "VDD"), ("lcpll_prescaler", "VDD"), ("lcpll_pfd", "VDD"), ("lcpll_lockdet", "VDD")),
     }
-    conductors = set()
+    seen = set()
     for name, pins in connections.items():
         ids = [probe(*pin) for pin in pins]
         names = [f"{pin[0]}.{pin[1]}" + (f"@{pin[2]}" if len(pin) > 2 else "") for pin in pins]
@@ -80,10 +127,27 @@ def check(stream):
         if len(set(ids)) != 1:
             print(f"conductor-check: {name} sits on {len(set(ids))} conductors, not one; refusing")
             return False
-        if ids[0] in conductors:
+        if ids[0] in seen:
             print(f"conductor-check: {name} shares conductor {ids[0]} with a net checked before it; refusing")
             return False
-        conductors.add(ids[0])
+        seen.add(ids[0])
+
+    # The probes above see each named net at its pins only. The router is not net-aware inside
+    # the placed cells: a pin tower pad that reaches a neighbouring leg joins that leg's net to
+    # the pin's. That is not a DRC violation and it passes every probe above (#665: the tower
+    # at the prescaler's MC pin reached the track 0.21 um from the pin's own pad). So top-level
+    # metal may join two conductors of one loop cell only where the top netlist does.
+    for name in sorted(n for n in cells if n.startswith("lcpll_")):
+        count, groups = joined_in_cell(layout, cells[name], extractor, layers)
+        shown = [sorted("/".join(sorted(names)) or "unnamed" for names, _ in group) for group in groups]
+        print(f"{name}: {count} conductors, joined at top level: {sorted(shown)}")
+        for group in groups:
+            union = set().union(*(names for names, _ in group))
+            if all(names for names, _ in group) and any(union <= allowed for allowed in JOINED.get(name, ())):
+                continue
+            members = "; ".join(f"{'/'.join(sorted(names)) or 'unnamed'} ({where})" for names, where in group)
+            print(f"conductor-check: {name} conductors are joined at top level: {members}; refusing")
+            return False
     return True
 
 

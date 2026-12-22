@@ -66,6 +66,8 @@ LEVEL = {m[1]: i for i, m in enumerate(METALS)}
 W_TANK, W_SIG = 2.0, 1.0              # TopMetal1 minimum width; Metal4/5 signal width
 W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 VDDV strap
 CELL_PIN_PAD_UM = 0.42                  # via-tower pad at a routed-cell pin: the cell's own pad size
+CELL_PLANES = (10, 30)                  # the cell planners' routing planes: Metal2 and Metal3
+CELL_PIN_SPACE_UM = common.routing.SPACE_UM   # what a cell planner keeps clear around a pin's pad
 CHAN_STEP = 20.0
 SPAN_UM = 200.0                       # channel search reaches this far outside an endpoint pair's bbox
 M1B_SP_UM = 0.18                      # native M1.b Metal1 spacing; the pad trim keeps this to foreign Metal1
@@ -82,7 +84,9 @@ M1B_SP_UM = 0.18                      # native M1.b Metal1 spacing; the pad trim
 PRESC_TOP_Y = -133.0
 PLACE = {
     "lcpll_prescaler": ("M0", (-123.87, PRESC_TOP_Y)),
-    "lcpll_divider": ("R0", (445.0, -310.0)),
+    # The banded divider is 245 x 422 um. Keep all of it, and so every pin its routes leave from,
+    # south of the VCO keep-out (bottom edge y = -126.03), and 10 um east of the loop filter.
+    "lcpll_divider": ("R0", (455.0, -560.0)),
     # The prescaler trunks reach y = -298.48. Keep the filter, its landings and
     # the lock detector on the shelves below them.
     "lcpll_loopfilter": ("R0", (-440.0, -495.0)),
@@ -92,6 +96,7 @@ PLACE = {
     "lcpll_cp": ("R0", (-380.0, -230.0)),
     "lcpll_lockdet": ("R0", (-185.0, -615.0)),
 }
+PSP_FLOOR_Y = -300.0                    # between the prescaler (bottom -298.48) and the loop filter (top -308.77)
 # net -> list of (cell, port).
 NETS = {
     "VOP": [("vco", "OUTP"), ("lcpll_prescaler", "INP")],
@@ -276,11 +281,20 @@ def wire(dbu, a, b, w):
     return db.Box(round((x0 - w / 2) / dbu), round((y0 - w / 2) / dbu), round((x1 + w / 2) / dbu), round((y1 + w / 2) / dbu))
 
 
-def stack(dbu, pt, lo, hi, cell_pin=False):
+def tall_pad(dbu, pt):
+    """A routed-cell pin's tower pad: the cell's own pad width, and one pad taller toward +y."""
+    h = CELL_PIN_PAD_UM / 2.0
+    return db.Box(round((pt[0] - h) / dbu), round((pt[1] - h) / dbu),
+                  round((pt[0] + h) / dbu), round((pt[1] + 3 * h) / dbu))
+
+
+def stack(dbu, pt, lo, hi, cell_pin=False, square=()):
     """Shapes {layer: [Box]} for a via stack at pt from metal level lo to hi (indices into
     METALS). `cell_pin` (#343): the endpoint is a pin inside a routed loop-block cell, whose
     own routing already lands 0.42 um pads there -- a wider tower pad would notch against
-    the neighbouring nets' pads in the same row, so the tower matches the cell's pad size."""
+    the neighbouring nets' pads in the same row, so the tower matches the cell's pad size.
+    `square` (#665): the layers on which that pad stays the cell's own square, because the
+    tall one would reach another net's metal there (Router.square_planes)."""
     shapes = {}
     for lv in range(lo, hi + 1):
         # TopVia1 needs the full Metal5 enclosure at each tank input.
@@ -288,10 +302,9 @@ def stack(dbu, pt, lo, hi, cell_pin=False):
             # tall, not wide: it reaches the cell's own escape metal above the pin (the
             # router lands a same-net stub there, and a square pad 0.15 um short of it is a
             # notch), while keeping the pin row's 0.5 um pad pitch to neighbouring nets
-            h = CELL_PIN_PAD_UM / 2.0
-            shapes.setdefault(METALS[lv][1], []).append(
-                db.Box(round((pt[0] - h) / dbu), round((pt[1] - h) / dbu),
-                       round((pt[0] + h) / dbu), round((pt[1] + 3 * h) / dbu)))
+            pad = (box(dbu, pt[0], pt[1], CELL_PIN_PAD_UM, CELL_PIN_PAD_UM) if METALS[lv][1] in square
+                   else tall_pad(dbu, pt))
+            shapes.setdefault(METALS[lv][1], []).append(pad)
         else:
             shapes.setdefault(METALS[lv][1], []).append(box(dbu, pt[0], pt[1], PAD_UM[lv], PAD_UM[lv]))
         if lv < hi:
@@ -463,6 +476,27 @@ class Router:
     def lidx(self, l):
         return self.ly.layer(l, 0)
 
+    def square_planes(self, pt, net, obs_cache):
+        """The cell routing planes on which a routed-cell pin's tall tower pad would come within
+        the planner's spacing of metal that is not the pin's own, where the square pad does not.
+
+        A cell planner keeps other nets' legs clear of a terminal's 0.42 um square pad and of
+        nothing beyond it. The tall pad's second half reaches 0.42 um further toward +y in this
+        frame -- the cell's -y when the cell is placed mirrored -- where a neighbouring track may
+        run at exactly that spacing. Overlapping it joins two nets and is not a DRC violation.
+        Metal that touches the pin's own square is the pin's net; everything else is not."""
+        dbu, out = self.dbu, []
+        grow = round(CELL_PIN_SPACE_UM / dbu) - 1
+        pin = db.Region(box(dbu, pt[0], pt[1], CELL_PIN_PAD_UM, CELL_PIN_PAD_UM))
+        tall = db.Region(tall_pad(dbu, pt))
+        for k in CELL_PLANES:
+            if k not in obs_cache:
+                obs_cache[k] = self.foreign(k, net)
+            other = obs_cache[k].interacting(tall.sized(grow)).not_interacting(pin)
+            if other.count() > other.interacting(pin.sized(grow)).count():
+                out.append(k)
+        return out
+
     def foreign(self, k, net):
         """Obstacle geometry on layer `k`: everything placed so far (VCO, cells, ring, fill)."""
         obs = db.Region(self.top.begin_shapes_rec(self.lidx(k))).merged()
@@ -523,14 +557,23 @@ class Router:
             p, q = pa[1], pb[1]
             best = None
             obs_cache = {}
+            square = {}
             for pts in ([path] if path is not None else candidates(p, q, span)):
                 if (net, cell, port) in FINAL_HORIZONTAL and abs(pts[-1][0] - pts[-2][0]) < 1e-9:
                     continue  # forced horizontal approach: skip vertical-final candidates
                 if (net, cell, port) in FINAL_VERTICAL and abs(pts[-1][1] - pts[-2][1]) < 1e-9:
                     continue  # forced vertical approach: skip horizontal-final candidates
-                # M0 shares the INN column and INP is west on its row.
-                # Only a Metal5 approach from the east clears both towers.
+                # INP is west of INN on the same row: only a Metal5 approach from the east
+                # clears INP's tower.
                 if (net, cell, port) == ("PSN", "lcpll_divider", "INN") and pts[-2][0] <= pt[0]:
+                    continue
+                # The divider's inputs are on its south band, below the loop filter's top edge
+                # (y = -308.77). West of the divider, PSP's Metal4 stays above PSP_FLOOR_Y, in the
+                # shelf under the prescaler, and drops to INP over the divider itself: a drop at
+                # the prescaler's own column would cross the whole filter.
+                if (net, cell, port) == ("PSP", "lcpll_divider", "INP") and any(
+                        abs(a[0] - b[0]) < 1e-9 and a[0] < PLACE[cell][1][0] and min(a[1], b[1]) < PSP_FLOOR_Y
+                        for a, b in zip(pts, pts[1:])):
                     continue
                 shapes, levels = path_shapes(dbu, pts, tank, width, tm2)
                 # endpoint stacks
@@ -541,13 +584,15 @@ class Router:
                 else:
                     end_levels = [levels[0], levels[-1]]
                 st = {}
-                pin_lvls = [(cell, pb, end_levels[1])]
+                pin_lvls = [(cell, port, pb, end_levels[1])]
                 if stack_at_base:
-                    pin_lvls.insert(0, (ends[0][0], pa, end_levels[0]))
-                for owner, (lay, ptx), lv in pin_lvls:
+                    pin_lvls.insert(0, (ends[0][0], ends[0][1], pa, end_levels[0]))
+                for owner, oport, (lay, ptx), lv in pin_lvls:
                     pl = LEVEL[lay]
-                    for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv),
-                                       cell_pin=owner in ROUTED_CELLS).items():
+                    if owner in ROUTED_CELLS and (owner, oport) not in square:
+                        square[owner, oport] = self.square_planes(ptx, net, obs_cache)
+                    for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv), cell_pin=owner in ROUTED_CELLS,
+                                       square=square.get((owner, oport), ())).items():
                         st.setdefault(k, []).extend(v)
                 allshapes = {k: list(v) for k, v in shapes.items()}
                 for k, v in st.items():
@@ -581,6 +626,10 @@ class Router:
             if bad:
                 rec["collisions"].append({"to": f"{cell}.{port}", "overlapping_polygons": bad})
                 self.collisions_total += bad
+            for (owner, oport), planes in sorted(square.items()):
+                entry = {"pin": f"{owner}.{oport}", "layers": planes}
+                if planes and entry not in rec.setdefault("square_pin_pads", []):
+                    rec["square_pin_pads"].append(entry)
         rec["length_um"] = round(total, 3)
         if tank:
             rec["layers"] = "TopMetal1 (126/0), width %.1f um" % W_TANK

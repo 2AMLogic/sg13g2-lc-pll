@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-cell LVS negative control (#343): `klt lvs` reads `status: match` for the routed
-# loop filter, charge pump, PFD, lock detector and prescaler against their own .subckt references. A compare that
+# loop filter, charge pump, PFD, lock detector, prescaler and divider against their own .subckt references. A compare that
 # cannot fail would not be evidence, so this control corrupts a scratch copy of each
 # reference -- ONE device card gets one of its nets swapped for another net of the same
 # subckt (a single-line edit; swapping two net NAMES token-for-token is not a control at
@@ -91,6 +91,13 @@ negative lcpll_lockdet layout/lvs/cells/lcpll_lockdet/request.flatten.json \
 negative lcpll_prescaler layout/lvs/cells/lcpll_prescaler/request.runset.json \
   's/^XQM1 MCN bm t VSS/XQM1 MCN vr t VSS/' \
   "mc_conv XQM1's base moved from bm to vr" \
+  --deck-file "${PDK_ROOT:-${ROOT}/layout/build/pdk}/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs"
+
+# Move the base of the divider's one npn13G2v (the cml2cmos tail source, four units in the layout)
+# from IREF to the bias node. The native deck pairs it with the 654 MOS and nine passive devices.
+negative lcpll_divider layout/lvs/cells/lcpll_divider/request.runset.json \
+  's/^XQT tail IREF te VSS/XQT tail vb te VSS/' \
+  "cml2cmos XQT's base moved from IREF to vb" \
   --deck-file "${PDK_ROOT:-${ROOT}/layout/build/pdk}/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs"
 
 if [ "${bad}" = 0 ]; then echo "lvs cell negative controls: ${pass} passed, ${bad} failed"; fi

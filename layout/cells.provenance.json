@@ -1529,33 +1529,136 @@
    "undrawn_only_ports": []
   },
   {
-   "area_um2": 16086.7,
+   "area_um2": 103427.9,
    "bbox_um": [
-    -1.25,
-    -1.25,
-    210.78,
-    74.62
+    -0.24,
+    0.0,
+    244.67,
+    422.31
    ],
    "cell": "lcpll_divider",
    "commands": [
-    "klt gen cap_array --pdk ihp-sg13g2 --params \"{\\\"num\\\": 2, \\\"plate_h_um\\\": 14.0, \\\"plate_w_um\\\": 14.0}\" --cell-name lcpll_divider_cmim_w14_l14 -o lcpll_divider_cmim_w14_l14.gds --format json",
-    "klt gen cap_array --pdk ihp-sg13g2 --params \"{\\\"num\\\": 1, \\\"plate_h_um\\\": 8.0, \\\"plate_w_um\\\": 8.0}\" --cell-name lcpll_divider_cmim_w8_l8 -o lcpll_divider_cmim_w8_l8.gds --format json",
-    "klt gen bjt_array --pdk ihp-sg13g2 --params \"{\\\"add_collector_ring\\\": false, \\\"cols\\\": 2, \\\"dummy\\\": 0, \\\"flavor\\\": \\\"npn13G2v\\\", \\\"rows\\\": 2, \\\"topology\\\": \\\"array\\\"}\" --cell-name lcpll_divider_hbt_npn13g2v -o lcpll_divider_hbt_npn13g2v.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 2, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_divider_nfet_w10_l0p5 -o lcpll_divider_nfet_w10_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 107, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 3, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5 -o lcpll_divider_nfet_w2_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 3, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 2, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 4.0}\" --cell-name lcpll_divider_nfet_w4_l0p5 -o lcpll_divider_nfet_w4_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 4, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 2, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_divider_pfet_w10_l0p5 -o lcpll_divider_pfet_w10_l0p5.gds --format json",
-    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"cols\\\": 107, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"l_um\\\": 0.5, \\\"rows\\\": 3, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5 -o lcpll_divider_pfet_w5_l0p5.gds --format json",
-    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 15.35, \\\"num\\\": 4, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l15p35 -o lcpll_divider_resrhigh_w0p5_l15p35.gds --format json",
-    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 30.8, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l30p8 -o lcpll_divider_resrhigh_w0p5_l30p8.gds --format json",
+    "klt gen bjt_array --pdk ihp-sg13g2 --params \"{\\\"add_collector_ring\\\": false, \\\"cols\\\": 4, \\\"dummy\\\": 0, \\\"flavor\\\": \\\"npn13G2v\\\", \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\"}\" --cell-name lcpll_divider_hbt_npn13g2v -o lcpll_divider_hbt_npn13g2v.gds --format json",
     "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rppd\\\", \\\"length_um\\\": 4.4, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 2.0}\" --cell-name lcpll_divider_resrppd_w2_l4p4 -o lcpll_divider_resrppd_w2_l4p4.gds --format json",
+    "klt gen cap_array --pdk ihp-sg13g2 --params \"{\\\"num\\\": 2, \\\"plate_h_um\\\": 14.0, \\\"plate_w_um\\\": 14.0}\" --cell-name lcpll_divider_cmim_w14_l14 -o lcpll_divider_cmim_w14_l14.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 15.35, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l15p35_a00 -o lcpll_divider_resrhigh_w0p5_l15p35_a00.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 15.35, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l15p35_a01 -o lcpll_divider_resrhigh_w0p5_l15p35_a01.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 15.35, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l15p35_a02 -o lcpll_divider_resrhigh_w0p5_l15p35_a02.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 15.35, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l15p35_a03 -o lcpll_divider_resrhigh_w0p5_l15p35_a03.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 2, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_divider_nfet_w10_l0p5 -o lcpll_divider_nfet_w10_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 8, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 10.0}\" --cell-name lcpll_divider_pfet_w10_l0p5 -o lcpll_divider_pfet_w10_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a00 -o lcpll_divider_pfet_w5_l0p5_a00.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a00 -o lcpll_divider_nfet_w2_l0p5_a00.gds --format json",
+    "klt gen cap_array --pdk ihp-sg13g2 --params \"{\\\"num\\\": 1, \\\"plate_h_um\\\": 8.0, \\\"plate_w_um\\\": 8.0}\" --cell-name lcpll_divider_cmim_w8_l8 -o lcpll_divider_cmim_w8_l8.gds --format json",
+    "klt gen res_array --pdk ihp-sg13g2 --params \"{\\\"dummy\\\": 0, \\\"flavor\\\": \\\"rhigh\\\", \\\"length_um\\\": 30.8, \\\"num\\\": 1, \\\"rows\\\": 1, \\\"width_um\\\": 0.5}\" --cell-name lcpll_divider_resrhigh_w0p5_l30p8 -o lcpll_divider_resrhigh_w0p5_l30p8.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a01 -o lcpll_divider_pfet_w5_l0p5_a01.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a01 -o lcpll_divider_nfet_w2_l0p5_a01.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a02 -o lcpll_divider_pfet_w5_l0p5_a02.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a02 -o lcpll_divider_nfet_w2_l0p5_a02.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a03 -o lcpll_divider_pfet_w5_l0p5_a03.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a03 -o lcpll_divider_nfet_w2_l0p5_a03.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a04 -o lcpll_divider_nfet_w2_l0p5_a04.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a04 -o lcpll_divider_pfet_w5_l0p5_a04.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a05 -o lcpll_divider_pfet_w5_l0p5_a05.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a05 -o lcpll_divider_nfet_w2_l0p5_a05.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a06 -o lcpll_divider_pfet_w5_l0p5_a06.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a06 -o lcpll_divider_nfet_w2_l0p5_a06.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a07 -o lcpll_divider_nfet_w2_l0p5_a07.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a07 -o lcpll_divider_pfet_w5_l0p5_a07.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a08 -o lcpll_divider_nfet_w2_l0p5_a08.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a08 -o lcpll_divider_pfet_w5_l0p5_a08.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 6, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 4.0}\" --cell-name lcpll_divider_nfet_w4_l0p5 -o lcpll_divider_nfet_w4_l0p5.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a09 -o lcpll_divider_pfet_w5_l0p5_a09.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a09 -o lcpll_divider_nfet_w2_l0p5_a09.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a10 -o lcpll_divider_pfet_w5_l0p5_a10.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a10 -o lcpll_divider_nfet_w2_l0p5_a10.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a11 -o lcpll_divider_pfet_w5_l0p5_a11.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a11 -o lcpll_divider_nfet_w2_l0p5_a11.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a12 -o lcpll_divider_pfet_w5_l0p5_a12.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a12 -o lcpll_divider_nfet_w2_l0p5_a12.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a13 -o lcpll_divider_pfet_w5_l0p5_a13.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a13 -o lcpll_divider_nfet_w2_l0p5_a13.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a14 -o lcpll_divider_pfet_w5_l0p5_a14.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a14 -o lcpll_divider_nfet_w2_l0p5_a14.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a15 -o lcpll_divider_pfet_w5_l0p5_a15.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a15 -o lcpll_divider_nfet_w2_l0p5_a15.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a16 -o lcpll_divider_pfet_w5_l0p5_a16.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a16 -o lcpll_divider_nfet_w2_l0p5_a16.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a17 -o lcpll_divider_nfet_w2_l0p5_a17.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a17 -o lcpll_divider_pfet_w5_l0p5_a17.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a18 -o lcpll_divider_pfet_w5_l0p5_a18.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a18 -o lcpll_divider_nfet_w2_l0p5_a18.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a19 -o lcpll_divider_pfet_w5_l0p5_a19.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a19 -o lcpll_divider_nfet_w2_l0p5_a19.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a20 -o lcpll_divider_pfet_w5_l0p5_a20.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a20 -o lcpll_divider_nfet_w2_l0p5_a20.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a21 -o lcpll_divider_pfet_w5_l0p5_a21.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a21 -o lcpll_divider_nfet_w2_l0p5_a21.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a22 -o lcpll_divider_pfet_w5_l0p5_a22.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a22 -o lcpll_divider_nfet_w2_l0p5_a22.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a23 -o lcpll_divider_pfet_w5_l0p5_a23.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a23 -o lcpll_divider_nfet_w2_l0p5_a23.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a24 -o lcpll_divider_pfet_w5_l0p5_a24.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a24 -o lcpll_divider_nfet_w2_l0p5_a24.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a25 -o lcpll_divider_pfet_w5_l0p5_a25.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 12, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a25 -o lcpll_divider_nfet_w2_l0p5_a25.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 9, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"nfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 2.0}\" --cell-name lcpll_divider_nfet_w2_l0p5_a26 -o lcpll_divider_nfet_w2_l0p5_a26.gds --format json",
+    "klt gen mos_array --pdk ihp-sg13g2 --params \"{\\\"add_guard_ring\\\": true, \\\"cols\\\": 9, \\\"dummy\\\": 0, \\\"fingers\\\": 1, \\\"flavor\\\": \\\"pfet\\\", \\\"gate_contact\\\": true, \\\"interior_channel_um\\\": 2.0, \\\"l_um\\\": 0.5, \\\"rows\\\": 1, \\\"topology\\\": \\\"array\\\", \\\"voltage_flavor\\\": \\\"hv\\\", \\\"w_um\\\": 5.0}\" --cell-name lcpll_divider_pfet_w5_l0p5_a26 -o lcpll_divider_pfet_w5_l0p5_a26.gds --format json",
     "klt gen-compose lcpll_divider.compose.json --format json"
    ],
    "device_units": 671,
    "gds": "layout/build/cells/lcpll_divider.gds",
    "generator": "python layout/gen_cells.py --blocks lcpll_divider",
-   "geometry_sha256": "e2fbfec4416e562a2d1bfb003140fedfe69421f2b58a483cc1b6555a990fc17c",
+   "geometry_sha256": "6db355330767390f1616ff402785a1512f035d537c0f1b27671d71cc1e8e7902",
    "groups": [
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
+      36.96,
+      7.2
+     ],
+     "generator": "bjt_array",
+     "id": "lcpll_divider_hbt_npn13g2v",
+     "klass": "npn13G2v",
+     "origin_um": {
+      "x": 0.0,
+      "y": 1.79
+     },
+     "params": {
+      "add_collector_ring": false,
+      "cols": 4,
+      "dummy": 0,
+      "flavor": "npn13G2v",
+      "rows": 1,
+      "topology": "array"
+     },
+     "units": 4
+    },
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
+      5.24,
+      2.0
+     ],
+     "generator": "res_array",
+     "id": "lcpll_divider_resrppd_w2_l4p4",
+     "klass": "rppd",
+     "origin_um": {
+      "x": 40.96,
+      "y": 1.79
+     },
+     "params": {
+      "dummy": 0,
+      "flavor": "rppd",
+      "length_um": 4.4,
+      "num": 1,
+      "rows": 1,
+      "width_um": 2.0
+     },
+     "units": 1
+    },
     {
      "bbox_um": [
       0.0,
@@ -1567,8 +1670,8 @@
      "id": "lcpll_divider_cmim_w14_l14",
      "klass": "cap_cmim",
      "origin_um": {
-      "x": 0.0,
-      "y": 0.0
+      "x": 50.2,
+      "y": 1.79
      },
      "params": {
       "num": 2,
@@ -1581,6 +1684,226 @@
      "bbox_um": [
       0.0,
       0.0,
+      16.19,
+      0.5
+     ],
+     "generator": "res_array",
+     "id": "lcpll_divider_resrhigh_w0p5_l15p35_a00",
+     "klass": "rhigh",
+     "origin_um": {
+      "x": 85.1,
+      "y": 1.79
+     },
+     "params": {
+      "dummy": 0,
+      "flavor": "rhigh",
+      "length_um": 15.35,
+      "num": 1,
+      "rows": 1,
+      "width_um": 0.5
+     },
+     "units": 1
+    },
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
+      16.19,
+      0.5
+     ],
+     "generator": "res_array",
+     "id": "lcpll_divider_resrhigh_w0p5_l15p35_a01",
+     "klass": "rhigh",
+     "origin_um": {
+      "x": 105.29,
+      "y": 1.79
+     },
+     "params": {
+      "dummy": 0,
+      "flavor": "rhigh",
+      "length_um": 15.35,
+      "num": 1,
+      "rows": 1,
+      "width_um": 0.5
+     },
+     "units": 1
+    },
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
+      16.19,
+      0.5
+     ],
+     "generator": "res_array",
+     "id": "lcpll_divider_resrhigh_w0p5_l15p35_a02",
+     "klass": "rhigh",
+     "origin_um": {
+      "x": 125.48,
+      "y": 1.79
+     },
+     "params": {
+      "dummy": 0,
+      "flavor": "rhigh",
+      "length_um": 15.35,
+      "num": 1,
+      "rows": 1,
+      "width_um": 0.5
+     },
+     "units": 1
+    },
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
+      16.19,
+      0.5
+     ],
+     "generator": "res_array",
+     "id": "lcpll_divider_resrhigh_w0p5_l15p35_a03",
+     "klass": "rhigh",
+     "origin_um": {
+      "x": 145.67,
+      "y": 1.79
+     },
+     "params": {
+      "dummy": 0,
+      "flavor": "rhigh",
+      "length_um": 15.35,
+      "num": 1,
+      "rows": 1,
+      "width_um": 0.5
+     },
+     "units": 1
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      6.33,
+      12.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w10_l0p5",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 167.11,
+      "y": 1.79
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 2,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 10.0
+     },
+     "tap_net": "VSS",
+     "units": 2
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      29.310000000000002,
+      12.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w10_l0p5",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 179.23,
+      "y": 1.79
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 8,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 10.0
+     },
+     "tap_net": "VDD",
+     "units": 8
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a00",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 29.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a00",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 29.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      0.0,
+      0.0,
       9.200000000000001,
       11.34
      ],
@@ -1588,8 +1911,8 @@
      "id": "lcpll_divider_cmim_w8_l8",
      "klass": "cap_cmim",
      "origin_um": {
-      "x": 34.9,
-      "y": 0.0
+      "x": 99.04,
+      "y": 29.77
      },
      "params": {
       "num": 1,
@@ -1602,200 +1925,6 @@
      "bbox_um": [
       0.0,
       0.0,
-      17.48,
-      16.4
-     ],
-     "generator": "bjt_array",
-     "id": "lcpll_divider_hbt_npn13g2v",
-     "klass": "npn13G2v",
-     "origin_um": {
-      "x": 48.1,
-      "y": 0.0
-     },
-     "params": {
-      "add_collector_ring": false,
-      "cols": 2,
-      "dummy": 0,
-      "flavor": "npn13G2v",
-      "rows": 2,
-      "topology": "array"
-     },
-     "units": 4
-    },
-    {
-     "bbox_um": [
-      -1.25,
-      -1.25,
-      4.33,
-      12.17
-     ],
-     "generator": "mos_array",
-     "id": "lcpll_divider_nfet_w10_l0p5",
-     "klass": "nfet",
-     "origin_um": {
-      "x": 69.58,
-      "y": 0.0
-     },
-     "params": {
-      "add_guard_ring": true,
-      "cols": 2,
-      "dummy": 0,
-      "fingers": 1,
-      "flavor": "nfet",
-      "gate_contact": true,
-      "l_um": 0.5,
-      "rows": 1,
-      "topology": "array",
-      "voltage_flavor": "hv",
-      "w_um": 10.0
-     },
-     "tap_net": "VSS",
-     "units": 2
-    },
-    {
-     "bbox_um": [
-      -1.25,
-      -1.25,
-      187.03,
-      10.81
-     ],
-     "generator": "mos_array",
-     "id": "lcpll_divider_nfet_w2_l0p5",
-     "klass": "nfet",
-     "origin_um": {
-      "x": 0.0,
-      "y": 21.34
-     },
-     "params": {
-      "add_guard_ring": true,
-      "cols": 107,
-      "dummy": 0,
-      "fingers": 1,
-      "flavor": "nfet",
-      "gate_contact": true,
-      "l_um": 0.5,
-      "rows": 3,
-      "topology": "array",
-      "voltage_flavor": "hv",
-      "w_um": 2.0
-     },
-     "tap_net": "VSS",
-     "units": 321
-    },
-    {
-     "bbox_um": [
-      -1.25,
-      -1.25,
-      6.07,
-      11.49
-     ],
-     "generator": "mos_array",
-     "id": "lcpll_divider_nfet_w4_l0p5",
-     "klass": "nfet",
-     "origin_um": {
-      "x": 192.28,
-      "y": 21.34
-     },
-     "params": {
-      "add_guard_ring": true,
-      "cols": 3,
-      "dummy": 0,
-      "fingers": 1,
-      "flavor": "nfet",
-      "gate_contact": true,
-      "l_um": 0.5,
-      "rows": 2,
-      "topology": "array",
-      "voltage_flavor": "hv",
-      "w_um": 4.0
-     },
-     "tap_net": "VSS",
-     "units": 6
-    },
-    {
-     "bbox_um": [
-      -0.62,
-      -0.62,
-      7.18,
-      22.86
-     ],
-     "generator": "mos_array",
-     "id": "lcpll_divider_pfet_w10_l0p5",
-     "klass": "pfet",
-     "origin_um": {
-      "x": 203.6,
-      "y": 21.34
-     },
-     "params": {
-      "cols": 4,
-      "dummy": 0,
-      "fingers": 1,
-      "flavor": "pfet",
-      "gate_contact": true,
-      "l_um": 0.5,
-      "rows": 2,
-      "topology": "array",
-      "voltage_flavor": "hv",
-      "w_um": 10.0
-     },
-     "units": 8
-    },
-    {
-     "bbox_um": [
-      -0.62,
-      -0.62,
-      186.4,
-      19.18
-     ],
-     "generator": "mos_array",
-     "id": "lcpll_divider_pfet_w5_l0p5",
-     "klass": "pfet",
-     "origin_um": {
-      "x": 0.0,
-      "y": 48.82
-     },
-     "params": {
-      "cols": 107,
-      "dummy": 0,
-      "fingers": 1,
-      "flavor": "pfet",
-      "gate_contact": true,
-      "l_um": 0.5,
-      "rows": 3,
-      "topology": "array",
-      "voltage_flavor": "hv",
-      "w_um": 5.0
-     },
-     "units": 321
-    },
-    {
-     "bbox_um": [
-      0.0,
-      0.0,
-      66.26,
-      0.5
-     ],
-     "generator": "res_array",
-     "id": "lcpll_divider_resrhigh_w0p5_l15p35",
-     "klass": "rhigh",
-     "origin_um": {
-      "x": 0.0,
-      "y": 72.62
-     },
-     "params": {
-      "dummy": 0,
-      "flavor": "rhigh",
-      "length_um": 15.35,
-      "num": 4,
-      "rows": 1,
-      "width_um": 0.5
-     },
-     "units": 4
-    },
-    {
-     "bbox_um": [
-      0.0,
-      0.0,
       31.64,
       0.5
      ],
@@ -1803,8 +1932,8 @@
      "id": "lcpll_divider_resrhigh_w0p5_l30p8",
      "klass": "rhigh",
      "origin_um": {
-      "x": 70.26,
-      "y": 72.62
+      "x": 112.24,
+      "y": 29.77
      },
      "params": {
       "dummy": 0,
@@ -1818,27 +1947,1646 @@
     },
     {
      "bbox_um": [
-      0.0,
-      0.0,
-      5.24,
-      2.0
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
      ],
-     "generator": "res_array",
-     "id": "lcpll_divider_resrppd_w2_l4p4",
-     "klass": "rppd",
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a01",
+     "klass": "pfet",
      "origin_um": {
-      "x": 105.9,
-      "y": 72.62
+      "x": 149.67,
+      "y": 29.77
      },
      "params": {
+      "add_guard_ring": true,
+      "cols": 12,
       "dummy": 0,
-      "flavor": "rppd",
-      "length_um": 4.4,
-      "num": 1,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
       "rows": 1,
-      "width_um": 2.0
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
      },
-     "units": 1
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a01",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 1.25,
+      "y": 57.03
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a02",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 50.77,
+      "y": 57.03
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a02",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 100.29,
+      "y": 57.03
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a03",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 149.81,
+      "y": 57.03
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a03",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 1.25,
+      "y": 87.92
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a04",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 50.23,
+      "y": 87.92
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a04",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 99.75,
+      "y": 87.92
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a05",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 149.81,
+      "y": 87.92
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a05",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 1.25,
+      "y": 121.45
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a06",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 50.77,
+      "y": 121.45
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a06",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 100.29,
+      "y": 121.45
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a07",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 149.27,
+      "y": 121.45
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a07",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 155.64
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a08",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 155.64
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a08",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 155.64
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      21.29,
+      6.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w4_l0p5",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 155.64
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 6,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 4.0
+     },
+     "tap_net": "VSS",
+     "units": 6
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a09",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 187.85
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a09",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 187.85
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a10",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 187.85
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a10",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 187.85
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a11",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 216.1
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a11",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 216.1
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a12",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 216.1
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a12",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 216.1
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a13",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 243.69
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a13",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 243.69
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a14",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 243.69
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a14",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 243.69
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a15",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 272.6
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a15",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 272.6
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a16",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 272.6
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a16",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 272.6
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a17",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 1.25,
+      "y": 298.21
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a17",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 50.77,
+      "y": 298.21
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a18",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 298.21
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a18",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 298.21
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a19",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 324.48
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a19",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 324.48
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a20",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 324.48
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a20",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 324.48
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a21",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 348.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a21",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 348.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a22",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 348.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a22",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 348.77
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a23",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 373.72
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a23",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 373.72
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a24",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 100.83,
+      "y": 373.72
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a24",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 150.35,
+      "y": 373.72
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      44.27,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a25",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 1.79,
+      "y": 400.65
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      43.730000000000004,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a25",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 51.31,
+      "y": 400.65
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 12,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 12
+    },
+    {
+     "bbox_um": [
+      -1.25,
+      -1.25,
+      32.51,
+      4.17
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_nfet_w2_l0p5_a26",
+     "klass": "nfet",
+     "origin_um": {
+      "x": 100.29,
+      "y": 400.65
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 9,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "nfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 2.0
+     },
+     "tap_net": "VSS",
+     "units": 9
+    },
+    {
+     "bbox_um": [
+      -1.79,
+      -1.79,
+      33.05,
+      7.71
+     ],
+     "generator": "mos_array",
+     "id": "lcpll_divider_pfet_w5_l0p5_a26",
+     "klass": "pfet",
+     "origin_um": {
+      "x": 138.59,
+      "y": 400.65
+     },
+     "params": {
+      "add_guard_ring": true,
+      "cols": 9,
+      "dummy": 0,
+      "fingers": 1,
+      "flavor": "pfet",
+      "gate_contact": true,
+      "interior_channel_um": 2.0,
+      "l_um": 0.5,
+      "rows": 1,
+      "topology": "array",
+      "voltage_flavor": "hv",
+      "w_um": 5.0
+     },
+     "tap_net": "VDD",
+     "units": 9
     }
    ],
    "netlist": "design/netlist/divider.spice",
@@ -1846,73 +3594,73 @@
    "port_labels": {
     "A0": {
      "layer": "8/25",
-     "x_um": 63.31,
-     "y_um": 30.69
+     "x_um": 93.12,
+     "y_um": 351.48
     },
     "A1": {
      "layer": "8/25",
-     "x_um": 65.05,
-     "y_um": 30.69
+     "x_um": 39.86,
+     "y_um": 354.48
     },
     "A2": {
      "layer": "8/25",
-     "x_um": 66.79,
-     "y_um": 30.69
+     "x_um": 51.98,
+     "y_um": 351.48
     },
     "FB": {
      "layer": "8/25",
-     "x_um": 185.57,
-     "y_um": 28.98
+     "x_um": 169.64,
+     "y_um": 403.15
     },
     "INN": {
      "layer": "126/25",
-     "x_um": 23.3,
-     "y_um": 16.52
+     "x_um": 73.5,
+     "y_um": 18.31
     },
     "INP": {
      "layer": "126/25",
-     "x_um": 7.6,
-     "y_um": 16.52
+     "x_um": 57.8,
+     "y_um": 18.31
     },
     "IREF": {
      "layer": "8/25",
-     "x_um": 51.97,
-     "y_um": 1.775
+     "x_um": 3.87,
+     "y_um": 3.565
     },
     "M0": {
      "layer": "8/25",
-     "x_um": 23.29,
-     "y_um": 27.37
+     "x_um": 101.5,
+     "y_um": 193.56
     },
     "M1": {
      "layer": "8/25",
-     "x_um": 54.61,
-     "y_um": 27.37
+     "x_um": 74.42,
+     "y_um": 218.81
     },
     "M2": {
      "layer": "8/25",
-     "x_um": 65.05,
-     "y_um": 27.37
+     "x_um": 101.5,
+     "y_um": 221.81
     },
     "M3": {
      "layer": "8/25",
-     "x_um": 75.49,
-     "y_um": 27.37
+     "x_um": 123.94,
+     "y_um": 221.81
     },
     "MC": {
      "layer": "8/25",
-     "x_um": 133.37,
-     "y_um": 25.66
+     "x_um": 63.66,
+     "y_um": 273.6
     },
     "VDD": {
      "layer": "8/25",
-     "x_um": 203.81,
-     "y_um": 26.34
+     "x_um": 137.26,
+     "y_um": 403.61
     },
     "VSS": {
      "layer": "8/25",
-     "x_um": 0.21,
-     "y_um": 22.34
+     "x_um": 99.43,
+     "y_um": 402.11
     }
    },
    "ports": [
@@ -1932,6 +3680,2506 @@
     "VSS"
    ],
    "ports_unlabelled": [],
+   "routing": {
+    "array_units": 12,
+    "bands": 15,
+    "group_gap_um": 4.0,
+    "interior_channel_um": 2.0,
+    "legs": {
+     "A0": 7,
+     "A1": 9,
+     "A2": 7,
+     "CK": 3,
+     "CKL": 39,
+     "FB": 1,
+     "INN": 0,
+     "INP": 0,
+     "IREF": 3,
+     "M0": 1,
+     "M1": 1,
+     "M2": 1,
+     "M3": 1,
+     "MC": 1,
+     "TC": 15,
+     "TCN": 15,
+     "VDD": 282,
+     "VSS": 233,
+     "XA.D1": 4,
+     "XA.D2": 4,
+     "XA.D3": 4,
+     "XA.D4": 4,
+     "XA.D5": 4,
+     "XA.D6": 4,
+     "XA.D7": 4,
+     "XA.XD7.midp": 1,
+     "XA.XL1A.mid1": 1,
+     "XA.XL1B.mid1": 1,
+     "XA.XL1Y.mid1": 1,
+     "XA.XL2A.mid1": 1,
+     "XA.XL2B.mid1": 1,
+     "XA.XL2Y.mid1": 1,
+     "XA.XL3A.mid1": 1,
+     "XA.XL3B.mid1": 1,
+     "XA.XL3Y.mid1": 1,
+     "XA.XL4A.mid1": 1,
+     "XA.XL4B.mid1": 1,
+     "XA.XL4Y.mid1": 1,
+     "XA.XL5A.mid1": 1,
+     "XA.XL5B.mid1": 1,
+     "XA.XL5Y.mid1": 1,
+     "XA.XL6A.mid1": 1,
+     "XA.XL6B.mid1": 1,
+     "XA.XL6Y.mid1": 1,
+     "XA.XS1.CKBB": 5,
+     "XA.XS1.CLKB": 7,
+     "XA.XS1.M": 7,
+     "XA.XS1.MB": 3,
+     "XA.XS1.MFB": 3,
+     "XA.XS1.S": 5,
+     "XA.XS1.SB": 5,
+     "XA.XS1.SFB": 3,
+     "XA.XS2.CKBB": 5,
+     "XA.XS2.CLKB": 7,
+     "XA.XS2.M": 7,
+     "XA.XS2.MB": 3,
+     "XA.XS2.MFB": 3,
+     "XA.XS2.S": 5,
+     "XA.XS2.SB": 5,
+     "XA.XS2.SFB": 3,
+     "XA.XS3.CKBB": 5,
+     "XA.XS3.CLKB": 7,
+     "XA.XS3.M": 7,
+     "XA.XS3.MB": 3,
+     "XA.XS3.MFB": 3,
+     "XA.XS3.S": 5,
+     "XA.XS3.SB": 5,
+     "XA.XS3.SFB": 3,
+     "XA.XS4.CKBB": 5,
+     "XA.XS4.CLKB": 7,
+     "XA.XS4.M": 7,
+     "XA.XS4.MB": 3,
+     "XA.XS4.MFB": 3,
+     "XA.XS4.S": 5,
+     "XA.XS4.SB": 5,
+     "XA.XS4.SFB": 3,
+     "XA.XS5.CKBB": 5,
+     "XA.XS5.CLKB": 7,
+     "XA.XS5.M": 7,
+     "XA.XS5.MB": 3,
+     "XA.XS5.MFB": 3,
+     "XA.XS5.S": 5,
+     "XA.XS5.SB": 5,
+     "XA.XS5.SFB": 3,
+     "XA.XS6.CKBB": 5,
+     "XA.XS6.CLKB": 7,
+     "XA.XS6.M": 7,
+     "XA.XS6.MB": 3,
+     "XA.XS6.MFB": 3,
+     "XA.XS6.S": 5,
+     "XA.XS6.SB": 5,
+     "XA.XS6.SFB": 3,
+     "XA.XS7.CKBB": 5,
+     "XA.XS7.CLKB": 7,
+     "XA.XS7.M": 7,
+     "XA.XS7.MB": 3,
+     "XA.XS7.MFB": 3,
+     "XA.XS7.S": 5,
+     "XA.XS7.SB": 5,
+     "XA.XS7.SFB": 3,
+     "XA.XT1.mid1": 1,
+     "XA.XT1.mid2": 1,
+     "XA.XT2.mid1": 1,
+     "XA.XT3.mid1": 1,
+     "XA.XT3A.mid1": 1,
+     "XA.XT5.midp": 1,
+     "XA.XT5A.midp": 1,
+     "XA.XT6A.mid1": 1,
+     "XA.XT7N.mid1": 1,
+     "XA.XT7N.mid2": 1,
+     "XA.a0n": 3,
+     "XA.a10n": 4,
+     "XA.a10r": 4,
+     "XA.a1n": 5,
+     "XA.a2n": 9,
+     "XA.l1a": 4,
+     "XA.l1b": 4,
+     "XA.l2a": 4,
+     "XA.l2b": 4,
+     "XA.l3a": 4,
+     "XA.l3b": 4,
+     "XA.l4a": 4,
+     "XA.l4b": 4,
+     "XA.l5a": 4,
+     "XA.l5b": 4,
+     "XA.l6a": 4,
+     "XA.l6b": 4,
+     "XA.s2": 3,
+     "XA.s3": 3,
+     "XA.s4": 3,
+     "XA.s5": 3,
+     "XA.s6": 3,
+     "XA.s7": 3,
+     "XA.t1": 5,
+     "XA.t2": 4,
+     "XA.t3": 4,
+     "XA.t5": 4,
+     "XA.t6": 3,
+     "XA.t6n": 4,
+     "XA.t7n": 5,
+     "XCV.cmo": 2,
+     "XCV.cmob": 4,
+     "XCV.d1": 3,
+     "XCV.gn": 2,
+     "XCV.gp": 2,
+     "XCV.tail": 5,
+     "XCV.te": 4,
+     "XCV.vb": 3,
+     "XCV.xin": 3,
+     "XFB.CKBB": 5,
+     "XFB.CLKB": 7,
+     "XFB.M": 7,
+     "XFB.MB": 3,
+     "XFB.MFB": 3,
+     "XFB.S": 5,
+     "XFB.SB": 5,
+     "XFB.SFB": 3,
+     "XM.DT": 4,
+     "XM.DTN": 4,
+     "XM.Dq0": 4,
+     "XM.Dq0b": 4,
+     "XM.Dq0n": 4,
+     "XM.Dq1": 4,
+     "XM.Du0": 4,
+     "XM.Du1": 4,
+     "XM.Du2": 4,
+     "XM.XB2.midp": 1,
+     "XM.XD1.mid1": 1,
+     "XM.XD1A.mid1": 1,
+     "XM.XD1B.mid1": 1,
+     "XM.XD2.mid1": 1,
+     "XM.XD2A.mid1": 1,
+     "XM.XD2B.mid1": 1,
+     "XM.XDQ0.mid1": 1,
+     "XM.XDQ0B.mid1": 1,
+     "XM.XDQ0N.midp": 1,
+     "XM.XDQ1.mid1": 1,
+     "XM.XDT.midp": 1,
+     "XM.XDTN.mid1": 1,
+     "XM.XFT.CKBB": 5,
+     "XM.XFT.CLKB": 7,
+     "XM.XFT.M": 7,
+     "XM.XFT.MB": 3,
+     "XM.XFT.MFB": 3,
+     "XM.XFT.S": 5,
+     "XM.XFT.SFB": 3,
+     "XM.XFTN.CKBB": 5,
+     "XM.XFTN.CLKB": 7,
+     "XM.XFTN.M": 7,
+     "XM.XFTN.MB": 3,
+     "XM.XFTN.MFB": 3,
+     "XM.XFTN.S": 5,
+     "XM.XFTN.SFB": 3,
+     "XM.XM0.mid1": 1,
+     "XM.XM0A.mid1": 1,
+     "XM.XM0B.mid1": 1,
+     "XM.XM1.mid1": 1,
+     "XM.XM1A.mid1": 1,
+     "XM.XM1B.mid1": 1,
+     "XM.XM2.mid1": 1,
+     "XM.XM2A.mid1": 1,
+     "XM.XM2B.mid1": 1,
+     "XM.XN0.mid1": 1,
+     "XM.XN0A.mid1": 1,
+     "XM.XN0B.mid1": 1,
+     "XM.XN1.mid1": 1,
+     "XM.XN1A.mid1": 1,
+     "XM.XN1B.mid1": 1,
+     "XM.XN2.mid1": 1,
+     "XM.XN2A.mid1": 1,
+     "XM.XN2B.mid1": 1,
+     "XM.XQ0.CKBB": 5,
+     "XM.XQ0.CLKB": 7,
+     "XM.XQ0.M": 7,
+     "XM.XQ0.MB": 3,
+     "XM.XQ0.MFB": 3,
+     "XM.XQ0.S": 5,
+     "XM.XQ0.SFB": 3,
+     "XM.XQ0B.CKBB": 5,
+     "XM.XQ0B.CLKB": 7,
+     "XM.XQ0B.M": 7,
+     "XM.XQ0B.MB": 3,
+     "XM.XQ0B.MFB": 3,
+     "XM.XQ0B.S": 5,
+     "XM.XQ0B.SFB": 3,
+     "XM.XQ0N.CKBB": 5,
+     "XM.XQ0N.CLKB": 7,
+     "XM.XQ0N.M": 7,
+     "XM.XQ0N.MB": 3,
+     "XM.XQ0N.MFB": 3,
+     "XM.XQ0N.S": 5,
+     "XM.XQ0N.SFB": 3,
+     "XM.XQ1.CKBB": 5,
+     "XM.XQ1.CLKB": 7,
+     "XM.XQ1.M": 7,
+     "XM.XQ1.MB": 3,
+     "XM.XQ1.MFB": 3,
+     "XM.XQ1.S": 5,
+     "XM.XQ1.SFB": 3,
+     "XM.XSWN.mid1": 1,
+     "XM.XU0.CKBB": 5,
+     "XM.XU0.CLKB": 7,
+     "XM.XU0.M": 7,
+     "XM.XU0.MB": 3,
+     "XM.XU0.MFB": 3,
+     "XM.XU0.S": 5,
+     "XM.XU0.SFB": 3,
+     "XM.XU1.CKBB": 5,
+     "XM.XU1.CLKB": 7,
+     "XM.XU1.M": 7,
+     "XM.XU1.MB": 3,
+     "XM.XU1.MFB": 3,
+     "XM.XU1.S": 5,
+     "XM.XU1.SFB": 3,
+     "XM.XU2.CKBB": 5,
+     "XM.XU2.CLKB": 7,
+     "XM.XU2.M": 7,
+     "XM.XU2.MB": 3,
+     "XM.XU2.MFB": 3,
+     "XM.XU2.S": 5,
+     "XM.XU2.SFB": 3,
+     "XM.XUEQ1N.mid1": 1,
+     "XM.XUREL.midp": 1,
+     "XM.br2": 6,
+     "XM.br2n": 3,
+     "XM.d1a": 4,
+     "XM.d1b": 4,
+     "XM.d2a": 4,
+     "XM.d2b": 4,
+     "XM.dec1": 4,
+     "XM.dec2": 4,
+     "XM.m0a": 4,
+     "XM.m0b": 4,
+     "XM.m1a": 4,
+     "XM.m1b": 4,
+     "XM.m2a": 4,
+     "XM.m2b": 4,
+     "XM.n0a": 4,
+     "XM.n0b": 4,
+     "XM.n1a": 4,
+     "XM.n1b": 4,
+     "XM.n2a": 4,
+     "XM.n2b": 4,
+     "XM.nu0": 4,
+     "XM.nu1": 4,
+     "XM.nu2": 4,
+     "XM.q0": 5,
+     "XM.q0_b": 1,
+     "XM.q0_f": 13,
+     "XM.q0n": 11,
+     "XM.q0n_b": 11,
+     "XM.q0n_q": 1,
+     "XM.q1": 5,
+     "XM.q1n": 7,
+     "XM.sw": 3,
+     "XM.swn": 4,
+     "XM.tc_i": 7,
+     "XM.tc_q": 1,
+     "XM.tcn_i": 7,
+     "XM.tcn_q": 1,
+     "XM.u0": 9,
+     "XM.u0n": 9,
+     "XM.u1": 9,
+     "XM.u1n": 7,
+     "XM.u2": 7,
+     "XM.u2n": 7,
+     "XM.ueq1": 5,
+     "XM.ueq1n": 6,
+     "XM.urel": 12,
+     "XM.ureln": 7,
+     "ckb": 7
+    },
+    "nets": [
+     {
+      "landed_on_block": true,
+      "length_um": 3541.060000000002,
+      "net": "CKL",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1398.93,
+      "net": "TC",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1359.4700000000007,
+      "net": "TCN",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1278.93,
+      "net": "XM.q0_f",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 689.62,
+      "net": "XM.urel",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1550.5700000000002,
+      "net": "XM.q0n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1256.88,
+      "net": "XM.q0n_b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 474.19000000000085,
+      "net": "A1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 263.93000000000063,
+      "net": "XA.a2n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1040.9199999999998,
+      "net": "XM.u0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 988.4300000000001,
+      "net": "XM.u0n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1339.7000000000003,
+      "net": "XM.u1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 442.1900000000006,
+      "net": "A0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 469.25000000000017,
+      "net": "A2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 515.2599999999998,
+      "net": "XA.XS1.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 362.3600000000001,
+      "net": "XA.XS1.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 274.82999999999987,
+      "net": "XA.XS2.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 251.48,
+      "net": "XA.XS2.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 459.5000000000001,
+      "net": "XA.XS3.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 260.71999999999946,
+      "net": "XA.XS3.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 210.9500000000007,
+      "net": "XA.XS4.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 242.24000000000046,
+      "net": "XA.XS4.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 229.9100000000002,
+      "net": "XA.XS5.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 269.96000000000066,
+      "net": "XA.XS5.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 174.46999999999971,
+      "net": "XA.XS6.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 205.27999999999983,
+      "net": "XA.XS6.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 321.0300000000001,
+      "net": "XA.XS7.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 205.27999999999975,
+      "net": "XA.XS7.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 310.2900000000004,
+      "net": "XFB.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 166.34000000000037,
+      "net": "XFB.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 631.04,
+      "net": "XM.XFT.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 665.8500000000001,
+      "net": "XM.XFT.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 505.19000000000017,
+      "net": "XM.XFTN.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 541.4300000000002,
+      "net": "XM.XFTN.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 253.01000000000005,
+      "net": "XM.XQ0.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 283.8200000000001,
+      "net": "XM.XQ0.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 422.9400000000001,
+      "net": "XM.XQ0B.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 472.3800000000002,
+      "net": "XM.XQ0B.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 294.59000000000015,
+      "net": "XM.XQ0N.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 325.4,
+      "net": "XM.XQ0N.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 595.8,
+      "net": "XM.XQ1.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 504.6899999999999,
+      "net": "XM.XQ1.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 464.05000000000007,
+      "net": "XM.XU0.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 288.43999999999994,
+      "net": "XM.XU0.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 615.52,
+      "net": "XM.XU1.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 602.48,
+      "net": "XM.XU1.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 482.9700000000002,
+      "net": "XM.XU2.CLKB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 513.93,
+      "net": "XM.XU2.M",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 937.5300000000001,
+      "net": "XM.q1n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 561.5600000000002,
+      "net": "XM.tc_i",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 640.4300000000003,
+      "net": "XM.tcn_i",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 908.1699999999998,
+      "net": "XM.u1n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 900.19,
+      "net": "XM.u2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 722.5200000000002,
+      "net": "XM.u2n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 577.94,
+      "net": "XM.ureln",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 498.21000000000004,
+      "net": "ckb",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 507.7800000000001,
+      "net": "XM.br2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 199.57999999999998,
+      "net": "XM.ueq1n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 483.2000000000001,
+      "net": "XA.XS1.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 413.5400000000001,
+      "net": "XA.XS1.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 127.94999999999978,
+      "net": "XA.XS1.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 193.89000000000016,
+      "net": "XA.XS2.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 263.21999999999963,
+      "net": "XA.XS2.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 261.31,
+      "net": "XA.XS2.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 404.9600000000001,
+      "net": "XA.XS3.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 461.52999999999986,
+      "net": "XA.XS3.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 456.98000000000013,
+      "net": "XA.XS3.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 187.75000000000017,
+      "net": "XA.XS4.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 212.58000000000018,
+      "net": "XA.XS4.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 260.3500000000006,
+      "net": "XA.XS4.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 181.63000000000034,
+      "net": "XA.XS5.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 242.06000000000037,
+      "net": "XA.XS5.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 240.15000000000057,
+      "net": "XA.XS5.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 142.03000000000003,
+      "net": "XA.XS6.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 176.0600000000001,
+      "net": "XA.XS6.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 174.1499999999998,
+      "net": "XA.XS6.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 135.42999999999984,
+      "net": "XA.XS7.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 176.06000000000006,
+      "net": "XA.XS7.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 174.14999999999986,
+      "net": "XA.XS7.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 411.0400000000001,
+      "net": "XA.a1n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 268.29000000000053,
+      "net": "XA.t1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 226.0100000000001,
+      "net": "XA.t7n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 307.055,
+      "net": "XCV.tail",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 271.2500000000005,
+      "net": "XFB.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 221.16000000000034,
+      "net": "XFB.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 217.23000000000013,
+      "net": "XFB.SB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 543.3799999999999,
+      "net": "XM.XFT.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 453.91000000000014,
+      "net": "XM.XFT.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 434.0300000000001,
+      "net": "XM.XFTN.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 238.9800000000002,
+      "net": "XM.XFTN.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 198.13000000000005,
+      "net": "XM.XQ0.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 232.16000000000008,
+      "net": "XM.XQ0.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 394.68,
+      "net": "XM.XQ0B.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 415.4400000000001,
+      "net": "XM.XQ0B.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 227.83000000000004,
+      "net": "XM.XQ0N.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 261.86000000000007,
+      "net": "XM.XQ0N.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 397.2900000000001,
+      "net": "XM.XQ1.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 444.45000000000005,
+      "net": "XM.XQ1.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 391.57000000000005,
+      "net": "XM.XU0.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 245.57999999999993,
+      "net": "XM.XU0.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 523.4600000000002,
+      "net": "XM.XU1.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 427.73,
+      "net": "XM.XU1.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 409.17000000000013,
+      "net": "XM.XU2.CKBB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 242.06000000000012,
+      "net": "XM.XU2.S",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 965.4200000000001,
+      "net": "XM.q0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 886.0999999999999,
+      "net": "XM.q1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 174.70000000000005,
+      "net": "XM.ueq1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 524.81,
+      "net": "XA.D1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 598.6799999999997,
+      "net": "XA.D2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 421.4999999999998,
+      "net": "XA.D3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 493.31000000000006,
+      "net": "XA.D4",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 518.7800000000003,
+      "net": "XA.D5",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 588.69,
+      "net": "XA.D6",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 353.6099999999999,
+      "net": "XA.D7",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 151.85000000000008,
+      "net": "XA.a10n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 221.11000000000018,
+      "net": "XA.a10r",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 439.34000000000015,
+      "net": "XA.l1a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 120.16999999999976,
+      "net": "XA.l1b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 150.30999999999986,
+      "net": "XA.l2a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 157.12999999999982,
+      "net": "XA.l2b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 230.86999999999995,
+      "net": "XA.l3a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 120.1699999999998,
+      "net": "XA.l3b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 192.54999999999973,
+      "net": "XA.l4a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 199.37000000000012,
+      "net": "XA.l4b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 418.87999999999994,
+      "net": "XA.l5a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 120.17000000000021,
+      "net": "XA.l5b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 150.31000000000031,
+      "net": "XA.l6a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 157.13000000000028,
+      "net": "XA.l6b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 527.1600000000001,
+      "net": "XA.t2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 514.8399999999999,
+      "net": "XA.t3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 363.1000000000001,
+      "net": "XA.t5",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 174.5100000000001,
+      "net": "XA.t6n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 231.72000000000008,
+      "net": "XCV.cmob",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 175.01999999999998,
+      "net": "XCV.te",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 575.8399999999999,
+      "net": "XM.DT",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 878.96,
+      "net": "XM.DTN",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 648.5300000000001,
+      "net": "XM.Dq0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 916.2100000000003,
+      "net": "XM.Dq0b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 602.7900000000001,
+      "net": "XM.Dq0n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 1262.6400000000003,
+      "net": "XM.Dq1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 666.53,
+      "net": "XM.Du0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 641.2299999999999,
+      "net": "XM.Du1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 875.29,
+      "net": "XM.Du2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 203.10999999999993,
+      "net": "XM.d1a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 209.93000000000015,
+      "net": "XM.d1b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 394.3500000000001,
+      "net": "XM.d2a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 130.73000000000008,
+      "net": "XM.d2b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 357.2400000000002,
+      "net": "XM.dec1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 247.81000000000006,
+      "net": "XM.dec2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 405.5699999999999,
+      "net": "XM.m0a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 130.73000000000008,
+      "net": "XM.m0b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 155.59,
+      "net": "XM.m1a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 162.4099999999999,
+      "net": "XM.m1b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 236.15000000000006,
+      "net": "XM.m2a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 162.40999999999985,
+      "net": "XM.m2b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 155.59,
+      "net": "XM.n0a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 167.69000000000017,
+      "net": "XM.n0b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 241.43000000000004,
+      "net": "XM.n1a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 157.12999999999988,
+      "net": "XM.n1b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 208.3899999999999,
+      "net": "XM.n2a",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 215.21000000000018,
+      "net": "XM.n2b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 516.6,
+      "net": "XM.nu0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 450.5600000000002,
+      "net": "XM.nu1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 360.76000000000005,
+      "net": "XM.nu2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 233.95000000000005,
+      "net": "XM.swn",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 663.0700000000002,
+      "net": "CK",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 134.84999999999997,
+      "net": "IREF",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 179.5499999999998,
+      "net": "XA.XS1.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 193.78000000000003,
+      "net": "XA.XS1.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 110.61999999999992,
+      "net": "XA.XS1.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 132.02999999999983,
+      "net": "XA.XS2.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 146.2599999999999,
+      "net": "XA.XS2.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 106.65999999999978,
+      "net": "XA.XS2.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 135.99,
+      "net": "XA.XS3.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 166.06000000000003,
+      "net": "XA.XS3.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 396.53000000000003,
+      "net": "XA.XS3.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 133.53000000000017,
+      "net": "XA.XS4.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 144.50000000000026,
+      "net": "XA.XS4.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 156.38000000000005,
+      "net": "XA.XS4.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 139.95000000000016,
+      "net": "XA.XS5.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 158.14000000000001,
+      "net": "XA.XS5.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 177.9400000000001,
+      "net": "XA.XS5.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 112.23000000000008,
+      "net": "XA.XS6.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 126.45999999999985,
+      "net": "XA.XS6.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 138.33999999999995,
+      "net": "XA.XS6.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 112.23000000000008,
+      "net": "XA.XS7.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 126.45999999999992,
+      "net": "XA.XS7.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 138.34,
+      "net": "XA.XS7.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 380.3600000000001,
+      "net": "XA.a0n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 477.42999999999995,
+      "net": "XA.s2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 532.5200000000002,
+      "net": "XA.s3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 357.6200000000001,
+      "net": "XA.s4",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 361.36,
+      "net": "XA.s5",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 537.44,
+      "net": "XA.s6",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 443.46000000000015,
+      "net": "XA.s7",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 447.9900000000002,
+      "net": "XA.t6",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 88.27000000000007,
+      "net": "XCV.d1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 188.66999999999996,
+      "net": "XCV.vb",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 169.45000000000002,
+      "net": "XCV.xin",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 106.47000000000027,
+      "net": "XFB.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 121.40000000000015,
+      "net": "XFB.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 157.0400000000002,
+      "net": "XFB.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 191.43000000000012,
+      "net": "XM.XFT.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 512.01,
+      "net": "XM.XFT.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 401.23,
+      "net": "XM.XFT.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 406.87,
+      "net": "XM.XFTN.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 416.18999999999994,
+      "net": "XM.XFTN.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 172.22000000000008,
+      "net": "XM.XFTN.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 145.89000000000004,
+      "net": "XM.XQ0.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 160.12,
+      "net": "XM.XQ0.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 172.00000000000003,
+      "net": "XM.XQ0.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 356.3,
+      "net": "XM.XQ0B.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 365.61999999999995,
+      "net": "XM.XQ0B.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 352.86,
+      "net": "XM.XQ0B.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 163.71000000000004,
+      "net": "XM.XQ0N.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 177.94,
+      "net": "XM.XQ0N.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 189.82000000000005,
+      "net": "XM.XQ0N.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 387.28999999999996,
+      "net": "XM.XQ1.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 396.6100000000001,
+      "net": "XM.XQ1.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 382.5299999999999,
+      "net": "XM.XQ1.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 153.33000000000004,
+      "net": "XM.XU0.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 164.3,
+      "net": "XM.XU0.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 176.18,
+      "net": "XM.XU0.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 374.53,
+      "net": "XM.XU1.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 385.16999999999996,
+      "net": "XM.XU1.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 373.7299999999999,
+      "net": "XM.XU1.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 360.89,
+      "net": "XM.XU2.MB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 166.0600000000001,
+      "net": "XM.XU2.MFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 177.94,
+      "net": "XM.XU2.SFB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 381.02,
+      "net": "XM.br2n",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 194.7299999999999,
+      "net": "XM.sw",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 218.04,
+      "net": "XCV.cmo",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 170.57,
+      "net": "XCV.gn",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 179.89000000000001,
+      "net": "XCV.gp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 78.54000000000008,
+      "net": "FB",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 65.52000000000004,
+      "net": "M0",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 70.79999999999998,
+      "net": "M1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 69.48000000000002,
+      "net": "M2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 84.00000000000003,
+      "net": "M3",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 71.27999999999994,
+      "net": "MC",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 38.079999999999984,
+      "net": "XA.XD7.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.80000000000004,
+      "net": "XA.XL1A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 41.959999999999894,
+      "net": "XA.XL1B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 41.95999999999989,
+      "net": "XA.XL1Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL2A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL2B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999912,
+      "net": "XA.XL2Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL3A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 51.1999999999999,
+      "net": "XA.XL3B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 51.1999999999999,
+      "net": "XA.XL3Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999898,
+      "net": "XA.XL4A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL4B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL4Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.799999999999926,
+      "net": "XA.XL5A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 43.28000000000006,
+      "net": "XA.XL5B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 43.28000000000005,
+      "net": "XA.XL5Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.80000000000004,
+      "net": "XA.XL6A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.80000000000004,
+      "net": "XA.XL6B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.800000000000026,
+      "net": "XA.XL6Y.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 39.32000000000002,
+      "net": "XA.XT1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 40.640000000000065,
+      "net": "XA.XT1.mid2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 39.32000000000002,
+      "net": "XA.XT2.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 39.32000000000001,
+      "net": "XA.XT3.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 39.32000000000002,
+      "net": "XA.XT3A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 26.200000000000003,
+      "net": "XA.XT5.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 30.16000000000004,
+      "net": "XA.XT5A.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.80000000000004,
+      "net": "XA.XT6A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.80000000000004,
+      "net": "XA.XT7N.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 36.680000000000035,
+      "net": "XA.XT7N.mid2",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 44.68000000000001,
+      "net": "XM.XB2.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 23.47999999999999,
+      "net": "XM.XD1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 23.47999999999999,
+      "net": "XM.XD1A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 23.47999999999996,
+      "net": "XM.XD1B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 44.59999999999997,
+      "net": "XM.XD2.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 242.16999999999993,
+      "net": "XM.XD2A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 44.599999999999994,
+      "net": "XM.XD2B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 49.880000000000024,
+      "net": "XM.XDQ0.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 49.880000000000024,
+      "net": "XM.XDQ0B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 38.08000000000004,
+      "net": "XM.XDQ0N.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 358.37,
+      "net": "XM.XDQ1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 24.880000000000003,
+      "net": "XM.XDT.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 44.599999999999994,
+      "net": "XM.XDTN.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 43.28000000000004,
+      "net": "XM.XM0.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 253.39,
+      "net": "XM.XM0A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 43.28000000000006,
+      "net": "XM.XM0B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XM1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XM1A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XM1B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XM2.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 81.60000000000005,
+      "net": "XM.XM2A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.439999999999998,
+      "net": "XM.XM2B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN0.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN0A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN0B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN1.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 81.60000000000005,
+      "net": "XM.XN1A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.439999999999998,
+      "net": "XM.XN1B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN2.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN2A.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 27.440000000000026,
+      "net": "XM.XN2B.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 85.56000000000003,
+      "net": "XM.XSWN.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 44.59999999999998,
+      "net": "XM.XUEQ1N.mid1",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 28.840000000000046,
+      "net": "XM.XUREL.midp",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 266.0,
+      "net": "XM.q0_b",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 96.36000000000001,
+      "net": "XM.q0n_q",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 351.99,
+      "net": "XM.tc_q",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 91.08000000000006,
+      "net": "XM.tcn_q",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 9746.419999999978,
+      "net": "VDD",
+      "routed": true,
+      "status": "routed"
+     },
+     {
+      "landed_on_block": true,
+      "length_um": 10542.890000000007,
+      "net": "VSS",
+      "routed": true,
+      "status": "routed"
+     }
+    ],
+    "planes": {
+     "horizontal": "metal2",
+     "vertical": "metal3"
+    },
+    "planner": "layout/cells/routing.py",
+    "rails": [
+     "VDD",
+     "VSS"
+    ],
+    "requested": true,
+    "single_pin_nets": [
+     "INN",
+     "INP"
+    ],
+    "status": "routed",
+    "unrouted_nets": []
+   },
    "status": "drawn",
    "subckt": "divider",
    "undrawn_devices": [],

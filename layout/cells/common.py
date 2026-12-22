@@ -12,7 +12,9 @@ model of every drawn leg keeps Metal2/Metal3 spacing to other nets before the ro
 sees the request. A cell with no MOS group whose ring would tie the substrate (the loop
 filter: `rppd` bodies on VSS, no transistors) gets a `guard_ring` substrate-tie island on
 that net instead. Blocks built without ``route`` are placement-only (block-to-block
-routing is #35; the remaining cells are follow-ups of #343).
+routing is #35); all six declared cells are routed since #665. A cell in BANDED_CELLS (the
+divider) is drawn as single-row arrays of at most BAND_ARRAY_UNITS units, stacked in bands
+BAND_WIDTH_UM wide in netlist order, and planned by routing.banded_plan.
 
 Method adapted from 2AMLogic/sg13g2-pll layout/bin/pll_layout.py @ e71ff61 (netlist reader,
 hierarchy flattening, (class, W, L) grouping, klt gen / gen-compose driving). Differences:
@@ -36,7 +38,7 @@ import sys
 import klayout.db as db
 
 from . import netlist, routing
-from .routing_contract import CHANNEL_CELLS
+from .routing_contract import BANDED_CELLS, CHANNEL_CELLS
 from .netlist import PlanError, read_subckts  # noqa: F401  (re-exported)
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
@@ -93,6 +95,11 @@ METAL_TEXT_LAYERS = {
 # Metal2 spacing = 1.47 um), which the generator's default 0.82 um pitch cannot.
 ROUTE_GROUP_SPACING_UM = 10.0
 ROUTE_INTERIOR_CHANNEL_UM = 2.0
+# Banded cells (routing_contract.BANDED_CELLS): a MOS group is drawn as single-row arrays of at
+# most this many units, in netlist order, so a gate's nfets and pfets sit in neighbouring
+# arrays of one band and its internal nets stay short; the arrays fill bands this wide.
+BAND_ARRAY_UNITS = 12
+BAND_WIDTH_UM = BLOCK_TARGET_WIDTH_UM
 # `XR a b sub rppd`: the third node is the resistor body, the p-substrate potential a
 # substrate tie must land on when no MOS ring ties it.
 RES_BODY_INDEX = 2
@@ -187,7 +194,13 @@ def _tap_net(block, flav, w, l, mem, flavors=TAP_RING_FLAVORS):
     return bulks[0]
 
 
-def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_rows=1, interior_channel=0.0):
+def _chunks(mem, size):
+    """`mem` in runs of at most `size` units (one run when size is 0)."""
+    return [mem[i:i + size] for i in range(0, len(mem), size)] if size else [mem]
+
+
+def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_rows=1, interior_channel=0.0,
+         array_units=0):
     """Group leaf devices into klt gen requests. Each unit gets the device's nets.
 
     hbt_split_bases: HBT base nets (e.g. a tank-loading input pair) whose units are pulled out
@@ -197,7 +210,12 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
     3x43 as 127 units + 2 dummies instead of collapsing to 1x127). Routed HBT groups keep these slots empty in
     the composed cell (_vacate_split_slots).
     interior_channel (routed cells) reserves a metal-free channel inside mos arrays.
+    array_units (banded cells) draws a MOS group as single-row arrays of at most that many
+    units and a resistor group as one array per unit: every terminal then has an escape
+    column of its own (two resistors side by side put a B and an A column 0.08 um apart).
+    Each group records `seq`, the netlist position of its first unit, which orders the bands.
     """
+    seq = {id(d): i for i, d in enumerate(devices)}
     mos, res, caps, hbt = {}, {}, {}, {}
     for d in devices:
         who, p = d["path"], d["params"]
@@ -217,29 +235,32 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
         else:
             caps.setdefault((_num(p, "w", who), _num(p, "l", who)), []).extend([d] * n)
     groups = []
-    for (flav, w, l, ng), mem in sorted(mos.items()):
-        rows = max(r for r in range(1, math.isqrt(len(mem)) + 1) if len(mem) % r == 0)
-        tap_net = _tap_net(block, flav, w, l, mem, tap_flavors)
-        groups.append({
-            "id": f"{block}_{flav}_w{_slug(w)}_l{_slug(l)}" + (f"_ng{ng}" if ng > 1 else ""),
-            "generator": "mos_array", "klass": flav, "count": len(mem),
-            "params": {"w_um": w, "l_um": l, "fingers": ng, "rows": rows, "cols": len(mem) // rows,
-                       "dummy": 0, "flavor": flav, "voltage_flavor": VOLTAGE_FLAVOR,
-                       "topology": "array", "gate_contact": True,
-                       **({"dogbone_terminals": True} if w < MOS_W_FLOOR_UM else {}),
-                       **({"add_guard_ring": True} if tap_net is not None else {}),
-                       **({"interior_channel_um": interior_channel} if interior_channel else {})},
-            **({"tap_net": tap_net} if tap_net is not None else {}),
-            "terminals": [{"port": f"U{i}_{t}", "net": m["nets"][k], "unit": m["path"]}
-                          for i, m in enumerate(mem) for k, t in enumerate("DGS")],
-        })
+    for (flav, w, l, ng), group in sorted(mos.items()):
+        parts = _chunks(group, array_units)
+        for part, mem in enumerate(parts):
+            rows = 1 if array_units else max(r for r in range(1, math.isqrt(len(mem)) + 1) if len(mem) % r == 0)
+            tap_net = _tap_net(block, flav, w, l, mem, tap_flavors)
+            groups.append({
+                "id": f"{block}_{flav}_w{_slug(w)}_l{_slug(l)}" + (f"_ng{ng}" if ng > 1 else "")
+                      + (f"_a{part:02d}" if len(parts) > 1 else ""),
+                "generator": "mos_array", "klass": flav, "count": len(mem),
+                "params": {"w_um": w, "l_um": l, "fingers": ng, "rows": rows, "cols": len(mem) // rows,
+                           "dummy": 0, "flavor": flav, "voltage_flavor": VOLTAGE_FLAVOR,
+                           "topology": "array", "gate_contact": True,
+                           **({"dogbone_terminals": True} if w < MOS_W_FLOOR_UM else {}),
+                           **({"add_guard_ring": True} if tap_net is not None else {}),
+                           **({"interior_channel_um": interior_channel} if interior_channel else {})},
+                **({"tap_net": tap_net} if tap_net is not None else {}),
+                "terminals": [{"port": f"U{i}_{t}", "net": m["nets"][k], "unit": m["path"]}
+                              for i, m in enumerate(mem) for k, t in enumerate("DGS")],
+            })
     for flav, mem in sorted(hbt.items()):
         split = [m for m in mem if m["nets"][1] in hbt_split_bases]
         keep = [m for m in mem if m["nets"][1] not in hbt_split_bases]
         if split and not keep:
             raise PlanError(f"{block}: every {flav} unit would be split off {hbt_split_bases}")
         n_pos = len(keep) + len(split)
-        rows = max(r for r in range(1, math.isqrt(n_pos) + 1) if n_pos % r == 0)
+        rows = 1 if array_units else max(r for r in range(1, math.isqrt(n_pos) + 1) if n_pos % r == 0)
         groups.append({
             "id": f"{block}_hbt_{flav.lower()}",
             "generator": "bjt_array", "klass": flav, "count": len(keep),
@@ -259,19 +280,21 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
                 "terminals": [{"port": f"Q1_{t}", "net": m["nets"][k], "unit": m["path"]}
                               for k, t in enumerate("CBE")],
             })
-    for (flav, w, l), mem in sorted(res.items()):
-        groups.append({
-            "id": f"{block}_res{flav}_w{_slug(w)}_l{_slug(l)}",
-            "generator": "res_array", "klass": flav, "count": len(mem),
-            # res_rows=2 folds a multi-unit group boustrophedon (R1 mirrored above R0), so
-            # one net's A/B pads never sit on the same row as a neighbour's: a Manhattan
-            # escape from one row then cannot run along a foreign pad (routed cells only;
-            # placement-only cells keep the committed single-row geometry).
-            "params": {"length_um": l, "width_um": w, "num": len(mem), "dummy": 0, "rows": res_rows,
-                       "flavor": flav},
-            "terminals": [{"port": f"R{i}_{t}", "net": m["nets"][k], "unit": m["path"]}
-                          for i, m in enumerate(mem) for k, t in enumerate("AB")],
-        })
+    for (flav, w, l), group in sorted(res.items()):
+        parts = _chunks(group, 1 if array_units else 0)
+        for part, mem in enumerate(parts):
+            groups.append({
+                "id": f"{block}_res{flav}_w{_slug(w)}_l{_slug(l)}" + (f"_a{part:02d}" if len(parts) > 1 else ""),
+                "generator": "res_array", "klass": flav, "count": len(mem),
+                # res_rows=2 folds a multi-unit group boustrophedon (R1 mirrored above R0), so
+                # one net's A/B pads never sit on the same row as a neighbour's: a Manhattan
+                # escape from one row then cannot run along a foreign pad (routed cells only;
+                # placement-only cells keep the committed single-row geometry).
+                "params": {"length_um": l, "width_um": w, "num": len(mem), "dummy": 0, "rows": res_rows,
+                           "flavor": flav},
+                "terminals": [{"port": f"R{i}_{t}", "net": m["nets"][k], "unit": m["path"]}
+                              for i, m in enumerate(mem) for k, t in enumerate("AB")],
+            })
     for (w, l), mem in sorted(caps.items()):
         groups.append({
             "id": f"{block}_cmim_w{_slug(w)}_l{_slug(l)}",
@@ -286,6 +309,11 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
     # -- which build_block keys reports, origins and explicit_origins by, silently
     # collapsing them. Refuse here; one check over every assembled id covers the
     # mos/res/cap paths too.
+    members = {}
+    for d in devices:
+        members[d["path"]] = min(members.get(d["path"], len(devices)), seq[id(d)])
+    for g in groups:
+        g["seq"] = min(members[t["unit"]] for t in g["terminals"])
     dupes = {gid for gid, n in Counter(g["id"] for g in groups).items() if n > 1}
     if dupes:
         units = {gid: sorted({t["unit"] for g in groups if g["id"] == gid for t in g["terminals"]})
@@ -326,6 +354,23 @@ def shelf_pack(sizes, width, gap):
     return org
 
 
+
+
+def band_pack(groups, reports, width, gap):
+    """Bands of a banded cell: ([[group id, ...] bottom band first], {group id: origin}).
+    Groups keep their order and fill each band west to east, bounding boxes `gap` apart,
+    every origin at y = 0 (routing.banded_plan stacks the bands)."""
+    rows, org, x = [[]], {}, 0.0
+    for g in groups:
+        b = reports[g["id"]]["bbox_um"]
+        w = b["x1"] - b["x0"]
+        if rows[-1] and x + w > width:
+            rows.append([])
+            x = 0.0
+        org[g["id"]] = {"x": round(round((x - b["x0"]) / routing.GRID_UM) * routing.GRID_UM, 3), "y": 0.0}
+        rows[-1].append(g["id"])
+        x += w + gap
+    return rows, org
 
 
 def _text_purpose(gid, port, net, drawing):
@@ -553,11 +598,14 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     subckts = read_subckts(netlist)
     ports = subckts[subckt]["ports"]
     devices = flatten(subckts, subckt)
+    banded = route and cell in BANDED_CELLS
     groups = plan(cell, devices, hbt_split_bases,
                   tap_flavors=ROUTE_TAP_RING_FLAVORS if route else TAP_RING_FLAVORS,
-                  res_rows=(2 if route else 1) if res_rows is None else res_rows,
-                  interior_channel=ROUTE_INTERIOR_CHANNEL_UM if route else 0.0)
+                  res_rows=(2 if route and not banded else 1) if res_rows is None else res_rows,
+                  interior_channel=ROUTE_INTERIOR_CHANNEL_UM if route else 0.0,
+                  array_units=BAND_ARRAY_UNITS if banded else 0)
     channel = route and cell in CHANNEL_CELLS
+    single_row = channel or banded      # every MOS terminal has its own escape column
     if channel:
         # Give each MOS terminal its own escape column.
         for g in groups:
@@ -566,6 +614,8 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     if route:
         tie = _substrate_tie(cell, devices, {g.get("tap_net") for g in groups})
         if tie is not None:
+            if banded:
+                raise PlanError(f"{cell}: a banded cell has no place for a substrate-tie island on {tie['tap_net']}")
             groups.append(tie)
     undrawn = [{"device": d["path"], "model": d["model"], "nets": d["nets"],
                 "params": d["params"], "reason": UNDRAWN_MODELS[d["model"]]}
@@ -579,7 +629,10 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     # Prefer groups driving the named inputs first.
     def first_rank(g):
         return 0 if any(t["net"] in input_first and t["port"].split("_")[1] in ("G", "B") for t in g["terminals"]) else 1
-    groups.sort(key=lambda g: (first_rank(g), g["id"]))
+    if banded:
+        groups.sort(key=lambda g: (g["seq"], g["id"]))    # netlist order: a gate's arrays stay neighbours
+    else:
+        groups.sort(key=lambda g: (first_rank(g), g["id"]))
 
     reports, compose_blocks, cmds, refused = {}, [], [], []
     for g in groups:
@@ -616,7 +669,10 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     for g in groups:
         b = reports[g["id"]]["bbox_um"]
         sizes.append((g["id"], b["x1"] - b["x0"], b["y1"] - b["y0"]))
-    if channel:
+    rows = None
+    if banded:
+        rows, origins = band_pack(groups, reports, BAND_WIDTH_UM, GROUP_SPACING_UM)
+    elif channel:
         # Keep escape columns distinct across arrays. Fold the long pull-up resistor
         # onto a shelf above them, with its west pin offset from the capacitor pin.
         resistors = {g["id"] for g in groups if g["generator"] == "res_array"}
@@ -649,11 +705,16 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
            "options": {"cell_name": cell, "output": f"{cell}.raw.gds"}}
     routing_rec, metal = None, None
     if route:
-        blocks = pin_table(groups, reports, origins, channel=channel, out_dir=out_dir)
+        blocks = pin_table(groups, reports, origins, channel=single_row, out_dir=out_dir)
         order = sorted(blocks, key=lambda b: blocks[b].x0)
         rails = {g["tap_net"] for g in groups if "tap_net" in g}
         y_top = max(b.y1 for b in blocks.values())
-        if channel:
+        if banded:
+            conn, rejected, metal, lift = routing.banded_plan([[blocks[gid] for gid in row] for row in rows])
+            for row, base in zip(rows, lift):
+                for gid in row:
+                    origins[gid]["y"] = round(base, 3)
+        elif channel:
             conn, rejected, metal = routing.channel_plan(blocks, y_top)
         else:
             conn, rejected, metal = routing.plan(blocks, order, rails, y_top)
@@ -674,7 +735,8 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
         routing_rec = {"requested": True, "planner": "layout/cells/routing.py",
                        "planes": {"vertical": routing.V_ROLE, "horizontal": routing.H_ROLE},
                        "interior_channel_um": ROUTE_INTERIOR_CHANNEL_UM,
-                       "group_gap_um": ROUTE_GROUP_SPACING_UM,
+                       "group_gap_um": GROUP_SPACING_UM if banded else ROUTE_GROUP_SPACING_UM,
+                       **({"bands": len(rows), "array_units": BAND_ARRAY_UNITS} if banded else {}),
                        "rails": sorted(rails),
                        "legs": {n: len(e["legs"]) for n, e in sorted(conn.items())},
                        "single_pin_nets": sorted(n for n, e in conn.items() if len(e["pins"]) < 2),
@@ -706,7 +768,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     # Stamp port labels on a drawn terminal of each port net (SG13G2 metal text purpose /25).
     # A routed cell takes the terminal with the most clear ground (#343).
     sites = port_net_label_sites(groups, reports, origins, ports, clear=route,
-                                 metal=metal if route else None, tap_port="TAP_W" if channel else "TAP_N")
+                                 metal=metal if route else None, tap_port="TAP_W" if single_row else "TAP_N")
     missing = [p for p in ports if p not in sites]
     ly = db.Layout()
     ly.read(os.path.join(out_dir, f"{cell}.raw.gds"))

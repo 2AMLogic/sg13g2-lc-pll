@@ -57,25 +57,13 @@
     "finding_count": 0
   },
   "body_verification": {
-    "status": "unverified",
+    "status": "verified",
     "reason": null,
-    "device_classes": [
-      "nfet",
-      "pfet"
-    ],
-    "device_count": 658,
+    "device_classes": [],
+    "device_count": 0,
     "inspected_count": 658,
-    "findings": [
-      {
-        "class": "nfet",
-        "device_count": 329
-      },
-      {
-        "class": "pfet",
-        "device_count": 329
-      }
-    ],
-    "finding_count": 2
+    "findings": [],
+    "finding_count": 0
   },
   "device_parameter_coverage": [
     {
@@ -215,10 +203,9 @@
     }
   ],
   "mismatches_omitted": false,
-  "mismatch_count": 23,
+  "mismatch_count": 21,
   "error_count": 14,
   "category_counts": {
-    "device.body_unverified": 2,
     "device.geometry_not_compared": 3,
     "device.placeholder_value": 3,
     "reference.unresolved_subckt_call": 1,
@@ -231,7 +218,7 @@
   },
   "counts": {
     "nets": {
-      "layout": 1996,
+      "layout": 311,
       "reference": 19,
       "matched": 0
     },
@@ -241,15 +228,13 @@
       "matched": 0
     },
     "pins": {
-      "layout": 15,
+      "layout": 14,
       "reference": 14,
       "matched": 0
     }
   },
   "pin_set_difference": {
-    "deck_synthesized_layout_pins": [
-      "vsubs"
-    ],
+    "deck_synthesized_layout_pins": [],
     "layout_only_pins": [],
     "layout_only_pins_count": 0,
     "layout_only_pins_truncated": false,
@@ -321,7 +306,7 @@
     {
       "layer": 50,
       "datatype": 22,
-      "shapes": 1343
+      "shapes": 1340
     },
     {
       "layer": 50,
@@ -341,7 +326,7 @@
     {
       "layer": 67,
       "datatype": 22,
-      "shapes": 1210
+      "shapes": 1135
     },
     {
       "layer": 67,
@@ -400,7 +385,7 @@
     "engine": "klayout",
     "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6",
+    "layout_sha256": "d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
     "reference_sha256": "f3ff0cd810385e360b4a9a89a63bde330dcf252837da953618981ec48258bc64",
     "extracted_netlist": null
   },
@@ -416,46 +401,12 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6",
+      "content_hash": "sha256:d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
       "role": "layout"
     },
     "klayout_version_mismatch": false
   },
   "mismatches": [
-    {
-      "category": "device.body_unverified",
-      "severity": "warning",
-      "description": "329 NMOS device body terminal(s) were compared against the 'vsubs' deck-synthesized substrate net, not a real schematic net -- either no substrate-tap geometry is drawn, or the drawn tap's net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VSS, to resolve it; see docs/cli/extract.md, \"Coverage\")",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": null,
-        "class": "nfet"
-      },
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "device.body_unverified",
-      "severity": "warning",
-      "description": "329 PMOS device body terminal(s) were compared against an anonymous, KLayout-synthesized well net, not a real schematic net -- either no drawn or derived well-tap geometry exists, or the tap-connected net carries no name label (a body resolves only to a *named* net; label the tap-connected conductor, e.g. VDD, to resolve it; see docs/cli/extract.md, \"Coverage\")",
-      "side": "layout",
-      "net": null,
-      "device": {
-        "layout": null,
-        "reference": null,
-        "class": "pfet"
-      },
-      "property": null,
-      "details": null,
-      "circuit": null,
-      "instance": null,
-      "subcircuit": null
-    },
     {
       "category": "device.geometry_not_compared",
       "severity": "warning",

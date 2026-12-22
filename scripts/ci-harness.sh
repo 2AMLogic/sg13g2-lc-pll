@@ -15,6 +15,7 @@ cd "${ROOT}"
 bash scripts/test-py-compile.sh
 bash scripts/test-spec-index.sh
 python3 -I scripts/layout_cells_check.py routing "${ROOT}"   # committed routing record per declared routed cell (#350; PDK-free)
+python3 -I scripts/layout_cells_check.py bands "${ROOT}"   # the banded planner on a synthetic four-band cell (#665; PDK-free)
 bash scripts/test-lib-expect.sh   # before its consumers: it decides whether their cases count
 bash scripts/test-lib-layout-vco.sh   # the VCO subtree clip-and-diff check both layout harnesses score through, over a stub klt
 python3 -m pytest -q -p no:cacheprovider scripts/test_lvs_replay.py

@@ -133,6 +133,12 @@ expect "translated VCO ground label with intact tie connects" ok \
 expect "NEG translated VCO ground label with cut tie refused" \
   "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground_cut.gds"
+# #665: a pin tower pad that reaches a neighbouring leg inside a routed cell joins two of that
+# cell's nets. It is not a DRC violation and the pin probes still pass. The fixture is the pad the
+# router drew at the prescaler's MC pin before it chose the pad per plane.
+expect "NEG pin tower pad joining two prescaler nets refused" \
+  "refuse:conductor-check: lcpll_prescaler conductors are joined at top level: .*MC .*; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/mc_tower_short.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
