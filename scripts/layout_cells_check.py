@@ -1158,7 +1158,22 @@ def cmd_emitters(root, scratch):
           and db.Region(top.shapes(via1)).is_empty())
     print(("PASS" if ok else "FAIL") + f" emitters: {plates.count()} PDK plates, {metal.count()} routed Metal2 "
           f"component(s), {top.shapes(via1).size()} added Via1 cuts, unrouted {route['unrouted_nets']}")
-    return 0 if ok else 1
+    bad = 0 if ok else 1
+
+    # The compose cell of a bjt_array block declares the block's own bbox as its one navigable
+    # region (#665): without it gen-compose measures a between-block escape's run inside the
+    # array against its pin's edge margin and refuses every emitter escape. The generator
+    # report's own empty list is the negative control.
+    def navigable(cell):
+        b = cell["bbox_um"]
+        return cell.get("navigable_regions") == [{"x0_um": b["x0"], "y0_um": b["y0"], "x1_um": b["x1"], "y1_um": b["y1"]}]
+
+    with open(os.path.join(scratch, "pair.compose.json")) as f:
+        hbt = [b["cell"] for b in json.load(f)["blocks"] if "cell" in b]
+    ok = len(hbt) == 1 and navigable(hbt[0]) and not navigable({**hbt[0], "navigable_regions": []})
+    print(("PASS" if ok else "FAIL") + f" emitters: {len(hbt)} bjt_array compose cell(s), navigable region "
+          f"{hbt[0].get('navigable_regions') if hbt else None}; the generator's empty list is refused")
+    return bad + (0 if ok else 1)
 
 
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),

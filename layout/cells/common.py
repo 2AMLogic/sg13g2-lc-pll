@@ -417,12 +417,23 @@ def _hbt_routing_cell(g, rep):
     The PDK's Via1 cuts already connect these plates to the reported Metal1 emitter pins.
     Keep the reported pin centres and directions. _hbt_obstacles verifies each active
     emitter sits on its own drawn plate before the plan is used.
+
+    The block's interior is declared navigable. The PDK HBT draws nothing on Metal3 and on
+    Metal2 only the emitter plates, and the rectangle model holds every terminal landing,
+    those plates and every leg's spacing, so the part of a between-block escape that runs
+    inside the array is checked there. Without the declaration gen-compose measures that
+    part against its own pin's edge margin (the distance to the block edge the port faces)
+    and refuses every emitter escape: B, E and C share a column, so an emitter can only
+    leave sideways, across more of the block than its margin allows (#665). gen-compose
+    already exempts the same-block legs of that array.
     """
     emitters = {t["port"] for t in g["terminals"] if t["port"].endswith("_E")}
     layer, datatype = HBT_PLATE_LAYER
     ports = [{**p, "layer": {"layer": layer, "datatype": datatype}} if p["name"] in emitters else p
              for p in rep["ports"]]
-    cell = {k: rep[k] for k in ("gds_path", "cell_name", "bbox_um", "navigable_regions") if k in rep}
+    cell = {k: rep[k] for k in ("gds_path", "cell_name", "bbox_um") if k in rep}
+    b = rep["bbox_um"]
+    cell["navigable_regions"] = [{k + "_um": b[k] for k in ("x0", "y0", "x1", "y1")}]
     return {**cell, "ports": ports}
 
 

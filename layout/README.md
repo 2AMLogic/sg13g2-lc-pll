@@ -146,6 +146,28 @@ In that scratch trial, `klt gen-compose` returned exit 3 and reported 128 of 138
 `X89.XS1.XM.t`, `reref`, and `d1`, `d2`, `f1`, and `f2` under each of `X89.XS1.XEF` and `X89.XS2.XEF`.
 Completing the route, per-cell LVS with HBT coverage, and regenerating the integrated stream remain open under #665.
 
+**The compose refusal is closed; the cell is not yet DRC-clean.** The ten legs above all leave an HBT emitter, and
+gen-compose refused each on its block-crossing guard: the escape's run inside the array exceeded the emitter port's
+edge margin (its distance to the block edge the port faces), or crossed the half of the block behind the port. B, E and C
+share a column, so an emitter can only leave sideways. `common._hbt_routing_cell` now declares the array's own bbox as
+the block's one navigable region (same toolchain, base `c1f3e24`, 2026-12-22): the PDK HBT draws nothing on Metal3 and
+on Metal2 only the emitter plates, which stay obstacles in the rectangle model, and gen-compose already exempts the
+same-block legs of that array. The same trial then composes 138 of 138 nets in about 35 s (cell 466.5 x 165.7 um,
+77282.0 um2). `scripts/layout_cells_check.py emitters` pins the declaration and refuses the generator's empty list.
+
+Standalone `klt drc` on that cell (`lcpll_prescaler.gds --deck sg13g2 --engine both --pdk sg13g2`) is **not** clean:
+7 curated violations (`metal2.space.1` 2, `via2.width.1` 4, `via2.space.1` 1; native 9: `M2.b` 4, `V2.a` 4, `V2.b` 1),
+in two kinds the planner does not model:
+- a net's Metal2 leg runs beside its own emitter plate with a gap under 0.21 um (0.205 um below the plate of the input
+  singleton; a via landing 0.15 um from a plate in the array). `_Metal.free()` exempts a net's own metal from spacing,
+  so the planner does not see the notch. Binding the plate for its own net in `free()` alone is not enough: the maze
+  tests each segment and not the landing pads a plane change draws, and the same trial then fails with
+  `Q10_E (X89.XMCL.d1): no leg covers this pin`.
+- two via ladders of one leg land closer than the Via2 minimum space: 0.11 um and 0.29 um apart at resistor terminals,
+  and one 0.29 um from the pin's own via stack. The maze does not know where its path changes plane.
+
+The prescaler and divider therefore stay placement-only; no committed cell, stream or envelope changed with this step.
+
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
 `~/share/pdk/ihp-sg13g2` (IHP Open PDK `v0.3.0`, extracted without `.git`; all 9 SPICE model libraries match
