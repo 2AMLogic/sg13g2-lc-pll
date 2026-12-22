@@ -14,6 +14,7 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
                                         obstacles, the detour trunk, a terminal stubbed at a right angle
                                         and the per-rectangle spacing test (#665); pure python
   endpoints <root> <scratch>            render turned endpoints with gen-compose and check metal clearance
+  emitters  <root> <scratch>            join two emitters on a PDK-generated npn13G2v array
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
                                         a partial fresh routing record is refused, a placement-only
                                         compose exit 3 fails; needs klayout, no PDK or klt
@@ -985,9 +986,40 @@ def cmd_endpoints(root, scratch):
     return 0 if ok else 1
 
 
+def cmd_emitters(root, scratch):
+    """Route one EE leg through build_block and inspect the resulting SG13G2 metal and cuts."""
+    _setup(root)
+    import klayout.db as db
+    from cells import common
+
+    os.makedirs(scratch, exist_ok=True)
+    netlist = os.path.join(scratch, "pair.spice")
+    with open(netlist, "w") as f:
+        f.write(".subckt pair C1 B1 EE C2 B2 VSS\n"
+                "XQ1 C1 B1 EE VSS npn13G2v Nx=1\n"
+                "XQ2 C2 B2 EE VSS npn13G2v Nx=1\n"
+                ".ends pair\n")
+    rec = common.build_block("pair", "pair", netlist, scratch, route=True)
+    route = rec["routing"]
+    layout = db.Layout()
+    layout.read(os.path.join(scratch, "pair.gds"))
+    top = layout.cell("pair")
+    metal2, via1 = layout.layer(10, 0), layout.layer(19, 0)
+    array = next(top.each_inst()).cell
+    plates = db.Region(array.begin_shapes_rec(metal2)).merged()
+    cuts = db.Region(array.begin_shapes_rec(via1))
+    metal = db.Region(top.begin_shapes_rec(metal2)).merged()
+    ok = (route["status"] == "routed" and route["unrouted_nets"] == [] and route["legs"].get("EE") == 1
+          and plates.count() == 2 and plates.not_interacting(cuts).is_empty() and metal.count() == 1
+          and db.Region(top.shapes(via1)).is_empty())
+    print(("PASS" if ok else "FAIL") + f" emitters: {plates.count()} PDK plates, {metal.count()} routed Metal2 "
+          f"component(s), {top.shapes(via1).size()} added Via1 cuts, unrouted {route['unrouted_nets']}")
+    return 0 if ok else 1
+
+
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),
             "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1),
-             "hbt": (cmd_hbt, 1), "endpoints": (cmd_endpoints, 2)}
+            "hbt": (cmd_hbt, 1), "endpoints": (cmd_endpoints, 2), "emitters": (cmd_emitters, 2)}
 
 
 def main(argv):

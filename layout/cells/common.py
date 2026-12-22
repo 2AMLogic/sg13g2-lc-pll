@@ -411,6 +411,21 @@ def _substrate_tie(block, devices, ring_nets):
 HBT_PLATE_LAYER = (10, 0)       # Metal2: the npn13G2V PDK cell draws its emitter plate on it
 
 
+def _hbt_routing_cell(g, rep):
+    """Declare the generated GDS as a compose cell with access on its existing emitter plates.
+
+    The PDK's Via1 cuts already connect these plates to the reported Metal1 emitter pins.
+    Keep the reported pin centres and directions. _hbt_obstacles verifies each active
+    emitter sits on its own drawn plate before the plan is used.
+    """
+    emitters = {t["port"] for t in g["terminals"] if t["port"].endswith("_E")}
+    layer, datatype = HBT_PLATE_LAYER
+    ports = [{**p, "layer": {"layer": layer, "datatype": datatype}} if p["name"] in emitters else p
+             for p in rep["ports"]]
+    cell = {k: rep[k] for k in ("gds_path", "cell_name", "bbox_um", "navigable_regions") if k in rep}
+    return {**cell, "ports": ports}
+
+
 def _hbt_obstacles(g, rep, o, out_dir):
     """[(plane, net, rects)]: the metal inside each unit of a `bjt_array` group on the
     PDK HBT's emitter plate layer (npn13G2V draws its emitter on Metal2, a 2.34 x 1.56 um
@@ -419,26 +434,23 @@ def _hbt_obstacles(g, rep, o, out_dir):
     every other net's leg must keep off it, which the rectangle model cannot know unless
     the plate is in it (#665)."""
     ly = db.Layout()
-    ly.read(os.path.join(out_dir, f"{g['id']}.gds"))
-    li = ly.find_layer(*HBT_PLATE_LAYER)
-    if li is None:
-        return []
+    ly.read(os.path.join(out_dir, rep["gds_path"]))
+    plates = db.Region(ly.cell(rep["cell_name"]).begin_shapes_rec(ly.layer(*HBT_PLATE_LAYER)))
     pos = {p["name"]: p for p in rep["ports"]}
-    emitters = [(t["net"], pos[t["port"]]["x_um"], pos[t["port"]]["y_um"])
-                for t in g["terminals"] if t["port"].endswith("_E") and t["port"] in pos]
-    plates, out = {}, []
-    for inst in ly.cell(g["id"]).each_inst():
-        cell = inst.cell
-        if cell.cell_index() not in plates:
-            region = db.Region(cell.begin_shapes_rec(li)).merged()
-            plates[cell.cell_index()] = [p.bbox() if isinstance(p.bbox(), db.DBox)
-                                         else p.bbox().to_dtype(ly.dbu) for p in region.each()]
-        bb = inst.dtrans * cell.dbbox()
-        net = next((n for n, x, y in emitters if bb.contains(db.DPoint(x, y))), None)
-        for plate in plates[cell.cell_index()]:
-            r = inst.dtrans * plate
-            out.append((routing.H_ROLE, net, [(r.left + o["x"], r.bottom + o["y"],
-                                               r.right + o["x"], r.top + o["y"])]))
+    nets = {t["port"]: t["net"] for t in g["terminals"] if t["port"].endswith("_E")}
+    centres = {name: db.DPoint(pos[name]["x_um"], pos[name]["y_um"]).to_itype(ly.dbu) for name in nets}
+    found, out = set(), []
+    for plate in plates.each_merged():
+        pins = [name for name, point in centres.items() if plate.inside(point)]
+        if len(pins) > 1:
+            raise PlanError(f"{g['id']}: emitters {pins} share one Metal2 plate")
+        found.update(pins)
+        net = nets[pins[0]] if pins else None
+        r = plate.bbox().to_dtype(ly.dbu)
+        out.append((routing.H_ROLE, net, [(r.left + o["x"], r.bottom + o["y"],
+                                           r.right + o["x"], r.top + o["y"])]))
+    if missing := nets.keys() - found:
+        raise PlanError(f"{g['id']}: no Metal2 plate at emitters {sorted(missing)}")
     return out
 
 
@@ -527,7 +539,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
         return 0 if any(t["net"] in input_first and t["port"].split("_")[1] in ("G", "B") for t in g["terminals"]) else 1
     groups.sort(key=lambda g: (first_rank(g), g["id"]))
 
-    reports, cmds, refused = {}, [], []
+    reports, compose_blocks, cmds, refused = {}, [], [], []
     for g in groups:
         args = ["gen", g["generator"], "--pdk", PDK, "--params", json.dumps(g["params"], sort_keys=True),
                 "--cell-name", g["id"], "-o", f"{g['id']}.gds", "--format", "json"]
@@ -542,7 +554,6 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
                                 "params": d["params"], "reason": f"klt gen {g['generator']} refused: {msg}"})
             refused.append(g["id"])
             continue
-        reports[g["id"]] = rep
         cmds.append("klt " + " ".join(json.dumps(a) if " " in a or "{" in a else a for a in args))
         # bjt_array reports every drawn position, dummy refill included; mos/res groups carry
         # no dummies today, so the +dummy term is zero for them. cap_array and the substrate-tie
@@ -550,6 +561,12 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
         if rep.get("device_count", g["count"]) != g["count"] + g["params"].get("dummy", 0) \
                 and g["generator"] not in ("cap_array", "guard_ring"):
             raise RuntimeError(f"{g['id']}: drew {rep.get('device_count')} devices, planned {g['count']}")
+        if route and g["generator"] == "bjt_array":
+            rep = _hbt_routing_cell(g, rep)
+            compose_blocks.append({"id": g["id"], "cell": rep})
+        else:
+            compose_blocks.append({"id": g["id"], "generator_report": rep})
+        reports[g["id"]] = rep
 
     groups = [g for g in groups if g["id"] not in refused]
     sizes = []
@@ -584,7 +601,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
             if g["generator"] == "guard_ring":
                 origins[g["id"]] = {"x": round(east + ROUTE_GROUP_SPACING_UM, 3), "y": 0.0}
     req = {"schema": "klt.gen_compose.request/1", "pdk": {"variant": PDK},
-           "blocks": [{"id": g["id"], "generator_report": reports[g["id"]]} for g in groups],
+           "blocks": compose_blocks,
            "placement": {"strategy": "explicit", "order": [g["id"] for g in groups], "origins_um": origins},
            "options": {"cell_name": cell, "output": f"{cell}.raw.gds"}}
     routing_rec, metal = None, None

@@ -118,7 +118,14 @@ which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py f
 **Planner groundwork for the HBT cells (#665).** `layout/cells/routing.py` routes a `bjt_array` block on a track grid (`hbt_grid`):
 the PDK `npn13G2V` stacks B, E and C on one column, so a pin leaves along its stub-end row to a Metal3 column beside its unit and
 the rows between unit rows are Metal2 tracks; the emitter plate the PDK cell draws on Metal2 is read from the group's GDS and put on
-the model as an obstacle on the emitter's net (`common._hbt_obstacles`).
+the model as an obstacle on the emitter's net (`common._hbt_obstacles`). For routing, compose accesses each active
+emitter at its reported centre on that plate, using the PDK's existing Via1 connection to Metal1. Bases and collectors
+keep their reported Metal1 ports. `scripts/layout_cells_check.py emitters` routes a PDK-generated 1 × 2 array and
+checks that both plates form one Metal2 conductor with no added Via1 cuts.
+
+On a PDK-generated 2 × 12 array with the `hbt` test's net assignments, the planner emits 49 legs. Compose still
+lists 9 of 17 multi-pin nets as unrouted. Its remaining leg diagnostics report plane changes crossing the block
+or conflicting with previously routed metal. This larger array remains part of the routing work in #665.
 
 A port blocked by a neighboring landing can turn at its centre. The planner emits the centre as a waypoint so the pinned
 `gen-compose` draws the turn at the physical pin. `scripts/layout_cells_check.py endpoints` renders a turned departure and
