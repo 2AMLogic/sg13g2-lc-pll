@@ -1,9 +1,9 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 remains `unmet`.** On the shipped stream `313a9f3f…`, the subcircuit-call runset comparison
-pairs 176 devices, 71 nets and eight pins. Both top-level reports return `mismatch`. The PFD, charge pump,
-loop filter and lock detector each match their own design subcircuit (the lock detector since its resistor body
-went on `VSS`, [#677](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677), last section).
+**Item 4 remains `unmet`.** On stream `b6575b6f…`, the native subcircuit-call comparison pairs
+372 devices, 205 nets and nine pins at the top level. Both top-level reports return `mismatch`.
+The prescaler, PFD, charge pump, loop filter and lock detector each match their own subcircuit.
+The divider remains placement-only. [Prescaler comparison](#prescaler-native-comparison-665-2026-12-22)
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -25,7 +25,7 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
 
 After changing `layout/top.gds`, run the replay command from the repository root.
 Preview the request directories, tool arguments and final report paths with
-`python3 scripts/lvs_replay.py --dry-run`. It lists all 12 per-cell comparisons
+`python3 scripts/lvs_replay.py --dry-run`. It lists all 13 per-cell comparisons
 and both native top-level comparisons. The curated top-level `request.json` is
 a separate diagnostic.
 
@@ -33,15 +33,15 @@ a separate diagnostic.
 python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 ```
 
-Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `313a9f3f…`,
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `b6575b6f…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
-0.30.13 for the charge pump, divider, loop filter and prescaler, and
-`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector
+0.30.13 for the charge pump, divider, loop filter and curated prescaler requests, and
+`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector, native prescaler request
 and top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
 per-cell builds in one replay, supply a `CELL_KLT` executable that dispatches to the
-newer build in the `lcpll_pfd` and `lcpll_lockdet` request directories, and to the
-older build elsewhere. The command also uses these executables for the freshness checks.
-Each option defaults to `klt` on PATH. The three native comparisons use
+newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler
+`request.runset.json` and its corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
+Each option defaults to `klt` on PATH. The four native comparisons use
 `layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs`.
 Point `layout/build/pdk` at the IHP-Open-PDK v0.3.0 install as shown below,
 or pass `--deck-file PATH`.
@@ -633,3 +633,31 @@ layout regeneration. The four negative controls were also re-run with the newer 
 
 Item 4 stays `unmet` with #37: the per-cell lock-detector compare is now a `match`, and the integrated-top
 compare still is not.
+
+## Prescaler native comparison (#665, 2026-12-22)
+
+From `layout/lvs/cells/lcpll_prescaler`, the following request compares the cell in the shipped
+stream with `prescaler` from `design/netlist/prescaler.spice` (`add4d3b3…`).
+
+```sh
+klt lvs request.runset.json --deck-file ../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs \
+  --format json -o lcpll_prescaler.runset.lvs.json
+klt lvs --check lcpll_prescaler.runset.lvs.json
+```
+
+The IHP Open PDK v0.3.0 runset (KLayout 0.30.12, klt `0.10.10.dev246+gee6e74a21e78`)
+returns **match** in strict top-port mode. Both sides have 116 `npn13G2v` and 80 `rppd`
+after runset simplification. All 196 devices, 141 nets and eight pins pair. The layout draws
+129 active unit HBTs including the two tank-input singletons. The comparison uses the stock
+runset with no device or parameter exclusions supplied in the request. The envelope contains
+a class census but no per-parameter coverage report. The separate instance-level power check
+reports `unchecked`. [Native LVS envelope](cells/lcpll_prescaler/lcpll_prescaler.runset.lvs.json)
+
+In the routed trial with the two physical dummy HBTs, all 196 reference devices paired, but the
+runset found two extra devices, their six floating terminal nets and different connectivity on
+VSS. Keeping the slots vacant removes that discrepancy. Changing only the base of `mc_conv.XQM1`
+from `bm` to `vr` returns `mismatch` in the swapped-net control. The four earlier controls also pass.
+
+The curated requests still return `mismatch`. With `flatten_reference`, that engine pairs
+80/80 resistors, 108/141 nets and 8/8 pins. It lacks HBT extraction. All 15 committed LVS
+envelopes were replayed and freshness-checked against stream `b6575b6f…`.

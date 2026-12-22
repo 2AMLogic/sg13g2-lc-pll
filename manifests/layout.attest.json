@@ -15,7 +15,7 @@
         "check": "stream_readable",
         "role": "layout",
         "passed": true,
-        "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba"
+        "content_hash": "sha256:b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6"
       },
       {
         "check": "top_cell_non_empty",
@@ -43,7 +43,7 @@
         "path": "layout/top.gds",
         "scope": "repo"
       },
-      "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba"
+      "content_hash": "sha256:b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6"
     }
   }
 }

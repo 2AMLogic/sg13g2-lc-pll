@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Per-cell LVS negative control (#343): `klt lvs` reads `status: match` for the routed
-# lcpll_loopfilter, lcpll_cp, lcpll_pfd and lcpll_lockdet cells against their own .subckt references. A compare that
+# loop filter, charge pump, PFD, lock detector and prescaler against their own .subckt references. A compare that
 # cannot fail would not be evidence, so this control corrupts a scratch copy of each
 # reference -- ONE device card gets one of its nets swapped for another net of the same
 # subckt (a single-line edit; swapping two net NAMES token-for-token is not a control at
@@ -24,8 +24,9 @@ fail() { echo "FAIL $1"; bad=$((bad+1)); }
 negative() {  # <cell> <request (repo-relative)> <sed expr> <what>
   local cell="$1" request="${ROOT}/$2" expr="$3" what="$4"
   local swapped="${T}/${cell}.swap.spice" req="${T}/${cell}.negative.json" out="${T}/${cell}.lvs.json"
+  shift 4  # optional klt arguments, shared by the positive and negative runs
   local netlist status rc=0
-  klt lvs "${request}" --format json > "${out}" || rc=$?
+  klt lvs "${request}" "$@" --format json > "${out}" || rc=$?
   status="$(jq -er .status "${out}")"
   if [[ "${rc}" != 0 || "${status}" != match ]]; then
     fail "${cell}: original request returned ${status:-no envelope} (exit ${rc}), want match"
@@ -56,7 +57,7 @@ if not os.path.isabs(lf):
     r["layout"]["file"] = os.path.abspath(os.path.join(d, lf))
 json.dump(r, open(out, "w"), indent=2)
 PY
-  klt lvs "${req}" --format json > "${out}" || rc=$?
+  klt lvs "${req}" "$@" --format json > "${out}" || rc=$?
   status="$(jq -er .status "${out}")"
   if [[ "${rc}" == 3 && "${status}" == mismatch ]]; then
     ok "${cell}: original match; ${what} -> mismatch"
@@ -85,6 +86,12 @@ negative lcpll_pfd layout/lvs/cells/lcpll_pfd/request.flatten.json \
 negative lcpll_lockdet layout/lvs/cells/lcpll_lockdet/request.flatten.json \
   's/^XRPU VDD VWIN VSS rhigh/XRPU VDD VWIN VDD rhigh/' \
   "XRPU's body moved from VSS to VDD"
+
+# Change the base of one npn13G2v in mc_conv. The native deck extracts HBTs.
+negative lcpll_prescaler layout/lvs/cells/lcpll_prescaler/request.runset.json \
+  's/^XQM1 MCN bm t VSS/XQM1 MCN vr t VSS/' \
+  "mc_conv XQM1's base moved from bm to vr" \
+  --deck-file "${PDK_ROOT:-${ROOT}/layout/build/pdk}/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs"
 
 if [ "${bad}" = 0 ]; then echo "lvs cell negative controls: ${pass} passed, ${bad} failed"; fi
 exit $((bad > 0))

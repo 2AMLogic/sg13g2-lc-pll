@@ -83,12 +83,14 @@ PRESC_TOP_Y = -133.0
 PLACE = {
     "lcpll_prescaler": ("M0", (-123.87, PRESC_TOP_Y)),
     "lcpll_divider": ("R0", (445.0, -310.0)),
-    "lcpll_loopfilter": ("R0", (-440.0, -430.0)),
+    # The prescaler trunks reach y = -298.48. Keep the filter, its landings and
+    # the lock detector on the shelves below them.
+    "lcpll_loopfilter": ("R0", (-440.0, -495.0)),
     # The single-row PFD fits above the charge pump. Keep the wider lock detector
     # south of the loop filter and the external landing towers.
     "lcpll_pfd": ("R0", (-440.0, -175.0)),
     "lcpll_cp": ("R0", (-380.0, -230.0)),
-    "lcpll_lockdet": ("R0", (-185.0, -550.0)),
+    "lcpll_lockdet": ("R0", (-185.0, -615.0)),
 }
 # net -> list of (cell, port).
 NETS = {
@@ -111,7 +113,7 @@ ROUTED_CELLS = frozenset(declared_routed())
 # Top-level landings: labelled pads on the south edge, 20 um below the loop-filter bottom edge
 # (the lowest placed geometry). One landing per pll_top external supply/signal port; each is the
 # star base of its net, so no two endpoints of a net share conductor except at the landing itself.
-LAND_Y = -450.0
+LAND_Y = -515.0
 LANDING_X = {"REF": -420.0, "IREFCP": -320.0, "VSS": -220.0, "VDD": -120.0, "VDDV": 0.0, "LOCK": 120.0}
 # XDIV tie-offs in design/netlist/pll_top.spice: M0 M1 M2 M3 = VSS VSS VDD VDD, A0 A1 A2 = VSS VSS VDD.
 DIV_TIES = {"M0": "VSS", "M1": "VSS", "M2": "VDD", "M3": "VDD", "A0": "VSS", "A1": "VSS", "A2": "VDD"}
@@ -182,6 +184,7 @@ FINAL_HORIZONTAL = {
 # Drop to the PFD supplies and lock detector on Metal4. A horizontal approach
 # would traverse other pin towers or leave too little Metal5 spacing.
 FINAL_VERTICAL = {
+    ("VSS", "lcpll_prescaler", "VSS"),  # the horizontal approach grazes both tank-input towers
     ("VDD", "lcpll_pfd", "VDD"),
     ("VSS", "lcpll_pfd", "VSS"),
     ("VDD", "lcpll_lockdet", "VDD"),
@@ -280,7 +283,8 @@ def stack(dbu, pt, lo, hi, cell_pin=False):
     the neighbouring nets' pads in the same row, so the tower matches the cell's pad size."""
     shapes = {}
     for lv in range(lo, hi + 1):
-        if cell_pin and lv < 5:
+        # TopVia1 needs the full Metal5 enclosure at each tank input.
+        if cell_pin and lv < 5 and not (lv == 4 and hi >= 5):
             # tall, not wide: it reaches the cell's own escape metal above the pin (the
             # router lands a same-net stub there, and a square pad 0.15 um short of it is a
             # notch), while keeping the pin row's 0.5 um pad pitch to neighbouring nets

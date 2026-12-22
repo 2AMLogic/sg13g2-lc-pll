@@ -112,7 +112,7 @@
   },
   "counts": {
     "nets": {
-      "layout": 167,
+      "layout": 108,
       "reference": 9,
       "matched": 0
     },
@@ -122,15 +122,13 @@
       "matched": 0
     },
     "pins": {
-      "layout": 9,
+      "layout": 8,
       "reference": 8,
       "matched": 0
     }
   },
   "pin_set_difference": {
-    "deck_synthesized_layout_pins": [
-      "vsubs"
-    ],
+    "deck_synthesized_layout_pins": [],
     "layout_only_pins": [],
     "layout_only_pins_count": 0,
     "layout_only_pins_truncated": false,
@@ -157,7 +155,7 @@
     {
       "layer": 8,
       "datatype": 22,
-      "shapes": 1104
+      "shapes": 1109
     },
     {
       "layer": 8,
@@ -167,7 +165,7 @@
     {
       "layer": 10,
       "datatype": 22,
-      "shapes": 1040
+      "shapes": 1033
     },
     {
       "layer": 10,
@@ -182,7 +180,7 @@
     {
       "layer": 30,
       "datatype": 22,
-      "shapes": 1237
+      "shapes": 1023
     },
     {
       "layer": 30,
@@ -202,7 +200,7 @@
     {
       "layer": 50,
       "datatype": 22,
-      "shapes": 1340
+      "shapes": 1343
     },
     {
       "layer": 50,
@@ -222,7 +220,7 @@
     {
       "layer": 67,
       "datatype": 22,
-      "shapes": 1167
+      "shapes": 1210
     },
     {
       "layer": 67,
@@ -281,7 +279,7 @@
     "engine": "klayout",
     "engine_version": "0.30.13",
     "netgen_binary": null,
-    "layout_sha256": "313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
+    "layout_sha256": "b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6",
     "reference_sha256": "add4d3b39706242e478f9c4f23a7d7352a63ec877af45d953eb68eba0d78e6ca",
     "extracted_netlist": null
   },
@@ -297,7 +295,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
+      "content_hash": "sha256:b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6",
       "role": "layout"
     },
     "klayout_version_mismatch": false

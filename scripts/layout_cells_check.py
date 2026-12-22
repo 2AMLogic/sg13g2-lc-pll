@@ -949,6 +949,24 @@ def cmd_hbt(root):
     check(not metal.free(R.H_ROLE, "IB" if plate[1] != "IB" else "VDD", cross) and metal.free(R.H_ROLE, plate[1], cross),
           "hbt: the emitter plate blocks Metal2 of every other net and not its own")
 
+    emitter = next(p for p in blk.pins if p["port"].endswith("_E"))
+    exits = R._exits(metal, blk, emitter)
+    check(any(e.mid == [R._xy(emitter), (e.x, emitter["y"])] for e in exits if e.side),
+          "hbt: emitter can leave directly along its Metal2 plate")
+
+    # A Metal3 rise meets a previous 0.42 um stub along just 0.15 um of the pad.
+    # Moving its ladder along the Metal2 exit widens the shared edge to 0.42 um.
+    landings = R._Metal()
+    landings.add(R.V_ROLE, "CK", [(0.06, -0.63, 1.11, -0.21)])
+    path = [(0.0, 4.0), (0.0, 0.0, R.H_ROLE), (2.0, 0.0)]
+    ends = ({"x": 0.0, "y": 4.42}, {"x": 2.42, "y": 0.0})
+    def aligned():
+        return R._align_landings(landings, "CK", path, R.V_ROLE, *ends, R.W_PAD_UM)
+    check(aligned() == [path[0], (0.0, 0.0), (0.27, 0.0, R.H_ROLE), path[-1]],
+          "hbt: the rise reaches a full-width junction before changing plane")
+    landings.add(R.V_ROLE, "other", [(0.65, -0.21, 1.07, 0.21)])
+    check(aligned() == path, "hbt: a foreign wire blocks extending the rise")
+
     # 3. intra() on the grid: every multi-pin net is one tree of legal legs -- no two
     #    rectangles of different nets on one plane closer than the spacing.
     metal = seeded(blk)
