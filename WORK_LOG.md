@@ -10,6 +10,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-22
 
+- **PR #695**: docs: correct the south-edge landing coordinate
+- **Issue #694** (closed): Correct the south-edge landing coordinate in the layout overview
 - **PR #693**: feat(layout): route the prescaler and verify it with native LVS
 - **PR #692**: fix(layout): keep a leg's via ladders a landing pad apart
 - **PR #691**: fix(layout): declare the HBT array navigable so emitter escapes compose
