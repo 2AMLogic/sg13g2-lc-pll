@@ -594,6 +594,33 @@ def cmd_legs(root):
     print(("PASS" if ok else "FAIL") + f" NEG legs: plan() names the nets of the undrawn legs: {rejected}")
     fail += 0 if ok else 1
 
+    # The legs the retry loop leaves undrawn are placed one at a time against the metal
+    # drawn before each (#665). _resolve keeps finish()'s shape: a leg with room is a leg,
+    # one without is a (net, None) entry next to the legs already drawn.
+    def primed():
+        """model() with finish()'s pair bookkeeping set up, as the retry loop leaves it."""
+        metal, legs = model()
+        for L in legs:
+            L["pairs"], L["k"] = [(L["dep_opts"][0], L["arr_opts"][0])], 0
+        return metal, {L["net"]: L for L in legs}
+    metal, by_net = primed()
+    first = R._place(metal, blocks, order, by_net["N"], *by_net["N"]["pairs"][0], [], y_top)
+    by_net["N"]["leg"] = first
+    out = R._resolve(metal, blocks, order, {id(first): by_net["N"]}, [by_net["M"]], y_top,
+                     lambda p, rail: 0.0, lambda L: L["net"])
+    ok = [n for n, _ in out] == ["N", "M"] and all(leg is not None for _, leg in out)
+    print(("PASS" if ok else "FAIL") + f" legs: _resolve places the leg the first pass left, next to the drawn one: {len(out)} entries")
+    fail += 0 if ok else 1
+    metal, by_net = primed()
+    first = R._place(metal, blocks, order, by_net["N"], *by_net["N"]["pairs"][0], [], y_top)
+    by_net["N"]["leg"] = first
+    with mock.patch.object(R, "_leg", undrawn):
+        out = R._resolve(metal, blocks, order, {id(first): by_net["N"]}, [by_net["M"]], y_top,
+                         lambda p, rail: 0.0, lambda L: L["net"])
+    ok = out[-1] == ("M", None) and out[0][1] is first
+    print(("PASS" if ok else "FAIL") + f" NEG legs: _resolve names the leg it cannot place: {out[-1]}")
+    fail += 0 if ok else 1
+
     # #665: the fallbacks the denser loop cells need, on stubs of an mos_array block (unit
     # origin X, Y: source at X+0.21 facing west, gate at X+0.67 facing north, drain at
     # X+1.13 facing east, rows 5.32 um apart; every pad 0.42 um, so a gate pad sits 0.46 um

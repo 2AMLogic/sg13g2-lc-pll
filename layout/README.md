@@ -136,9 +136,15 @@ of a leg against nearby metal individually (the original prescaler timing fell f
 `scripts/layout_cells_check.py hbt` exercises the stacked-block escape and 25 overlapping trunks.
 
 `gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider remain placement-only.
-With `ROUTE=True`, the prescaler planner now gets past the stacked resistor rows and stops at
-`lcpll_prescaler_resrppd_w1_l7p8.R2_B` on net `X89.C1`, where no leg covers that pin. Completing the route, per-cell LVS
-with HBT coverage, and regenerating the integrated stream remain open under #665.
+With `ROUTE=True` on the prescaler (2026-12-22, `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout 0.30.13, planner about 35 s), the
+first between-block pass planned every escape before any leg was drawn, so many nets picked the same HBT-array tracks and
+`finish()` left 34 nets' legs undrawn (the planner then stopped at the first uncovered pin, `resrppd_w1_l7p8.R2_B` on
+`X89.C1`). The legs that pass leaves undrawn are now placed one at a time against the metal drawn before each
+(`routing._resolve`): nearest end pairs first, then fresh ends planned against the drawn metal, with the pending legs'
+pin stubs kept clear and one bounded rip-up of a leg that boxes a pin in. That leaves 5 undrawn nets (`VSS`,
+`X89.XC23.Q2B`, `X89.XS1.XEF.d1`, `X89.XS1.XEF.d2`, `X89.XS2.XS.t`), whose rise columns through the stacked resistor
+rows are taken; the planner refuses the cell, as it must. Completing the route, per-cell LVS with HBT coverage, and
+regenerating the integrated stream remain open under #665.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
