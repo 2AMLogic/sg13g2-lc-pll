@@ -223,83 +223,92 @@ expect "NEG timestamp-churned stream fails the attestation pin" \
   "refuse:pin-check: .* sha256 [0-9a-f]{64} != attested [0-9a-f]{64}; refusing" \
   pin_check "${T}/restamped.gds"
 
-# #413's own negative controls, on copies under ${T} (tracked evidence untouched): the stale-hash
-# fixture is the issue as found -- one nested report pinning the previous stream's digest while
-# the rest are fresh; the missing-hash fixture is an envelope with the field absent. Each must be
-# refused with the checker's own text, naming the offending file. The string-form control beside
-# them covers the other recorded shape of the layout input: after the 2026-11 refresh every
-# committed report records {"scope":"repo","path":...}, so the report-relative-string branch is
-# exercised by rewriting the top report's input to the equivalent "../top.gds" on a copy -- the
-# exact-match on the success line asserts the rewritten report was still counted: the expected
-# count is the unmodified tree's own count, taken from the same function, so a branch that silently
-# skipped the rewritten report reports one fewer, and a newly committed envelope never breaks the
-# control by changing the inventory size.
-mkdir -p "${T}/lvstale/layout" "${T}/lvsmiss/layout" "${T}/lvsstr/layout"
-cp -r "${ROOT}/layout/lvs" "${T}/lvstale/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsmiss/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsstr/layout/"
-jq '.environment.layout_sha256 = "90fecb47625c46ee680def5c9dd0b8afabb5e15310468f464d1d32fb779c91db"' \
-  "${ROOT}/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json" > "${T}/lvstale/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json"
-jq 'del(.environment.layout_sha256)' \
-  "${ROOT}/layout/lvs/cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json" \
-  > "${T}/lvsmiss/layout/lvs/cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json"
-jq '.layout = "../top.gds"' "${ROOT}/layout/lvs/top.lvs.json" > "${T}/lvsstr/layout/lvs/top.lvs.json"
+# #413's own negative controls, on a scratch tree under ${T} (tracked evidence untouched): the stale-hash
+# fixture is the issue as found -- one nested report pinning the previous stream's digest
+# (`90fecb47...`, at the time) while the rest are fresh; the missing-hash fixture is an envelope
+# with the field absent. Each must be refused with the checker's own text, naming the offending
+# file and, on drift, both hashes. Since #697 the tree is two small reports written here
+# (layout/lvs/top.lvs.json and the nested layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json) in place of
+# eight copies of layout/lvs (about 6 MB of tracked evidence each), reduced to the fields the checker
+# reads (`layout` in the {"scope":"repo","path":...} shape every committed report has recorded since
+# the 2026-11 refresh, `environment.layout_sha256`) plus the two the byte-level controls below corrupt
+# (`schema_version`, `engine`). Every control writes its bytes out directly: none edits a shipped
+# report, so none depends on how klt serialises one (the leading-zero and invalid-UTF-8 controls used
+# to be derived by text substitution on a report's pretty-printed whitespace). Every case builds a
+# fresh tree and changes ONE report (the non-report case adds one file), so a fresh sibling sits
+# beside the bad one: a checker that silently skipped the bad report would accept a tree the case
+# demands a named refusal for, or count one report too few where the case demands both.
+# The string-form control beside them covers the other recorded shape of the layout input, the
+# report-relative string every report carried before the 2026-11 refresh: it rewrites the top
+# report's input to the equivalent "../top.gds", and the exact match on the success line asserts the
+# rewritten report was still counted (2, not 1).
+LVS_STALE_SHA=90fecb47625c46ee680def5c9dd0b8afabb5e15310468f464d1d32fb779c91db
+printf -v fresh_report '{"schema_version": 3, "engine": "klayout", "layout": {"scope": "repo", "path": "layout/top.gds"}, "environment": {"layout_sha256": "%s"}}\n' "${LVS_STREAM_SHA}"
+printf -v stale_report '{"schema_version": 3, "engine": "klayout", "layout": {"scope": "repo", "path": "layout/top.gds"}, "environment": {"layout_sha256": "%s"}}\n' "${LVS_STALE_SHA}"
+printf -v relative_report '{"schema_version": 3, "engine": "klayout", "layout": "../top.gds", "environment": {"layout_sha256": "%s"}}\n' "${LVS_STREAM_SHA}"
+printf -v leading_zero_report '{"schema_version": 01, "engine": "klayout", "layout": {"scope": "repo", "path": "layout/top.gds"}, "environment": {"layout_sha256": "%s"}}\n' "${LVS_STREAM_SHA}"
+printf -v bad_utf8_report '{"schema_version": 3, "engine": "\xff", "layout": {"scope": "repo", "path": "layout/top.gds"}, "environment": {"layout_sha256": "%s"}}\n' "${LVS_STREAM_SHA}"
+lvs_two="lvs-fresh: 2 committed report(s) pin the shipped stream ${LVS_STREAM_SHA}"
+# lvs_tree <root> <top report bytes> <cell report bytes> -> a scratch repo at <root> holding exactly
+# those two reports, byte for byte
+lvs_tree() {
+  mkdir -p "${1}/layout/lvs/cells/lcpll_cp"
+  printf '%s' "${2}" > "${1}/layout/lvs/top.lvs.json"
+  printf '%s' "${3}" > "${1}/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json"
+}
+d="${T}/lvs-stale"; lvs_tree "${d}" "${fresh_report}" "${stale_report}"
 expect "NEG stale LVS layout hash refused, report named" \
-  "refuse:lvs-fresh: .*lcpll_cp\.lvs\.json pins layout sha256 90fecb47[0-9a-f]{56} != stream ${LVS_STREAM_SHA}; refusing" \
-  lvs_fresh_check "${T}/lvstale" "${LVS_STREAM_SHA}"
+  "refuse:lvs-fresh: .*lvs-stale/layout/lvs/cells/lcpll_cp/lcpll_cp\.lvs\.json pins layout sha256 ${LVS_STALE_SHA} != stream ${LVS_STREAM_SHA}; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-missing"; lvs_tree "${d}" "${fresh_report}" \
+  '{"schema_version": 3, "engine": "klayout", "layout": {"scope": "repo", "path": "layout/top.gds"}, "environment": {}}'
 expect "NEG missing LVS layout hash refused, report named" \
-  "refuse:lvs-fresh: .*lcpll_loopfilter\.lvs\.json records no environment\.layout_sha256; refusing" \
-  lvs_fresh_check "${T}/lvsmiss" "${LVS_STREAM_SHA}"
-base="$(lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}" 2>&1)"
-d="$(lvs_fresh_check "${T}/lvsstr" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
-if [ "${rc}" = 0 ] && [ "${d}" = "${base}" ] && [[ "${base}" =~ ^lvs-fresh:\ [1-9][0-9]*\ committed ]]; then
-  echo "PASS LVS input recorded as a report-relative string still resolves and counts"; pass=$((pass+1))
+  "refuse:lvs-fresh: .*lvs-missing/layout/lvs/cells/lcpll_cp/lcpll_cp\.lvs\.json records no environment\.layout_sha256; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-relative"; lvs_tree "${d}" "${relative_report}" "${fresh_report}"
+d="$(lvs_fresh_check "${d}" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
+if [ "${rc}" = 0 ] && [ "${d}" = "${lvs_two}" ]; then
+  echo "PASS LVS input recorded as a report-relative string still resolves and counts (${d})"; pass=$((pass+1))
 else
   echo "FAIL report-relative string form (rc=${rc}): ${d}"; bad=$((bad+1))
 fi
-# #419: each invalid envelope must be refused by name. Appending {} to a report makes its
-# envelope invalid, while adding {} as a separate file must preserve the baseline count.
-mkdir -p "${T}/lvsbad/layout" "${T}/lvsempty/layout" "${T}/lvsws/layout" "${T}/lvsbadtop/layout" "${T}/lvsnonrep/layout"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsbad/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsempty/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsws/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsbadtop/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsnonrep/layout/"
-printf '{ this is not json' > "${T}/lvsbad/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json"
-: > "${T}/lvsempty/layout/lvs/top.lvs.json"
-printf '\n   \n' > "${T}/lvsws/layout/lvs/top.lvs.json"
-bad_top="${T}/lvsbadtop/layout/lvs/top.lvs.json"
-printf '\n{}\n' >> "${bad_top}"
-printf '{}' > "${T}/lvsnonrep/layout/lvs/not-a-report.lvs.json"
+# #419: each invalid envelope must be refused by name. A second JSON value appended to a report
+# makes its envelope invalid, while {} added as a separate file must leave the count at both reports.
+d="${T}/lvs-malformed"; lvs_tree "${d}" "${fresh_report}" '{ this is not json'
 expect "NEG malformed LVS envelope refused as not valid JSON, report named" \
-  "refuse:lvs-fresh: .*lcpll_cp\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbad" "${LVS_STREAM_SHA}"
+  "refuse:lvs-fresh: .*lvs-malformed/layout/lvs/cells/lcpll_cp/lcpll_cp\.lvs\.json is not valid JSON; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-empty"; lvs_tree "${d}" "" "${fresh_report}"
 expect "NEG empty LVS envelope refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is empty; refusing" \
-  lvs_fresh_check "${T}/lvsempty" "${LVS_STREAM_SHA}"
+  "refuse:lvs-fresh: .*lvs-empty/layout/lvs/top\.lvs\.json is empty; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-whitespace"; lvs_tree "${d}" $'\n   \n' "${fresh_report}"
 expect "NEG whitespace-only LVS envelope refused as empty, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is empty; refusing" \
-  lvs_fresh_check "${T}/lvsws" "${LVS_STREAM_SHA}"
+  "refuse:lvs-fresh: .*lvs-whitespace/layout/lvs/top\.lvs\.json is empty; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-two-documents"; lvs_tree "${d}" "${fresh_report}"$'\n{}\n' "${fresh_report}"
 expect "NEG second JSON value in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing \(Extra data" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-sed -E 's/("schema_version": )([0-9]+)/\10\2/' "${ROOT}/layout/lvs/top.lvs.json" > "${bad_top}"
+  "refuse:lvs-fresh: .*lvs-two-documents/layout/lvs/top\.lvs\.json is not valid JSON; refusing \(Extra data" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-leading-zero"; lvs_tree "${d}" "${leading_zero_report}" "${fresh_report}"
 expect "NEG leading zero in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-LC_ALL=C sed $'s/"engine": "./"engine": "\xff/' "${ROOT}/layout/lvs/top.lvs.json" > "${bad_top}"
+  "refuse:lvs-fresh: .*lvs-leading-zero/layout/lvs/top\.lvs\.json is not valid JSON; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
+d="${T}/lvs-bad-utf8"; lvs_tree "${d}" "${bad_utf8_report}" "${fresh_report}"
 expect "NEG invalid UTF-8 in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
+  "refuse:lvs-fresh: .*lvs-bad-utf8/layout/lvs/top\.lvs\.json is not valid JSON; refusing" \
+  lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
 for invalid_number in 01 NaN Infinity -Infinity; do
-  printf '%s\n' "${invalid_number}" > "${bad_top}"
+  d="${T}/lvs-standalone"; lvs_tree "${d}" "${invalid_number}" "${fresh_report}"
   expect "NEG standalone ${invalid_number} refused before report discovery" \
-    "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-    lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
+    "refuse:lvs-fresh: .*lvs-standalone/layout/lvs/top\.lvs\.json is not valid JSON; refusing" \
+    lvs_fresh_check "${d}" "${LVS_STREAM_SHA}"
 done
-d="$(lvs_fresh_check "${T}/lvsnonrep" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
-if [ "${rc}" = 0 ] && [ "${d}" = "${base}" ]; then
-  echo "PASS a valid non-report *.lvs.json is skipped without changing the count"; pass=$((pass+1))
+d="${T}/lvs-non-report"; lvs_tree "${d}" "${fresh_report}" "${fresh_report}"
+printf '{}' > "${d}/layout/lvs/not-a-report.lvs.json"
+d="$(lvs_fresh_check "${d}" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
+if [ "${rc}" = 0 ] && [ "${d}" = "${lvs_two}" ]; then
+  echo "PASS a valid non-report *.lvs.json is skipped without changing the count (${d})"; pass=$((pass+1))
 else
   echo "FAIL non-report envelope changed the result (rc=${rc}): ${d}"; bad=$((bad+1))
 fi
