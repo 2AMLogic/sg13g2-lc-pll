@@ -10,6 +10,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-22
 
+- **PR #693**: feat(layout): route the prescaler and verify it with native LVS
+- **PR #692**: fix(layout): keep a leg's via ladders a landing pad apart
+- **PR #691**: fix(layout): declare the HBT array navigable so emitter escapes compose
 - **PR #689**: chore(loom): resync installed Loom to v0.20.165
 - **PR #686**: fix(layout): place undrawn between-block legs one at a time against the drawn metal
 - **PR #687**: chore(loom): resync installed Loom to v0.20.164
