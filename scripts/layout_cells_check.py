@@ -1071,7 +1071,97 @@ def cmd_hbt(root):
         whole = not any(R._near(r, o) for r in rects for o in others)
         same &= metal.free(plane, net, rects) == whole
     check(same, "hbt: free() per rectangle agrees with one candidate set over all rectangles (300 cases)")
+    _ladder_checks(R, check)
     return 1 if fail else 0
+
+
+def _ladder_checks(R, check):
+    """A leg's ladders stay a landing pad's width apart (#665). Pure python."""
+    import faulthandler
+
+    def spaced(wp, pins):
+        """Every plane change is a pitch from the next one and from each endpoint pin."""
+        at = [(p[0], p[1]) for p in wp if len(p) > 2]
+        pairs = list(zip(at, at[1:])) + [(q, (p["x"], p["y"])) for q in at for p in pins]
+        return all(R._cheb(p, q) >= R.LADDER_PITCH_UM - 1e-9 for p, q in pairs)
+
+    a = {"block": "arr", "port": "Q00_E", "net": "n", "x": 3.87, "y": 3.6, "dir": 90}
+    b = {"block": "arr", "port": "Q01_E", "net": "n", "x": 13.61, "y": 3.6, "dir": 90}
+    mid = [(5.0, 4.02, R.V_ROLE), (5.29, 4.02, R.H_ROLE), (9.0, 4.02), (9.0, 5.5, R.V_ROLE),
+           (13.61, 5.5), (13.61, 4.02, R.H_ROLE)]
+    path = [R._stub_end(a, R.W_PAD_UM), *mid, R._stub_end(b, R.W_PAD_UM)]
+    out = R._tidy_ladders(path, a, b)[1:-1]
+    on_grid = all(round(v / R.GRID_UM, 6) == round(round(v / R.GRID_UM), 6) for p in out for v in p[:2])
+    check(out[:4] == [(5.0, 4.02), (5.29, 4.02), (9.0, 4.02), (9.0, 5.5, R.V_ROLE)] and len(out) == 7
+          and out[5][0] == 13.61 and out[5][2] == R.H_ROLE and 4.229 < out[5][1] < 4.236
+          and out[6] == (13.61, 4.02) and on_grid,
+          "hbt: two ladders 0.29 um apart lose their detour; one 0.42 um from its pin slides to the pitch on grid")
+    check(spaced(out, (a, b)) and not spaced(mid, (a, b)),
+          "hbt: the spaced leg's ladders clear each other and both pins; the planned ones do not")
+
+    # A cell with emitter plates draws the spaced leg; one without (the committed routed
+    # cells) draws the leg as planned.
+    metal = R._Metal()
+    metal.add(R.H_ROLE, "plate", [(100.0, 100.0, 102.34, 101.56)])
+    metal.plate.update(id(r) for rs in metal.rects.values() for r in rs)
+    leg = R._leg(metal, "n", a, b, list(mid), R.W_PAD_UM, R.H_ROLE)
+    plain = R._Metal()
+    as_planned = R._leg(plain, "n", a, b, list(mid), R.W_PAD_UM, R.H_ROLE)
+    check(leg is not None and spaced(leg["waypoints_um"], (a, b)) and not any(len(p) > 2 for p in leg["waypoints_um"][1:3]),
+          "hbt: _leg draws the spaced leg in a cell with emitter plates")
+    check(as_planned is not None and as_planned["waypoints_um"][1] == [5.0, 4.02, R.V_ROLE],
+          "hbt: _leg keeps the planned ladders in a cell without emitter plates")
+
+    # A spaced leg the model refuses falls back to the planned one: completeness is not
+    # traded for the spacing. The obstacle sits a spacing above the planned leg's landing
+    # pad, inside the run the moved ladder adds.
+    slide = [(4.2, 4.02, R.V_ROLE), (4.2, 6.0, R.H_ROLE), (13.61, 6.0), (13.61, 4.02)]
+    clean = R._Metal()
+    clean.add(R.H_ROLE, "plate", [(100.0, 100.0, 102.34, 101.56)])
+    clean.plate.update(id(r) for rs in clean.rects.values() for r in rs)
+    moved = R._leg(clean, "n", a, b, list(slide), R.W_PAD_UM, R.H_ROLE)
+    blocked = R._Metal()
+    blocked.add(R.H_ROLE, "plate", [(100.0, 100.0, 102.34, 101.56)])
+    blocked.plate.update(id(r) for rs in blocked.rects.values() for r in rs)
+    blocked.add(R.H_ROLE, "x", [(4.05, 4.45, 4.3, 4.5)])
+    fell_back = R._leg(blocked, "n", a, b, list(slide), R.W_PAD_UM, R.H_ROLE)
+    check(moved is not None and moved["waypoints_um"][1] == [4.2, 4.02]
+          and moved["waypoints_um"][2][0] == 4.2 and 4.229 < moved["waypoints_um"][2][1] < 4.236
+          and moved["waypoints_um"][2][2] == R.V_ROLE,
+          "hbt: _leg moves a ladder that starts 0.42 um from its pin out to the pitch")
+    check(fell_back is not None and fell_back["waypoints_um"][1] == [4.2, 4.02, R.V_ROLE],
+          "hbt: a spaced leg the model refuses is drawn as planned instead")
+
+    # _mid strips both stub ends from the maze path. On a one-bend leg the stub
+    # is the only waypoint toward which the ladder can move.
+    a = dict(a, x=0, y=0, dir=0)
+    b = dict(b, x=0.55, y=4, dir=270)
+    forward = [(0.42, 0, R.H_ROLE), (0.55, 0, R.V_ROLE), (0.55, 3.58, None)]
+    reverse = [(0.55, 3.58, R.V_ROLE), (0.55, 0, R.H_ROLE), (0.42, 0, None)]
+    for start, end, path in ((a, b, forward), (b, a, reverse)):
+        leg = R._maze(metal, "n", start, end, path)
+        changes = [p for p in leg["waypoints_um"] if len(p) == 3] if leg else []
+        check(changes == [[0.55, 0.63, path[1][2]]],
+              f"hbt: the one-bend leg from {start['port']} slides its ladder along the stub-end segment")
+
+    # No point on this run clears both pins. Sliding to clear each in turn
+    # used to alternate forever between x=0.63 and x=0.47.
+    b = dict(b, x=1.1, y=0, dir=90)
+    short = [(0.42, 0, R.V_ROLE), (0.42, 0.2, R.H_ROLE), (1.1, 0.2, R.H_ROLE), (1.1, 0.42, None)]
+    planned = R._maze(plain, "n", a, b, short)
+    faulthandler.dump_traceback_later(5, exit=True)
+    try:
+        leg = R._maze(metal, "n", a, b, short)
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+    check(planned is not None and leg == planned,
+          "hbt: a short leg whose ladder cannot clear both pins terminates with the planned route")
+
+    # The same start on a longer horizontal run has room beyond both pins.
+    longer = short[:2] + [(2.0, 0.2, R.H_ROLE), (2.0, 0.42, R.H_ROLE), short[-1]]
+    leg = R._maze(metal, "n", a, b, longer)
+    check(leg is not None and [p for p in leg["waypoints_um"] if len(p) == 3] == [[1.73, 0.2, R.H_ROLE]],
+          "hbt: a single ladder slides past the second pin if the run has room")
 
 
 def cmd_endpoints(root, scratch):

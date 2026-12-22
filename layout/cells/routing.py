@@ -24,6 +24,13 @@ metal every accepted leg draws, per plane and per net:
     the block's pin columns and rows, their stub ends and one track pitch (MAZE_PITCH_UM)
     across the block. Links are drawn shortest first, so a net spanning neighbouring units
     takes the strip between them before a longer one can wrap around both of its strips.
+  * a leg's ladders stay a landing pad's width apart, and from an endpoint pin's own via
+    stack: the router draws a Via2 array at every plane change, and two closer than that
+    merge or notch. Two that close are a detour onto the other plane shorter than its via
+    arrays, so the run between them stays on the plane it left; one that starts or ends
+    its run too near a pin moves out to the pitch. Only in a cell with emitter plates
+    (the HBT cells), where the trial showed it; a leg the model refuses spaced is drawn
+    as planned.
   * between blocks a signal is chained block to block over trunks above the cells, one
     height per trunk, stacked so that a trunk whose escape lines pass under another is
     itself below that one. Which side a leg leaves or enters a block on is chosen to
@@ -56,6 +63,8 @@ RESOLVE_LINES = 10           # corridor lines per block edge _place tries
 RESOLVE_ROUNDS = 4           # candidate batches _resolve tries per placement
 DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) scans for a free one
 DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
+LADDER_PITCH_UM = W_PAD_UM + SPACE_UM   # least centre spacing of two ladders, or of a ladder and a pin's stack
+GRID_UM = 0.005               # SG13G2 manufacturing grid: a ladder the planner moves lands on it
 EPS = 1e-6
 H_ROLE, V_ROLE = "metal2", "metal3"   # horizontal / vertical planes (ihp-sg13g2 roles)
 _DIR = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
@@ -123,6 +132,7 @@ class _Metal:
         self._extent = None
         self.own = {}                # id(leg) -> [(plane, net, rects)]: what _leg drew, for rip()
         self.seed = set()            # id(rect) of every terminal landing and obstacle: never ripped
+        self.plate = set()           # id(rect) of every obstacle on a named net: marks a cell with emitter plates
 
     def draw(self, leg, owned):
         """Register the leg's rectangles for spacing checks and subsequent rip-up."""
@@ -300,13 +310,64 @@ def hbt_grid(bbox, emitters):
     return sorted(xs), sorted(ys)
 
 
-def _leg(metal, net, a, b, mid, w, plane):
+def _cheb(p, q):
+    return max(abs(p[0] - q[0]), abs(p[1] - q[1]))
+
+
+def _clear_of(p, q, ref, other):
+    """Slide from inside ref's clearance along p -> q to the first grid point clear of both pins."""
+    axis = 0 if abs(q[0] - p[0]) > abs(q[1] - p[1]) else 1
+    direction = 1 if q[axis] > p[axis] else -1
+    snap = math.ceil if direction > 0 else math.floor
+    point = list(p[:2])
+    for pin in (ref, other):
+        if _cheb(point, pin) < LADDER_PITCH_UM - EPS:
+            # Walk past this pin's exclusion square. Each move is in the same
+            # direction, so clearing the second pin cannot undo the first.
+            edge = pin[axis] + direction * LADDER_PITCH_UM
+            point[axis] = round(snap(edge / GRID_UM - direction * EPS) * GRID_UM, 4)
+    return point if direction * (point[axis] - q[axis]) <= EPS else None
+
+
+def _tidy_ladders(path, a, b):
+    """Space the ladders on the path from stub end to stub end. The router draws a Via2
+    array at every plane change, and two arrays closer than LADDER_PITCH_UM merge or notch
+    (deck via2.space.1, via2.width.1), as do a change and a pin's own via stack. Two
+    changes that close are a detour onto the other plane shorter than its via arrays, so
+    the run between them stays on the plane it left; a change that begins or ends its run
+    less than the pitch from a pin moves along that run out to it."""
+    path = [list(p) for p in path]
+    A, B = _xy(a), _xy(b)
+    close = LADDER_PITCH_UM - EPS
+    while changes := [k for k, p in enumerate(path) if len(p) > 2]:
+        pair = next(((i, j) for i, j in zip(changes, changes[1:]) if _cheb(path[i], path[j]) < close), None)
+        if pair is not None:
+            del path[pair[0]][2]
+            del path[pair[1]][2]
+            continue
+        for k, ref, other, step in ((changes[0], A, B, 1), (changes[-1], B, A, -1)):
+            if _cheb(path[k], ref) < close:
+                point = _clear_of(path[k], path[k + step], ref, other)
+                if point is not None:
+                    role = path[k].pop()
+                    path.insert(k + (step > 0), [*point, role])
+                    break
+        else:
+            break
+    return [tuple(p) for p in path]
+
+
+def _leg(metal, net, a, b, mid, w, plane, spaced=True):
     """Plan the leg a -> sa -> mid -> sb -> b, starting on `plane`; a mid point of
     (x, y, role) changes plane there (a via ladder with a landing pad on both planes) and
     the leg continues on `role`. None (nothing drawn) when any rectangle would sit closer
-    than SPACE_UM to another net's metal on its plane."""
-    sa, sb = _stub_end(a, w), _stub_end(b, w)
-    pts = [_xy(a), sa] + list(mid) + [sb, _xy(b)]
+    than SPACE_UM to another net's metal on its plane. In a cell with emitter plates the
+    ladders are first spaced (_tidy_ladders); a leg that cannot be, is drawn as planned."""
+    planned = [_stub_end(a, w), *mid, _stub_end(b, w)]
+    path = planned
+    if spaced and metal.plate and any(len(p) > 2 for p in mid):
+        path = _tidy_ladders(planned, a, b)
+    pts = [_xy(a), *path, _xy(b)]
     drawn, wp, cur = collections.defaultdict(list), [], plane
     drawn[plane].append(_pad(a))
     for p, q in zip(pts, pts[1:]):
@@ -328,6 +389,8 @@ def _leg(metal, net, a, b, mid, w, plane):
         wp[-1] = list(_xy(b))
     drawn[cur].append(_pad(b))
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
+        if path != planned:
+            return _leg(metal, net, a, b, mid, w, plane, spaced=False)
         return None
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
     metal.draw(leg, [(pl, net, rs) for pl, rs in drawn.items()])
@@ -1144,6 +1207,8 @@ def _pin_model(blocks):
                 metal.add(plane, pin["net"], [_pad(pin)])
         for plane, net, rects in block.obstacles:
             metal.add(plane, net, rects)
+            if net is not None:
+                metal.plate.update(id(r) for r in rects)
     metal.seed = {id(r) for rs in metal.rects.values() for r in rs}
     return metal, pins_of
 
