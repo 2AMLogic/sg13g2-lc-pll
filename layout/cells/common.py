@@ -462,7 +462,8 @@ def pin_table(groups, reports, origins, channel=False, out_dir=None):
                 if p["name"] in taps:
                     nets[p["name"]] = g["tap_net"]
         pins = [{"block": g["id"], "port": name, "x": o["x"] + pos[name]["x_um"],
-                 "y": o["y"] + pos[name]["y_um"], "net": net, "dir": pos[name]["direction_deg"]}
+                 "y": o["y"] + pos[name]["y_um"], "net": net, "dir": pos[name]["direction_deg"],
+                 "width_um": pos[name].get("width_um", routing.W_PAD_UM)}
                 for name, net in sorted(nets.items())]
         blk = routing.Block(g["id"], (o["x"] + bb["x0"], o["y"] + bb["y0"],
                                       o["x"] + bb["x1"], o["y"] + bb["y1"]), pins)

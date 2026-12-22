@@ -52,7 +52,7 @@ CORRIDOR_PITCH_UM = W_PAD_UM + SPACE_UM
 TRUNK_MARGIN_UM = 1.2        # lowest trunk centre above the tallest block
 PLAN_RETRIES = 200           # end-pair attempts finish() makes before it reports the legs it could not draw
 DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) scans for a free one
-FINISH_LEVELS = 24           # trunk levels reserved for the between-block legs (finish), below any detour
+DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
 EPS = 1e-6
 H_ROLE, V_ROLE = "metal2", "metal3"   # horizontal / vertical planes (ihp-sg13g2 roles)
 _DIR = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
@@ -91,7 +91,7 @@ def _seg(p, q, w):
 
 
 def _stub_end(p, w):
-    dx, dy = _DIR[p["dir"]]
+    dx, dy = _DIR[p.get("escape_dir", p["dir"])]
     return (p["x"] + dx * w, p["y"] + dy * w)
 
 
@@ -191,7 +191,7 @@ class Block:
     """One placed generator block: the pins it contributes (composed frame, um) and its bbox.
 
     grid: (xs, ys) of a block whose maze runs on a fixed track grid (hbt_grid), else None.
-    top_y: where such a block's detour trunks start (above every between-block level).
+    top_y: where such a block's detour trunks start (above the lower trunk tracks).
     obstacles: [(plane, net, rects)] metal inside the block's own PDK cells that no leg of
     another net may cross (the HBT emitter plates), seeded into the model before any leg."""
 
@@ -307,6 +307,14 @@ def _leg(metal, net, a, b, mid, w, plane):
             cur = q[2]
             drawn[cur].append(_pad({"x": q[0], "y": q[1]}))
         wp.append([round(q[0], 3), round(q[1], 3)] + ([q[2]] if len(q) > 2 else []))
+    # gen-compose derives a stub from the reported port direction before it visits
+    # the waypoints. At a turned port, route back through the port centre first:
+    # the backbone collapses that collinear out-and-back, leaving the planned
+    # perpendicular stub. The arrival already ends at the port centre.
+    if "escape_dir" in a:
+        wp.insert(0, list(_xy(a)))
+    if "escape_dir" in b:
+        wp[-1] = list(_xy(b))
     drawn[cur].append(_pad(b))
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
         return None
@@ -365,10 +373,11 @@ def _grid(block, axis, lo, hi, extra):
     return sorted({round(v, 4) for v in vals})
 
 
-def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_ROLE, V_ROLE)):
+def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_ROLE, V_ROLE), rise_to=None):
     """Least-cost Manhattan path on the track grid from `a`'s stub end to `b`'s stub end
     or, with `y_top`, to a free Metal3 landing reached vertically on that row. `window`
-    limits how far the top-row search extends to either side of the pin. Horizontal segments
+    limits how far the top-row search extends to either side of the pin. With `rise_to`, a
+    top landing must have a clear Metal3 rise through that height. Horizontal segments
     use the horizontal plane and vertical ones can use any of `v_planes`, each only where its
     rectangle keeps SPACE_UM from every other net's metal there. Returns the path as
     [(x, y, plane of the segment leaving the point)], stub end to stub end, or None when
@@ -393,6 +402,12 @@ def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_R
     start = (xi[round(sa[0], 4)], yi[round(sa[1], 4)])
     target = None if b is None else (xi[round(ends[1][0], 4)], yi[round(ends[1][1], 4)])
     top_row = yi[round(y_top, 4)] if target is None and y_top is not None else None
+    endpoint_planes = {}
+    for n, pin, stub in zip((start, target), (a, b), ends):
+        rect = _seg(_xy(pin), stub, W_PAD_UM)
+        endpoint_planes[n] = {pl for pl in (H_ROLE, V_ROLE) if metal.free(pl, net, [rect])}
+        if not endpoint_planes[n]:
+            return None
     ok = {}
 
     def step(i, j, di, dj):
@@ -401,8 +416,11 @@ def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_R
         k = (i, j, di, dj)
         if k not in ok:
             r = [_seg((xs[i], ys[j]), (xs[i + di], ys[j + dj]), W_PAD_UM)]
-            ok[k] = [(pl, metal.free(pl, net, r)) for pl in ((H_ROLE,) if di else v_planes)]
-        return [pl for pl, good in ok[k] if good]
+            planes = (H_ROLE,) if di else v_planes
+            source = endpoint_planes.get((i, j), planes)
+            dest = endpoint_planes.get((i + di, j + dj), planes)
+            ok[k] = [pl for pl in planes if pl in source and pl in dest and metal.free(pl, net, r)]
+        return ok[k]
 
     best, prev, pq, done = {start: 0.0}, {}, [(0.0, 0.0, start)], None
     while pq:
@@ -415,7 +433,9 @@ def _search(metal, block, net, a, b=None, y_top=None, window=None, v_planes=(H_R
         i, j = n
         if j == top_row and n != start:
             # The trunk rises on Metal3 even when the maze arrives on Metal2.
-            if prev[n][2] and metal.free(V_ROLE, net, [_pad({"x": xs[i], "y": ys[j]})]):
+            landing = (xs[i], ys[j])
+            rise = (xs[i], ys[j] if rise_to is None else rise_to)
+            if prev[n][2] and metal.free(V_ROLE, net, [_seg(landing, rise, W_PAD_UM)]):
                 done = n
                 break
             continue
@@ -505,11 +525,11 @@ def _maze(metal, net, a, b, path):
 def _detour(metal, block, net, a, b):
     """A link with no path inside the block: both pins escape to one fresh trunk above the
     block (block.top_y, a level per detour, scanning upward until the whole leg keeps its
-    spacing) and meet there. Nothing in the block is ripped up for it; the trunk level is
-    above every level finish() hands out, so the between-block legs never meet it."""
+    spacing) and meet there. Nothing in the block is ripped up for it; finish()
+    checks this metal before assigning a between-block trunk."""
     for k in range(DETOUR_LEVELS):
         t = (block.top_y if block.top_y is not None
-             else block.y1 + TRUNK_MARGIN_UM + TRACK_UM * FINISH_LEVELS) + k * TRACK_UM
+             else block.y1 + TRUNK_MARGIN_UM + TRACK_UM * DETOUR_START_LEVEL) + k * TRACK_UM
         pa = _search(metal, block, net, a, y_top=t, window=12.0, v_planes=(V_ROLE,)) \
             or _search(metal, block, net, a, y_top=t, v_planes=(V_ROLE,))
         if pa is None:
@@ -530,6 +550,17 @@ def _detour(metal, block, net, a, b):
     return None
 
 
+def _stub_pairs(metal, block, net, a, b):
+    """Try facing stubs first, then turn either or both ends of an obstructed link."""
+    yield a, b
+    if (block.grid is not None or block.dense) and (metal.seed_blocks(net, a) or metal.seed_blocks(net, b)):
+        b_options = (b, *_turns(b))
+        for qa in (a, *_turns(a)):
+            for qb in b_options:
+                if qa is not a or qb is not b:
+                    yield qa, qb
+
+
 def _link(metal, block, net, new, joined, planes):
     """Join chain `new` to the nearest pin of the already-joined pins `joined`."""
     pairs = sorted(((a, b) for a in new for b in joined),
@@ -543,12 +574,7 @@ def _link(metal, block, net, new, joined, planes):
     # vertical plane alone where the block has a grid, so Metal2 stays on the grid's tracks.
     v_planes = (V_ROLE,) if block.grid is not None else (H_ROLE, V_ROLE)
     for a, b in pairs:
-        # a port whose own stub is blocked by a terminal landing (a folded array's inner
-        # resistor terminals) leaves at a right angle to it: every pairing of the two
-        combos = [(a, b)]
-        if (block.grid is not None or block.dense) and (metal.seed_blocks(net, a) or metal.seed_blocks(net, b)):
-            combos += [(_turned(a, i), _turned(b, j)) for i in (1, 3) for j in (1, 3)]
-        for qa, qb in combos:
+        for qa, qb in _stub_pairs(metal, block, net, a, b):
             path = _search(metal, block, net, qa, qb, v_planes=v_planes)
             if path is not None:
                 leg = _maze(metal, net, qa, qb, path)
@@ -599,10 +625,7 @@ def _draw_chain(metal, block, net, a, b, order, drawn):
     vertical plane like every chain, so Metal2 strips still cross it. A jog with no room
     takes the links walling it in out of the model and redraws them after itself."""
     def jog():
-        combos = [(a, b)]
-        if (block.grid is not None or block.dense) and (metal.seed_blocks(net, a) or metal.seed_blocks(net, b)):
-            combos += [(_turned(a, i), _turned(b, j)) for i in (1, 3) for j in (1, 3)]
-        for qa, qb in combos:
+        for qa, qb in _stub_pairs(metal, block, net, a, b):
             path = _search(metal, block, net, qa, qb, v_planes=(V_ROLE,))
             leg = _maze(metal, net, qa, qb, path) if path is not None else None
             if leg is not None:
@@ -711,9 +734,13 @@ class _End:
         self.y = mid[-1][1]
 
 
-def _turned(p, k):
-    """`p` leaving its port k quarter-turns off the port's facing direction."""
-    return {**p, "dir": (p["dir"] + 90 * k) % 360}
+def _turns(p):
+    """Perpendicular escapes representable by waypoints at the physical port centre."""
+    if p["dir"] in (90, 270) and p.get("width_um", W_PAD_UM) > W_PAD_UM:
+        # gen-compose can draw a separate widened stub along a wide port's reported
+        # direction, independent of its backbone. Keep the ordinary facing stub.
+        return ()
+    return tuple({**p, "escape_dir": (p["dir"] + angle) % 360} for angle in (90, 270))
 
 
 def _exits(metal, block, pin, back=True, y_top=None):
@@ -727,9 +754,9 @@ def _exits(metal, block, pin, back=True, y_top=None):
     pin's own block: blocks stacked in rows put another block's terminals on the column
     above. Nothing is drawn."""
     P, net = _xy(pin), pin["net"]
-    dx, dy = _DIR[pin["dir"]]
+    dx, dy = _DIR[pin.get("escape_dir", pin["dir"])]
     yt = block.y1 + 1.0
-    rise = yt if y_top is None else y_top + 1.0
+    rise = yt if y_top is None else y_top + TRUNK_MARGIN_UM
     out = []
     stub = [_seg(P, _stub_end(pin, W_PAD_UM), W_PAD_UM)]
     # every leg starts with the port's stub, on the plane its end starts on: a rise on the
@@ -772,19 +799,17 @@ def _options(metal, block, pin, y_top=None):
     dense = block.grid is not None or block.dense
     out = _exits(metal, block, pin, y_top=y_top if dense else None)
     if not out and dense:
-        for turn in (1, 3):
-            out += _exits(metal, block, _turned(pin, turn), back=False, y_top=y_top)
+        for q in _turns(pin):
+            out += _exits(metal, block, q, back=False, y_top=y_top)
     if not out:
         # no strip out of either side: a maze path to the block's top line, near the pin first
-        for q in (pin, _turned(pin, 1), _turned(pin, 3)) if dense else (pin,):
-            path = (_search(metal, block, net, q, y_top=block.y1 + 1.0, window=12.0)
-                    or (dense and _search(metal, block, net, q, y_top=block.y1 + 1.0, window=48.0))
-                    or _search(metal, block, net, q, y_top=block.y1 + 1.0))
-            if path is not None and (not dense or metal.free(
-                    V_ROLE, net, [_seg(path[-1][:2], (path[-1][0], y_top + 1.0), W_PAD_UM)])):
-                bends, plane = _mid(path)
-                out.append(_End(q, [path[0][:2]] + bends + [path[-1][:2]], "T", plane))
-                break
+        rise_to = y_top + TRUNK_MARGIN_UM if dense and y_top is not None else None
+        for q in (pin, *_turns(pin)) if dense else (pin,):
+            for window in (12.0, 48.0, None) if dense else (12.0, None):
+                path = _search(metal, block, net, q, y_top=block.y1 + 1.0, window=window, rise_to=rise_to)
+                if path is not None:
+                    bends, plane = _mid(path)
+                    return [_End(q, [path[0][:2]] + bends + [path[-1][:2]], "T", plane)]
     return out
 
 
@@ -882,10 +907,14 @@ def finish(metal, blocks, order, legs, y_top):
         for L in sorted(legs, key=_draw_key):
             lo, hi = sorted((L["dep"].x, L["arr"].x))
             level = 0
-            while any(t[0] == level and t[1] - TRACK_UM < hi and lo < t[2] + TRACK_UM for t in tracks):
+            while True:
+                h = y_top + TRUNK_MARGIN_UM + level * TRACK_UM
+                occupied = any(t == level and a - TRACK_UM < hi and lo < b + TRACK_UM for t, a, b in tracks)
+                if not occupied and metal.free(H_ROLE, L["net"], [_seg((lo, h), (hi, h), W_PAD_UM)]):
+                    break
                 level += 1
             tracks.append((level, lo, hi))
-            L["h"] = y_top + TRUNK_MARGIN_UM + level * TRACK_UM
+            L["h"] = h
         # `drawn` is reset every iteration: a leg this attempt could not draw must not
         # survive into the result from an earlier one.
         drawn, failed = [], []
@@ -978,7 +1007,7 @@ def plan(blocks, order, rails, y_top):
     for bid in order:
         blocks[bid].dense = dense
         if blocks[bid].grid is not None:
-            blocks[bid].top_y = y_top + TRUNK_MARGIN_UM + TRACK_UM * FINISH_LEVELS
+            blocks[bid].top_y = y_top + TRUNK_MARGIN_UM + TRACK_UM * DETOUR_START_LEVEL
         for net, leg in intra(metal, blocks[bid], rails, device_nets):
             conn[net]["legs"].append(leg)
     rejected = []
@@ -997,7 +1026,7 @@ def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
     pair -- geometry the rectangle model never sees. An uncovered pin is wired to the
     nearest covered pin of its net on a fresh trunk above every planned one; the trunk
     level scans upward until the leg fits, so two cover legs never share a level."""
-    top = y_top + TRUNK_MARGIN_UM + TRACK_UM * FINISH_LEVELS
+    top = y_top + TRUNK_MARGIN_UM + TRACK_UM * DETOUR_START_LEVEL
     for net in sorted(pins_of):
         if len(pins_of[net]) == 1:
             continue  # a single terminal needs a label, but no connecting wire
@@ -1030,9 +1059,13 @@ def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
                                                    - line * CORRIDOR_PITCH_UM, mid[-1][1])
                                 ex, fx = emid[-1][0], fmid[-1][0]
                                 epl = e.plane if e.side else V_ROLE
-                                mid = _leave(emid, epl) + [(ex, ty), (ex, ty, H_ROLE), (fx, ty), (fx, ty, V_ROLE)] \
-                                    + (fmid[::-1] if f.side in (None, "E", "W") else _reverse(fmid, f.plane))
-                                leg = _leg(metal, net, p, q, mid, W_PAD_UM, epl)
+                                # Ordinary strip covers approach on Metal3. A maze or turned
+                                # arrival must follow the planes selected for its escape.
+                                down = fmid[::-1]
+                                if f.side == "T" or (f.side and "escape_dir" in f.pin):
+                                    down = _reverse(fmid, f.plane)
+                                mid = _leave(emid, epl) + [(ex, ty), (ex, ty, H_ROLE), (fx, ty), (fx, ty, V_ROLE)] + down
+                                leg = _leg(metal, net, e.pin, f.pin, mid, W_PAD_UM, epl)
                                 if leg is not None:
                                     conn[net]["legs"].append(leg)
                                     covered.add((p["block"], p["port"]))

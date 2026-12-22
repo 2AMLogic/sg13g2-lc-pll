@@ -13,6 +13,7 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
   hbt       <root>                      the planner on a bjt_array block: track grid, emitter plates as
                                         obstacles, the detour trunk, a terminal stubbed at a right angle
                                         and the per-rectangle spacing test (#665); pure python
+  endpoints <root> <scratch>            render turned endpoints with gen-compose and check metal clearance
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
                                         a partial fresh routing record is refused, a placement-only
                                         compose exit 3 fails; needs klayout, no PDK or klt
@@ -866,14 +867,50 @@ def cmd_hbt(root):
     check(R._exits(metal, res, inner) == [] and R._exits(metal, res, inner, back=False) == [],
           "hbt: a terminal whose stub enters its neighbour's landing has no exit on that stub")
     opts = R._options(metal, res, inner)
-    ok = opts and all(o.pin["dir"] in (90, 270) for o in opts)
-    check(ok, f"hbt: _options offers the inner terminal a stub at a right angle: {[(o.side, o.pin['dir']) for o in opts]}")
+    ok = opts and all(o.pin["dir"] == inner["dir"] and o.pin["escape_dir"] in (90, 270) for o in opts)
+    check(ok, f"hbt: _options offers the inner terminal a stub at a right angle: {[(o.side, o.pin.get('escape_dir')) for o in opts]}")
     blocks = {"res": res, "far": far}
     legs = R.finish(metal, blocks, ["res", "far"], R.inter(metal, blocks, ["res", "far"], {"B": [inner, far.pins[0]]}, set()), 1.5)
-    ok = len(legs) == 1 and legs[0][1] is not None and legs[0][1]["waypoints_um"][0] == [inner["x"], 1.42]
+    ok = len(legs) == 1 and legs[0][1] is not None and legs[0][1]["waypoints_um"][:2] == [[inner["x"], 1.0], [inner["x"], 1.42]]
     check(ok, f"hbt: the between-block leg leaves the terminal at a right angle: {legs[0][1] and legs[0][1]['waypoints_um'][:2]}")
 
-    # 7. The spacing test per rectangle equals one candidate set over the whole leg.
+    wide = dict(inner, dir=90, width_um=0.84)
+    check(not R._turns(wide), "hbt: a wide north-facing port keeps its generator's widened stub")
+
+    # A Metal3 obstruction above the local top makes the closest maze landing unusable.
+    # Metal2 walls rule out the strip escapes. The maze can reach a clear column beside it.
+    lo = R.Block("lo", (0, 0, 20, 7), [dict(rpin("P", "N", 10, 90), block="lo")])
+    lo.obstacles = [(R.H_ROLE, "wall", [(1, -2, 2, 9), (18, -2, 19, 9)]),
+                    (R.V_ROLE, "upper", [(7, 9, 13, 10)])]
+    hi = R.Block("hi", (29, 0, 35, 12), [dict(rpin("P", "N", 32, 90), block="hi")])
+    hi.grid = ([32], [1.42])
+    try:
+        conn, rejected, _ = R.plan({"lo": lo, "hi": hi}, ["lo", "hi"], set(), 12)
+        leg = conn["N"]["legs"][0]
+        x, y, _ = next(w for w in leg["waypoints_um"] if len(w) == 3 and w[2] == R.H_ROLE)
+        ok = not rejected and y >= 12 + R.TRUNK_MARGIN_UM and (x < 7 or x > 13)
+    except R.PlanError:
+        ok = False
+    check(ok, "hbt: the maze passes the upper obstruction on a clear column")
+
+    # One end pair per net, 25 overlapping spans. A detour occupies part of level 24.
+    metal = R._Metal()
+    level24 = 1 + R.TRUNK_MARGIN_UM + 24 * R.TRACK_UM
+    metal.add(R.H_ROLE, "detour", [R._seg((55, level24), (95, level24), R.W_PAD_UM)])
+    trunks = []
+    for i in range(25):
+        net = f"N{i:02}"
+        a = rpin("A", net, 2 * i, 90)
+        b = rpin("B", net, 100 + 2 * i, 90)
+        trunks.append({"net": net, "rail": False, "bi": (0, 1),
+                       "dep_opts": [R._End(a, [R._xy(a)], None)],
+                       "arr_opts": [R._End(b, [R._xy(b)], None)]})
+    drawn = R.finish(metal, {}, ["west", "east"], trunks, 1)
+    check(len(drawn) == 25 and all(leg is not None for _, leg in drawn)
+          and abs(trunks[-1]["h"] - level24 - R.TRACK_UM) < R.EPS,
+          "hbt: the 25th overlapping trunk takes the free level above a detour")
+
+    # The spacing test per rectangle equals one candidate set over the whole leg.
     import random
     rng = random.Random(665)
     metal = R._Metal()
@@ -892,9 +929,65 @@ def cmd_hbt(root):
     return 1 if fail else 0
 
 
+def cmd_endpoints(root, scratch):
+    """Compare the metal gen-compose draws at both turned pins with their planned clearance."""
+    _setup(root)
+    import klayout.db as db
+    from cells import common, routing as R
+
+    os.makedirs(scratch, exist_ok=True)
+    groups, reports, origins = [], {}, {}
+    # A north-facing departure and an east-facing arrival each face a foreign landing.
+    for bid, offset, direction, neighbour in (("west", 0, 90, (3, 1.92)), ("east", 29, 0, (3.92, 1))):
+        layout = db.Layout()
+        layout.dbu = 0.001
+        cell = layout.create_cell(bid)
+        ports = []
+        for name, (x, y) in (("P", (3, 1)), ("Q", neighbour)):
+            ports.append(dict(name=name, x_um=x, y_um=y, direction_deg=direction, width_um=0.42,
+                              layer={"layer": 8, "datatype": 0}))
+            cell.shapes(layout.layer(8, 0)).insert(db.DBox(x - 0.21, y - 0.21, x + 0.21, y + 0.21))
+        gds = os.path.abspath(os.path.join(scratch, bid + ".gds"))
+        layout.write(gds)
+        groups.append({"id": bid, "generator": "pads", "terminals": [{"port": "P", "net": "N"},
+                                                                     {"port": "Q", "net": bid}]})
+        reports[bid] = {"generator": "pads", "cell_name": bid, "gds_path": gds, "ports": ports,
+                        "bbox_um": {"x0": 0, "y0": 0, "x1": 6, "y1": 3}}
+        origins[bid] = {"x": offset, "y": 0}
+    blocks = common.pin_table(groups, reports, origins)
+    blocks["east"].grid = ([32], [1.42])
+    conn, rejected, metal = R.plan(blocks, list(blocks), set(), 3)
+    req = {"schema": "klt.gen_compose.request/1", "pdk": {"variant": common.PDK},
+           "blocks": [{"id": bid, "generator_report": rep} for bid, rep in reports.items()],
+           "placement": {"strategy": "explicit", "order": list(blocks), "origins_um": origins},
+           "connectivity": [{"net": "N", **conn["N"]}],
+           "routing": {"layer_role": R.H_ROLE, "width_um": R.W_PAD_UM, "cross_block_layer_role": R.V_ROLE},
+           "options": {"cell_name": "endpoint_check", "output": "route.gds"}}
+    with open(os.path.join(scratch, "route.json"), "w") as f:
+        json.dump(req, f)
+    rc, rep = common.klt(["gen-compose", "route.json", "--format", "json"], scratch)
+    if rejected or rc or rep.get("unrouted_nets") != []:
+        print(f"FAIL endpoints: gen-compose did not route N: {rep}")
+        return 1
+    layout = db.Layout()
+    layout.read(os.path.join(scratch, "route.gds"))
+    ok = True
+    for plane, layer in ((R.H_ROLE, 10), (R.V_ROLE, 30)):
+        drawn = db.Region(layout.top_cell().shapes(layout.layer(layer, 0)))
+        allowed = db.Region()
+        for rect in metal.rects[(plane, "N")]:
+            allowed.insert(db.DBox(*rect).to_itype(layout.dbu))
+        ok &= not drawn.is_empty() and (drawn - allowed).is_empty()
+        for block in blocks.values():
+            foreign = db.DBox(*R._pad(block.pins[1])).to_itype(layout.dbu)
+            ok &= (drawn.sized(round(R.SPACE_UM / layout.dbu)) & db.Region(foreign)).is_empty()
+    print(("PASS" if ok else "FAIL") + " endpoints: generated departure and arrival fit the model and clear both landings")
+    return 0 if ok else 1
+
+
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),
             "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1),
-             "hbt": (cmd_hbt, 1)}
+             "hbt": (cmd_hbt, 1), "endpoints": (cmd_endpoints, 2)}
 
 
 def main(argv):

@@ -118,16 +118,20 @@ which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py f
 **Planner groundwork for the HBT cells (#665).** `layout/cells/routing.py` routes a `bjt_array` block on a track grid (`hbt_grid`):
 the PDK `npn13G2V` stacks B, E and C on one column, so a pin leaves along its stub-end row to a Metal3 column beside its unit and
 the rows between unit rows are Metal2 tracks; the emitter plate the PDK cell draws on Metal2 is read from the group's GDS and put on
-the model as an obstacle on the emitter's net (`common._hbt_obstacles`). The same pass lets a link or an escape leave a port at a
-right angle where its own stub is blocked by a terminal landing, tries every between-block rise up to the trunk region (blocks
-stacked in rows put another block's terminals on the column above), detours a link with no track over the block, and tests each
-rectangle of a leg against the model on its own (a cell-spanning trunk no longer gathers every rectangle in its bounding box: the
-prescaler's plan fell from 1104 s to 64 s). `scripts/layout_cells_check.py hbt` covers each on a synthetic array with negative
-controls. None of this moves the committed cells: `gen_cells.py --check` reproduces all four routed cells with the recorded klt.
-The prescaler and divider stay placement-only. With `ROUTE=True` the prescaler's HBT array, both input singletons and its resistor
-arrays plan intra-block, and its between-block legs draw except where a single-row resistor array stacked under another has every
-straight rise blocked and the jog row above it taken by the row's own supply trunks; that, the per-cell LVS with HBT coverage and the
-regenerated stream are the remaining work.
+the model as an obstacle on the emitter's net (`common._hbt_obstacles`).
+
+A port blocked by a neighboring landing can turn at its centre. The planner emits the centre as a waypoint so the pinned
+`gen-compose` draws the turn at the physical pin. `scripts/layout_cells_check.py endpoints` renders a turned departure and
+arrival and checks the Metal2 and Metal3 against the planned rectangles and the 0.21 µm clearance. For stacked blocks,
+the maze accepts a landing only when its Metal3 column clears the rise to the trunk region. In-block links can detour
+above the block, and the between-block trunk allocator skips occupied detour tracks. The planner checks each rectangle
+of a leg against nearby metal individually (the original prescaler timing fell from 1104 s to 64 s).
+`scripts/layout_cells_check.py hbt` exercises the stacked-block escape and 25 overlapping trunks.
+
+`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider remain placement-only.
+With `ROUTE=True`, the prescaler planner now gets past the stacked resistor rows and stops at
+`lcpll_prescaler_resrppd_w1_l7p8.R2_B` on net `X89.C1`, where no leg covers that pin. Completing the route, per-cell LVS
+with HBT coverage, and regenerating the integrated stream remain open under #665.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
