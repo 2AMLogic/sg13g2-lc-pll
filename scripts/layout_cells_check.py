@@ -594,6 +594,121 @@ def cmd_legs(root):
     print(("PASS" if ok else "FAIL") + f" NEG legs: plan() names the nets of the undrawn legs: {rejected}")
     fail += 0 if ok else 1
 
+    # The legs the retry loop leaves undrawn are placed one at a time against the metal
+    # drawn before each (#665). _resolve keeps finish()'s shape: a leg with room is a leg,
+    # one without is a (net, None) entry next to the legs already drawn.
+    def primed():
+        """model() with finish()'s pair bookkeeping set up, as the retry loop leaves it."""
+        metal, legs = model()
+        for L in legs:
+            L["pairs"], L["k"] = [(L["dep_opts"][0], L["arr_opts"][0])], 0
+        return metal, {L["net"]: L for L in legs}
+    metal, by_net = primed()
+    first = R._place(metal, blocks, order, by_net["N"], *by_net["N"]["pairs"][0], [], y_top)
+    by_net["N"]["leg"] = first
+    out = R._resolve(metal, blocks, order, {id(first): by_net["N"]}, [by_net["M"]], y_top,
+                     lambda p, rail: 0.0, lambda L: L["net"])
+    ok = [n for n, _ in out] == ["N", "M"] and all(leg is not None for _, leg in out)
+    print(("PASS" if ok else "FAIL") + f" legs: _resolve places the leg the first pass left, next to the drawn one: {len(out)} entries")
+    fail += 0 if ok else 1
+    metal, by_net = primed()
+    first = R._place(metal, blocks, order, by_net["N"], *by_net["N"]["pairs"][0], [], y_top)
+    by_net["N"]["leg"] = first
+    with mock.patch.object(R, "_leg", undrawn):
+        out = R._resolve(metal, blocks, order, {id(first): by_net["N"]}, [by_net["M"]], y_top,
+                         lambda p, rail: 0.0, lambda L: L["net"])
+    ok = out[-1] == ("M", None) and out[0][1] is first
+    print(("PASS" if ok else "FAIL") + f" NEG legs: _resolve names the leg it cannot place: {out[-1]}")
+    fail += 0 if ok else 1
+
+    # A leg has more old pairs than the fallback can try. Once it refreshes,
+    # the fresh pair must be tried in the following round.
+    metal, by_net = primed()
+    task = by_net["M"]
+    dep, arr = task["pairs"][0]
+    task["dep_opts"] = [R._End(dep.pin, [R._xy(dep.pin), (dep.x, dep.y + i)], "T")
+                        for i in range(1, R.RESOLVE_ROUNDS * R.RESOLVE_PAIRS + 2)]
+    task["pairs"] = [(old, arr) for old in task["dep_opts"]]
+    fresh = R._End(dep.pin, [R._xy(dep.pin), (dep.x - 1, dep.y)], "T")
+    result = {}
+    with mock.patch.object(R, "_block_ends", side_effect=lambda *args: [fresh] if args[2] == "w" else [arr]), \
+            mock.patch.object(R, "_place", side_effect=lambda *args: result if args[4] is fresh else None) as place:
+        out = R._resolve(metal, blocks, order, {}, [task], y_top, lambda p, rail: 0.0, lambda L: L["net"])
+    ok = out[0][1] is result and place.call_count == R.RESOLVE_PAIRS + 1
+    print(("PASS" if ok else "FAIL") + " legs: refreshed pairs are tried before the remaining old pairs")
+    fail += 0 if ok else 1
+
+    # A drawn signal blocks a rail's east-facing stub. Both legs must be able
+    # to start their candidate lists again after the signal is displaced.
+    rail_w = dict(pin("w", "M0", "M", 1.0), dir=0)
+    rail_e = dict(pin("e", "M1", "M", 11.0), dir=0)
+    sig_w = dict(pin("w", "N0", "N", 1.85), y=-1.0)
+    sig_e = dict(pin("e", "N1", "N", 14.0), y=-1.0)
+    pads = [R._pad({"x": x, "y": 1.0}) for x in (1.85, 11.85)]
+    rip_blocks = {
+        "w": R.Block("w", (0.0, -2.0, 4.0, 2.0), [rail_w, sig_w]),
+        "e": R.Block("e", (10.0, -2.0, 15.0, 2.0), [rail_e, sig_e]),
+    }
+    metal, pins_of = R._pin_model(rip_blocks)
+    metal.add(R.H_ROLE, "pad", pads)
+    rail, signal = R.inter(metal, rip_blocks, order, pins_of, {"M"})
+    rail["pairs"], rail["k"] = [(rail["dep_opts"][0], rail["arr_opts"][0])], 0
+    signal["pairs"] = [(d, a) for d in signal["dep_opts"] for a in signal["arr_opts"]]
+    first = R._place(metal, rip_blocks, order, signal, *signal["pairs"][0], [], y_top)
+    signal["leg"], signal["k"] = first, len(signal["pairs"])
+    with mock.patch.object(R, "_block_ends", return_value=[]):
+        out = R._resolve(metal, rip_blocks, order, {id(first): signal}, [rail], y_top,
+                         lambda p, rail: 0.0, lambda L: L["net"])
+    ok = (first is not None and id(first) not in metal.own
+          and [n for n, _ in out] == ["M", "N"] and all(leg is not None for _, leg in out))
+    print(("PASS" if ok else "FAIL") + " legs: rip-up retries the rail's and the displaced signal's pairs")
+    fail += 0 if ok else 1
+
+    # With device pads on Metal2 the rail still needs its facing stubs on Metal3.
+    rip_blocks["w"].obstacles = [(R.H_ROLE, "pad", [pads[0]])]
+    rip_blocks["e"].obstacles = [(R.H_ROLE, "pad", [pads[1]])]
+    try:
+        conn, rejected, _ = R.plan(rip_blocks, order, {"M"}, y_top)
+        ok = rejected == [] and all(len(conn[n]["legs"]) == 1 for n in ("M", "N"))
+    except R.PlanError:
+        ok = False
+    print(("PASS" if ok else "FAIL") + " legs: seeded Metal2 pads leave the Metal3 stubs available")
+    fail += 0 if ok else 1
+
+    # The signal blocks a rail stub, but even removing it cannot free the rail's rise.
+    # Keep the signal routed and its rectangles registered for spacing and later rip-up.
+    stuck = {"w": R.Block("w", (0, -2, 4, 2), [rail_w, dict(sig_w, x=2.2, y=1.0, dir=180)]),
+             "e": R.Block("e", (10, -2, 15, 2), [rail_e, sig_e]),
+             "far": R.Block("far", (30, 0, 34, 6), [])}
+    stuck["e"].obstacles = [(R.H_ROLE, "pad", [pads[1]]), (R.V_ROLE, "wall", [(10.8, 4, 11.2, 4.4)])]
+    metal, pins_of = R._pin_model(stuck)
+    seed = metal.seed.copy()
+    tasks = R.inter(metal, stuck, list(stuck), pins_of, {"M"})
+    out = R.finish(metal, stuck, list(stuck), tasks, 6.0)
+    signal = dict(out)["N"]
+    ok = len(out) == 2 and ("M", None) in out and signal is not None and bool(metal.own.get(id(signal)))
+    if ok:
+        for plane, net, rects in metal.own[id(signal)]:
+            ok &= all(any(o is r for o in metal.others(plane, "probe", r)) for r in rects)
+        metal.rip(signal)
+        ok &= {id(r) for rs in metal.rects.values() for r in rs} == metal.seed == seed
+    print(("PASS" if ok else "FAIL") + " legs: a failed rail rip-up preserves the signal and its metal")
+    fail += 0 if ok else 1
+
+    # The fixed corridor exhausts the pairs, but an earlier east exit has a free
+    # rise on a farther corridor line that only the fallback tries.
+    corridor = {"w": R.Block("w", (0, 0, 4, 2), [pin("w", "P0", "N", 3.5)]),
+                "e": R.Block("e", (10, 0, 14, 2), [pin("e", "P1", "N", 11.0)])}
+    corridor["w"].obstacles = [(R.V_ROLE, "wall", [(-10, 3.1, 6.3, 3.3)])]
+    corridor["e"].obstacles = [(R.H_ROLE, "pad", [R._pad({"x": 11.0, "y": 1.85})])]
+    try:
+        conn, rejected, _ = R.plan(corridor, order, set(), y_top)
+        ok = rejected == [] and len(conn["N"]["legs"]) == 1
+    except R.PlanError:
+        ok = False
+    print(("PASS" if ok else "FAIL") + " legs: the wider corridor search retries earlier end pairs")
+    fail += 0 if ok else 1
+
     # #665: the fallbacks the denser loop cells need, on stubs of an mos_array block (unit
     # origin X, Y: source at X+0.21 facing west, gate at X+0.67 facing north, drain at
     # X+1.13 facing east, rows 5.32 um apart; every pad 0.42 um, so a gate pad sits 0.46 um
@@ -720,17 +835,46 @@ def cmd_legs(root):
     east = pin("e", "P1", "N", 13.0)
     blocks = {"w": R.Block("w", (0.0, 0.0, 6.0, 5.0), [west]),
               "e": R.Block("e", (10.0, 0.0, 16.0, 5.0), [east])}
-    metal = seeded([west, east])
-    for x in (1.0, 5.0):
-        metal.add(R.H_ROLE, "wall", [R._seg((x, -2.0), (x, 7.0), R.W_PAD_UM)])
-    metal.add(R.V_ROLE, "blocker", [R._pad({"x": 3.0, "y": 6.0})])
-    legs = R.inter(metal, blocks, order, {"N": [west, east]}, set())
+
+    def landing_model(blocks):
+        metal, pins_of = R._pin_model(blocks)
+        for x in (1.0, 5.0):
+            metal.add(R.H_ROLE, "wall", [R._seg((x, -2.0), (x, 7.0), R.W_PAD_UM)])
+        metal.add(R.V_ROLE, "blocker", [R._pad({"x": 3.0, "y": 6.0})])
+        return metal, R.inter(metal, blocks, list(blocks), pins_of, set())
+
+    metal, legs = landing_model(blocks)
     drawn = R.finish(metal, blocks, order, legs, y_top=10.0)
     dep = legs[0]["dep"]
     ok = (dep.side == "T" and dep.y == 6.0 and dep.x != west["x"]
           and len(drawn) == 1 and drawn[0][0] == "N" and drawn[0][1] is not None
           and ends(drawn[0][1], "P0", "P1"))
     print(("PASS" if ok else "FAIL") + f" legs: blocked Metal3 landing at (3, 6), leg draws via ({dep.x}, {dep.y})")
+    fail += 0 if ok else 1
+
+    # A pad added after inter() blocks the original path to the same top landing.
+    metal, legs = landing_model(blocks)
+    old = legs[0]["dep_opts"][0]
+    metal.add(R.H_ROLE, "pad", [R._pad({"x": 3.0, "y": 1.9})])
+    out = R.finish(metal, blocks, order, legs, y_top=10.0)
+    dep = legs[0]["dep"]
+    ok = (out[0][1] is not None and ends(out[0][1], "P0", "P1")
+          and (dep.x, dep.y) == (old.x, old.y) and dep.mid != old.mid)
+    print(("PASS" if ok else "FAIL") + " legs: refresh finds a different path to the same top landing")
+    fail += 0 if ok else 1
+
+    # Both legs touching the middle block must form pairs with its new landing.
+    far_west = pin("far", "P2", "N", -7.0)
+    blocks = {"far": R.Block("far", (-10.0, 0.0, -4.0, 5.0), [far_west]), **blocks}
+    with mock.patch.object(R.Block, "bands", return_value=[]):
+        metal, legs = landing_model(blocks)
+        old = legs[0]["arr_opts"][0]
+        metal.add(R.V_ROLE, "pad", [R._pad({"x": old.x, "y": old.y})])
+        out = R.finish(metal, blocks, list(blocks), legs, y_top=10.0)
+    connected = {frozenset((leg["from_pin"]["port"], leg["to_pin"]["port"]))
+                 for _, leg in out if leg is not None}
+    ok = connected == {frozenset(("P2", "P0")), frozenset(("P0", "P1"))}
+    print(("PASS" if ok else "FAIL") + " legs: both neighboring legs use the middle block's refreshed landing")
     fail += 0 if ok else 1
     return 1 if fail else 0
 

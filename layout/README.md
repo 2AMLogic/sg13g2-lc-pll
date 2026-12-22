@@ -135,10 +135,16 @@ above the block, and the between-block trunk allocator skips occupied detour tra
 of a leg against nearby metal individually (the original prescaler timing fell from 1104 s to 64 s).
 `scripts/layout_cells_check.py hbt` exercises the stacked-block escape and 25 overlapping trunks.
 
-`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider remain placement-only.
-With `ROUTE=True`, the prescaler planner now gets past the stacked resistor rows and stops at
-`lcpll_prescaler_resrppd_w1_l7p8.R2_B` on net `X89.C1`, where no leg covers that pin. Completing the route, per-cell LVS
-with HBT coverage, and regenerating the integrated stream remain open under #665.
+`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider are placement-only.
+In a prescaler trial with `ROUTE=True` and `res_rows=1` (2026-12-22, `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout 0.30.13,
+IHP Open PDK v0.3.0), base `bfc1a3f` left 39 between-block legs across 35 nets undrawn. Many of the preplanned escapes
+chose the same HBT-array tracks. The original fallback at `22a67d1` reduced that to five undrawn legs across five nets.
+The revised fallback tries fresh pairs ahead of the untried old pairs, retries after rip-up, and tracks each leg's
+escape paths independently. The same trial then planned every between-block leg in about 40 s.
+
+In that scratch trial, `klt gen-compose` returned exit 3 and reported 128 of 138 nets routed. The ten undrawn nets were
+`X89.XS1.XM.t`, `reref`, and `d1`, `d2`, `f1`, and `f2` under each of `X89.XS1.XEF` and `X89.XS2.XEF`.
+Completing the route, per-cell LVS with HBT coverage, and regenerating the integrated stream remain open under #665.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and

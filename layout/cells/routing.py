@@ -50,7 +50,10 @@ TRACK_UM = W_TRUNK_UM + SPACE_UM
 CORRIDOR0_UM = 1.6           # first corridor line, from the block edge: clear of pin columns
 CORRIDOR_PITCH_UM = W_PAD_UM + SPACE_UM
 TRUNK_MARGIN_UM = 1.2        # lowest trunk centre above the tallest block
-PLAN_RETRIES = 200           # end-pair attempts finish() makes before it reports the legs it could not draw
+PLAN_RETRIES = 200           # end-pair attempts finish() makes before it places the rest one at a time
+RESOLVE_PAIRS = 24           # end pairs _resolve tries per round before it plans fresh ends
+RESOLVE_LINES = 10           # corridor lines per block edge _place tries
+RESOLVE_ROUNDS = 4           # candidate batches _resolve tries per placement
 DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) scans for a free one
 DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
 EPS = 1e-6
@@ -121,12 +124,20 @@ class _Metal:
         self.own = {}                # id(leg) -> [(plane, net, rects)]: what _leg drew, for rip()
         self.seed = set()            # id(rect) of every terminal landing and obstacle: never ripped
 
+    def draw(self, leg, owned):
+        """Register the leg's rectangles for spacing checks and subsequent rip-up."""
+        self.own[id(leg)] = owned
+        for plane, net, rects in owned:
+            self.add(plane, net, rects)
+
     def rip(self, leg):
-        """Take one drawn leg back out of the model, so another net can use its room."""
-        for plane, net, rs in self.own.pop(id(leg), ()):
+        """Remove a leg and return its metal so a failed rip-up can restore it."""
+        owned = self.own.pop(id(leg), ())
+        for plane, net, rs in owned:
             gone = {id(r) for r in rs}
             self.rects[(plane, net)] = [r for r in self.rects[(plane, net)] if id(r) not in gone]
         self.restore(self.rects)
+        return owned
 
     def _bucket(self, v):
         return math.floor(v / self.BUCKET_UM)
@@ -319,9 +330,7 @@ def _leg(metal, net, a, b, mid, w, plane):
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
         return None
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
-    metal.own[id(leg)] = [(pl, net, rs) for pl, rs in drawn.items()]
-    for pl, net_, rs in metal.own[id(leg)]:
-        metal.add(pl, net_, rs)
+    metal.draw(leg, [(pl, net, rs) for pl, rs in drawn.items()])
     if plane != H_ROLE:
         leg["layer_role"] = plane
     return leg
@@ -819,6 +828,7 @@ def inter(metal, blocks, order, pins_of, rails):
     shortest feasible option: with verticals and trunks on different planes no choice of
     side can make two legs interlock."""
     legs = []
+    y_top = max(bk.y1 for bk in blocks.values())
     for net in sorted(pins_of):
         by = collections.defaultdict(list)
         for p in pins_of[net]:
@@ -829,10 +839,7 @@ def inter(metal, blocks, order, pins_of, rails):
         rail = net in rails
         ends = []   # per block: every feasible way to meet any of the net's pins there
         for b in bids:
-            B = blocks[b]
-            tap_first = (lambda p: not _is_tap(p)) if rail else (lambda p: not B.top(p))
-            opts = [o for p in sorted(by[b], key=lambda p: (tap_first(p), p["x"]))
-                    for o in _options(metal, B, p, y_top=max(bk.y1 for bk in blocks.values()))]
+            opts = _block_ends(metal, blocks, b, by[b], rail, y_top)
             if not opts:
                 raise PlanError(f"{net}: no free way into or out of {b}")
             ends.append(opts)
@@ -840,8 +847,47 @@ def inter(metal, blocks, order, pins_of, rails):
         for k in range(1, len(ends)):
             i0 = 0 if rail else k - 1
             legs.append({"net": net, "rail": rail, "dep_opts": ends[i0], "arr_opts": ends[k],
-                         "bi": (idx[i0], idx[k])})
+                         "dep_pins": by[bids[i0]], "arr_pins": by[bids[k]], "bi": (idx[i0], idx[k])})
     return legs
+
+
+def _block_ends(metal, blocks, bid, pins, rail, y_top):
+    """Every feasible way to meet any of a net's `pins` in block `bid`: an end per pin that
+    has one, least detoured first."""
+    B = blocks[bid]
+    tap_first = (lambda p: not _is_tap(p)) if rail else (lambda p: not B.top(p))
+    return [o for p in sorted(pins, key=lambda p: (tap_first(p), p["x"]))
+            for o in _options(metal, B, p, y_top=y_top)]
+
+
+def _end_key(e):
+    # A strip can move along its row to any corridor line during placement.
+    last = (e.y,) if e.side in ("E", "W") else e.mid[-1]
+    return (e.pin["port"], e.pin.get("escape_dir", e.pin["dir"]), e.side, e.plane,
+            tuple(e.mid[:-1]), last)
+
+
+def _refresh(metal, blocks, order, L, y_top, pair_key):
+    """Return new pairs for this leg, with escapes planned against the metal drawn so far.
+
+    Each leg retains its own discoveries. inter() shares its initial block options
+    between neighboring legs, so adding an option in place could make another leg
+    consider the option known before it had formed any pairs with it.
+    """
+    new = set()
+    for side, i in (("dep", L["bi"][0]), ("arr", L["bi"][1])):
+        key = side + "_opts"
+        opts = L[key].copy()
+        have = {_end_key(e) for e in opts}
+        for e in _block_ends(metal, blocks, order[i], L[side + "_pins"], L["rail"], y_top):
+            identity = _end_key(e)
+            if identity not in have:
+                have.add(identity)
+                opts.append(e)
+                new.add(e)
+        L[key] = opts
+    return sorted(((d, a) for d in L["dep_opts"] for a in L["arr_opts"]
+                   if d in new or a in new), key=lambda p: pair_key(p, L["rail"]))
 
 
 def _corridor(order, i, side):
@@ -867,7 +913,8 @@ def finish(metal, blocks, order, legs, y_top):
     with the model rolled back between attempts. Legs are drawn most constrained first (fewest
     end pairs), so a leg with one way out of its block claims that strip before a leg with
     many does. Returns [(net, leg)] with a (net, None) entry per between-block leg no attempt
-    could draw, so `plan()` can report the net."""
+    could draw, so `plan()` can report the net. The legs the retries leave undrawn are then
+    placed one at a time against the metal drawn before each (_resolve)."""
     def _pair_key(pair, rail):
         # nearest first; a bulk net meets its blocks at ring ports where it can, so the star
         # covers one port and the in-block tie the other -- no pin is left for the router's
@@ -914,10 +961,10 @@ def finish(metal, blocks, order, legs, y_top):
                     break
                 level += 1
             tracks.append((level, lo, hi))
-            L["h"] = h
+            L["h"], L["level"] = h, level
         # `drawn` is reset every iteration: a leg this attempt could not draw must not
         # survive into the result from an earlier one.
-        drawn, failed = [], []
+        drawn, failed, owners = [], [], {}
         for L in sorted(legs, key=_draw_key):
             d, a, h = L["dep"], L["arr"], L["h"]
             # d.mid / a.mid are full pin->corridor polylines (straight, jogged through a
@@ -932,18 +979,149 @@ def finish(metal, blocks, order, legs, y_top):
                 failed.append(L)
             else:
                 drawn.append((L["net"], leg))
+                L["leg"] = leg
+                owners[id(leg)] = L
         if not failed:
             return drawn
         adv = next((L for L in failed if id(L) not in dead), None)
         if adv is None:
-            # every failed leg has exhausted its end pairs
-            return _with_undrawn(drawn, failed)
+            break    # every failed leg has exhausted its end pairs
         if adv["k"] + 1 < len(adv["pairs"]):
             adv["k"] += 1
         else:
             dead.add(id(adv))
-    # the retry budget ran out with legs still undrawn
-    return _with_undrawn(drawn, failed)
+    # every remaining leg has tried each of its end pair (or the retry budget ran out):
+    # place them one at a time against the metal drawn before each
+    return _resolve(metal, blocks, order, owners, failed, y_top, _pair_key, _draw_key)
+
+
+def _place(metal, blocks, order, L, d, a, tracks, y_top):
+    """Draw the between-block leg `L` on the end pair (d, a) into the model as it stands:
+    an E/W end takes the lowest corridor lines off its own block edge (RESOLVE_LINES at
+    most), the trunk the lowest level free over its span. The first combination whose
+    whole leg keeps its spacing is drawn and returned with its trunk level added to
+    `tracks`; None when there is none."""
+    def lines(end, i):
+        if end.side == "E":
+            base, sgn = blocks[order[i]].x1, 1.0
+        elif end.side == "W":
+            base, sgn = blocks[order[i]].x0, -1.0
+        else:
+            return [end.x]
+        out = []
+        for k in range(RESOLVE_LINES):
+            x = base + sgn * (CORRIDOR0_UM + k * CORRIDOR_PITCH_UM)
+            # the rise from the corridor line up to the trunk region decides first: a
+            # line whose rise is taken costs one test, not a whole leg
+            if metal.free(V_ROLE, L["net"], [_seg((x, end.y), (x, y_top + TRUNK_MARGIN_UM), W_PAD_UM)]):
+                out.append(x)
+        return out
+    for xd in lines(d, L["bi"][0]):
+        for xa in lines(a, L["bi"][1]):
+            dep_mid = d.mid[:-1] + [(xd, d.y)]
+            arr_mid = a.mid[:-1] + [(xa, a.y)]
+            lo, hi = sorted((xd, xa))
+            level = 0
+            while True:
+                h = y_top + TRUNK_MARGIN_UM + level * TRACK_UM
+                if not any(t == level and b - TRACK_UM < hi and lo < e + TRACK_UM for t, b, e in tracks) \
+                        and metal.free(H_ROLE, L["net"], [_seg((lo, h), (hi, h), W_PAD_UM)]):
+                    break
+                level += 1
+            plane = d.plane if d.side else V_ROLE
+            up = _leave(dep_mid, plane)
+            down = [_xy(a.pin)] if a.side is None else _reverse(arr_mid, a.plane)
+            mid = up + [(xd, h), (xd, h, H_ROLE), (xa, h), (xa, h, V_ROLE)] + down
+            leg = _leg(metal, L["net"], d.pin, a.pin, mid, W_PAD_UM, plane)
+            if leg is not None:
+                tracks.append((level, lo, hi))
+                # Store the drawn ends without moving options shared with other legs.
+                L["level"] = level
+                L["dep"] = _End(d.pin, dep_mid, d.side, d.plane)
+                L["arr"] = _End(a.pin, arr_mid, a.side, a.plane)
+                return leg
+    return None
+
+
+def _free_stubs(metal, pins):
+    """Facing stubs as (net, plane, rectangle), on each plane clear of seeded metal."""
+    out = []
+    for p in pins:
+        r = _seg(_xy(p), _stub_end(p, W_PAD_UM), W_PAD_UM)
+        box = (r[0] - SPACE_UM, r[1] - SPACE_UM, r[2] + SPACE_UM, r[3] + SPACE_UM)
+        for plane in (H_ROLE, V_ROLE):
+            if not any(id(o) in metal.seed and _near(r, o) for o in metal.others(plane, p["net"], box)):
+                out.append((p["net"], plane, r))
+    return out
+
+
+def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
+    """The legs the retry loop left undrawn, placed one at a time, most constrained first,
+    each against the metal drawn before it (#665). A leg takes its end pairs nearest
+    first, up to RESOLVE_PAIRS per batch. Each later batch starts with any fresh pairs
+    planned against the drawn metal. No leg may take a pending pin's facing stub.
+    A rise drawn beside a pin can close its only way out. A leg still boxed in takes the
+    legs blocking its own stubs back out of the model. If it fits, those legs are queued
+    for placement again. If it still has no room, their original routes are restored.
+    Returns finish()'s shape."""
+    live = dict(owners)    # id(leg) -> its L, for every leg drawn so far
+    pending = [(L, True) for L in sorted(failed, key=draw_key)]
+    stubs = _free_stubs(metal, [p for L, _ in pending for p in L["dep_pins"] + L["arr_pins"]])
+    for net, plane, rect in stubs:
+        metal.add(plane, net, [rect])
+        metal.seed.add(id(rect))
+    undrawn = []
+
+    def place(L, removed=()):
+        # _place tries corridor lines the first pass did not search, even for pair 0.
+        cursor = 0
+        pairs = L["pairs"]
+        tracks = [(M["level"], *sorted((M["dep"].x, M["arr"].x)))
+                  for k, M in live.items() if k not in removed]
+        for attempt in range(RESOLVE_ROUNDS):
+            if attempt:
+                pairs[cursor:cursor] = _refresh(metal, blocks, order, L, y_top, pair_key)
+            stop = min(len(pairs), cursor + RESOLVE_PAIRS)
+            if cursor >= stop:
+                break
+            for d, a in pairs[cursor:stop]:
+                leg = _place(metal, blocks, order, L, d, a, tracks, y_top)
+                if leg is not None:
+                    return leg
+            cursor = stop
+        return None
+
+    while pending:
+        L, may_rip = pending.pop(0)
+        leg = place(L)
+        if leg is None and may_rip:
+            owner = {id(r): k for k in live for _, _, rs in metal.own.get(k, ()) for r in rs}
+            taken = set()
+            for net, plane, r in stubs:
+                if net != L["net"]:
+                    continue
+                box = (r[0] - SPACE_UM, r[1] - SPACE_UM, r[2] + SPACE_UM, r[3] + SPACE_UM)
+                taken.update(owner[id(o)] for o in metal.others(plane, net, box)
+                             if id(o) in owner and _near(r, o))
+            if taken:
+                saved = {k: metal.rip(M["leg"]) for k, M in live.items() if k in taken}
+                leg = place(L, removed=taken)
+                if leg is None:
+                    for k, owned in saved.items():
+                        metal.draw(live[k]["leg"], owned)
+                else:
+                    for k in saved:
+                        pending.append((live.pop(k), False))
+        if leg is not None:
+            L["leg"] = leg
+            live[id(leg)] = L
+        else:
+            undrawn.append((L["net"], None))
+    for net, plane, rect in stubs:
+        metal.seed.discard(id(rect))
+        metal.rects[(plane, net)] = [r for r in metal.rects[(plane, net)] if r is not rect]
+    metal.restore(metal.rects)
+    return [(M["net"], M["leg"]) for M in live.values()] + undrawn
 
 
 def _with_undrawn(drawn, failed):
