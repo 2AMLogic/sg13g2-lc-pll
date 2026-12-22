@@ -1071,11 +1071,14 @@ def cmd_hbt(root):
         whole = not any(R._near(r, o) for r in rects for o in others)
         same &= metal.free(plane, net, rects) == whole
     check(same, "hbt: free() per rectangle agrees with one candidate set over all rectangles (300 cases)")
-    return _ladder_checks(R, check, fail)
+    _ladder_checks(R, check)
+    return 1 if fail else 0
 
 
-def _ladder_checks(R, check, fail):
+def _ladder_checks(R, check):
     """A leg's ladders stay a landing pad's width apart (#665). Pure python."""
+    import faulthandler
+
     def spaced(wp, pins):
         """Every plane change is a pitch from the next one and from each endpoint pin."""
         at = [(p[0], p[1]) for p in wp if len(p) > 2]
@@ -1086,7 +1089,8 @@ def _ladder_checks(R, check, fail):
     b = {"block": "arr", "port": "Q01_E", "net": "n", "x": 13.61, "y": 3.6, "dir": 90}
     mid = [(5.0, 4.02, R.V_ROLE), (5.29, 4.02, R.H_ROLE), (9.0, 4.02), (9.0, 5.5, R.V_ROLE),
            (13.61, 5.5), (13.61, 4.02, R.H_ROLE)]
-    out = R._tidy_ladders(mid, a, b)
+    path = [R._stub_end(a, R.W_PAD_UM), *mid, R._stub_end(b, R.W_PAD_UM)]
+    out = R._tidy_ladders(path, a, b)[1:-1]
     on_grid = all(round(v / R.GRID_UM, 6) == round(round(v / R.GRID_UM), 6) for p in out for v in p[:2])
     check(out[:4] == [(5.0, 4.02), (5.29, 4.02), (9.0, 4.02), (9.0, 5.5, R.V_ROLE)] and len(out) == 7
           and out[5][0] == 13.61 and out[5][2] == R.H_ROLE and 4.229 < out[5][1] < 4.236
@@ -1127,7 +1131,37 @@ def _ladder_checks(R, check, fail):
           "hbt: _leg moves a ladder that starts 0.42 um from its pin out to the pitch")
     check(fell_back is not None and fell_back["waypoints_um"][1] == [4.2, 4.02, R.V_ROLE],
           "hbt: a spaced leg the model refuses is drawn as planned instead")
-    return 1 if fail else 0
+
+    # _mid strips both stub ends from the maze path. On a one-bend leg the stub
+    # is the only waypoint toward which the ladder can move.
+    a = dict(a, x=0, y=0, dir=0)
+    b = dict(b, x=0.55, y=4, dir=270)
+    forward = [(0.42, 0, R.H_ROLE), (0.55, 0, R.V_ROLE), (0.55, 3.58, None)]
+    reverse = [(0.55, 3.58, R.V_ROLE), (0.55, 0, R.H_ROLE), (0.42, 0, None)]
+    for start, end, path in ((a, b, forward), (b, a, reverse)):
+        leg = R._maze(metal, "n", start, end, path)
+        changes = [p for p in leg["waypoints_um"] if len(p) == 3] if leg else []
+        check(changes == [[0.55, 0.63, path[1][2]]],
+              f"hbt: the one-bend leg from {start['port']} slides its ladder along the stub-end segment")
+
+    # No point on this run clears both pins. Sliding to clear each in turn
+    # used to alternate forever between x=0.63 and x=0.47.
+    b = dict(b, x=1.1, y=0, dir=90)
+    short = [(0.42, 0, R.V_ROLE), (0.42, 0.2, R.H_ROLE), (1.1, 0.2, R.H_ROLE), (1.1, 0.42, None)]
+    planned = R._maze(plain, "n", a, b, short)
+    faulthandler.dump_traceback_later(5, exit=True)
+    try:
+        leg = R._maze(metal, "n", a, b, short)
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+    check(planned is not None and leg == planned,
+          "hbt: a short leg whose ladder cannot clear both pins terminates with the planned route")
+
+    # The same start on a longer horizontal run has room beyond both pins.
+    longer = short[:2] + [(2.0, 0.2, R.H_ROLE), (2.0, 0.42, R.H_ROLE), short[-1]]
+    leg = R._maze(metal, "n", a, b, longer)
+    check(leg is not None and [p for p in leg["waypoints_um"] if len(p) == 3] == [[1.73, 0.2, R.H_ROLE]],
+          "hbt: a single ladder slides past the second pin if the run has room")
 
 
 def cmd_endpoints(root, scratch):

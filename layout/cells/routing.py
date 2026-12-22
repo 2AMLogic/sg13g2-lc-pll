@@ -314,56 +314,47 @@ def _cheb(p, q):
     return max(abs(p[0] - q[0]), abs(p[1] - q[1]))
 
 
-def _clear_of(p, q, ref):
-    """The first point of the segment p -> q a ladder pitch from `ref`, or None when the
-    segment ends closer than that."""
-    if _cheb(q, ref) < LADDER_PITCH_UM - EPS:
-        return None
-    lo, hi = 0.0, 1.0
-    for _ in range(40):
-        t = (lo + hi) / 2.0
-        if _cheb((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])), ref) < LADDER_PITCH_UM - EPS:
-            lo = t
-        else:
-            hi = t
-    x = [p[0] + hi * (q[0] - p[0]), p[1] + hi * (q[1] - p[1])]
-    k = 0 if abs(q[0] - p[0]) > abs(q[1] - p[1]) else 1      # the segment's own axis
-    step = GRID_UM if q[k] > p[k] else -GRID_UM
-    snapped = (math.ceil if step > 0 else math.floor)(x[k] / GRID_UM) * GRID_UM
-    if (snapped - q[k]) * step > EPS:
-        return None      # the grid point past the pitch lies beyond the segment
-    x[k] = round(snapped, 4)
-    return x
+def _clear_of(p, q, ref, other):
+    """Slide from inside ref's clearance along p -> q to the first grid point clear of both pins."""
+    axis = 0 if abs(q[0] - p[0]) > abs(q[1] - p[1]) else 1
+    direction = 1 if q[axis] > p[axis] else -1
+    snap = math.ceil if direction > 0 else math.floor
+    point = list(p[:2])
+    for pin in (ref, other):
+        if _cheb(point, pin) < LADDER_PITCH_UM - EPS:
+            # Walk past this pin's exclusion square. Each move is in the same
+            # direction, so clearing the second pin cannot undo the first.
+            edge = pin[axis] + direction * LADDER_PITCH_UM
+            point[axis] = round(snap(edge / GRID_UM - direction * EPS) * GRID_UM, 4)
+    return point if direction * (point[axis] - q[axis]) <= EPS else None
 
 
-def _tidy_ladders(mid, a, b):
-    """`mid` with no ladder a landing pad's width from another. The router draws a Via2
+def _tidy_ladders(path, a, b):
+    """Space the ladders on the path from stub end to stub end. The router draws a Via2
     array at every plane change, and two arrays closer than LADDER_PITCH_UM merge or notch
     (deck via2.space.1, via2.width.1), as do a change and a pin's own via stack. Two
     changes that close are a detour onto the other plane shorter than its via arrays, so
     the run between them stays on the plane it left; a change that begins or ends its run
     less than the pitch from a pin moves along that run out to it."""
-    mid = [list(p) for p in mid]
+    path = [list(p) for p in path]
     A, B = _xy(a), _xy(b)
     close = LADDER_PITCH_UM - EPS
-    while True:
-        changes = [k for k, p in enumerate(mid) if len(p) > 2]
-        pair = next(((i, j) for i, j in zip(changes, changes[1:]) if _cheb(mid[i][:2], mid[j][:2]) < close), None)
+    while changes := [k for k, p in enumerate(path) if len(p) > 2]:
+        pair = next(((i, j) for i, j in zip(changes, changes[1:]) if _cheb(path[i], path[j]) < close), None)
         if pair is not None:
-            del mid[pair[0]][2]
-            del mid[pair[1]][2]
+            del path[pair[0]][2]
+            del path[pair[1]][2]
             continue
-        moved = False
-        for k, ref, step in ((changes[0], A, 1), (changes[-1], B, -1)) if changes else ():
-            if _cheb(mid[k][:2], ref) < close and 0 <= k + step < len(mid):
-                x = _clear_of(mid[k][:2], mid[k + step][:2], ref)
-                if x is not None:
-                    role = mid[k].pop()
-                    mid.insert(k + (step > 0), [x[0], x[1], role])
-                    moved = True
+        for k, ref, other, step in ((changes[0], A, B, 1), (changes[-1], B, A, -1)):
+            if _cheb(path[k], ref) < close:
+                point = _clear_of(path[k], path[k + step], ref, other)
+                if point is not None:
+                    role = path[k].pop()
+                    path.insert(k + (step > 0), [*point, role])
                     break
-        if not moved:
-            return [tuple(p) for p in mid]
+        else:
+            break
+    return [tuple(p) for p in path]
 
 
 def _leg(metal, net, a, b, mid, w, plane, spaced=True):
@@ -372,11 +363,11 @@ def _leg(metal, net, a, b, mid, w, plane, spaced=True):
     the leg continues on `role`. None (nothing drawn) when any rectangle would sit closer
     than SPACE_UM to another net's metal on its plane. In a cell with emitter plates the
     ladders are first spaced (_tidy_ladders); a leg that cannot be, is drawn as planned."""
+    planned = [_stub_end(a, w), *mid, _stub_end(b, w)]
+    path = planned
     if spaced and metal.plate and any(len(p) > 2 for p in mid):
-        leg = _leg(metal, net, a, b, _tidy_ladders(mid, a, b), w, plane, spaced=False)
-        return leg if leg is not None else _leg(metal, net, a, b, mid, w, plane, spaced=False)
-    sa, sb = _stub_end(a, w), _stub_end(b, w)
-    pts = [_xy(a), sa] + list(mid) + [sb, _xy(b)]
+        path = _tidy_ladders(planned, a, b)
+    pts = [_xy(a), *path, _xy(b)]
     drawn, wp, cur = collections.defaultdict(list), [], plane
     drawn[plane].append(_pad(a))
     for p, q in zip(pts, pts[1:]):
@@ -398,6 +389,8 @@ def _leg(metal, net, a, b, mid, w, plane, spaced=True):
         wp[-1] = list(_xy(b))
     drawn[cur].append(_pad(b))
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
+        if path != planned:
+            return _leg(metal, net, a, b, mid, w, plane, spaced=False)
         return None
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
     metal.draw(leg, [(pl, net, rs) for pl, rs in drawn.items()])

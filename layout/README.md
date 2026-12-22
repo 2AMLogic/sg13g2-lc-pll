@@ -159,9 +159,11 @@ Standalone `klt drc` on that cell (`lcpll_prescaler.gds --deck sg13g2 --engine b
 7 curated violations (`metal2.space.1` 2, `via2.width.1` 4, `via2.space.1` 1; native 9: `M2.b` 4, `V2.a` 4, `V2.b` 1).
 Five were via ladders of one leg landing closer than the Via2 minimum space: 0.11 um and 0.29 um apart at resistor
 terminals, and one 0.29 um from the pin's own via stack. `routing._leg` now spaces a leg's ladders in a cell with emitter
-plates (`_tidy_ladders`): two closer than a landing pad's pitch lose their detour onto the other plane, and one that
-begins or ends its run less than the pitch from a pin moves out to it on the 0.005 um grid. A leg the model refuses
-spaced is drawn as planned, so the same trial still composes 138 of 138 nets (about 35 s). `scripts/layout_cells_check.py
+plates. Two ladders closer than a landing pad's pitch lose their detour onto the other plane. Near an endpoint,
+`_tidy_ladders` slides the ladder along the adjacent segment, up to its stub end or next waypoint. It takes the
+first 0.005 um grid point that clears both pins, or keeps the ladder in place if the segment has none.
+If the rectangle model rejects the spaced leg, the planner retries the original route. The same trial still
+composes 138 of 138 nets (about 35 s). `scripts/layout_cells_check.py
 hbt` pins the spacing. The cell's standalone DRC is now 2 curated (`metal2.space.1` 1, `metal3.width.1` 1; native 3:
 `M2.b` 2 at one site, `M3.a` 1), in two kinds the planner does not model:
 - a net's Metal2 leg runs beside its own emitter plate with a gap under 0.21 um: 0.205 um below the plate of the input
