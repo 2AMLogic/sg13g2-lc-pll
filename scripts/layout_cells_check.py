@@ -664,6 +664,51 @@ def cmd_legs(root):
     print(("PASS" if ok else "FAIL") + " legs: rip-up retries the rail's and the displaced signal's pairs")
     fail += 0 if ok else 1
 
+    # With device pads on Metal2 the rail still needs its facing stubs on Metal3.
+    rip_blocks["w"].obstacles = [(R.H_ROLE, "pad", [pads[0]])]
+    rip_blocks["e"].obstacles = [(R.H_ROLE, "pad", [pads[1]])]
+    try:
+        conn, rejected, _ = R.plan(rip_blocks, order, {"M"}, y_top)
+        ok = rejected == [] and all(len(conn[n]["legs"]) == 1 for n in ("M", "N"))
+    except R.PlanError:
+        ok = False
+    print(("PASS" if ok else "FAIL") + " legs: seeded Metal2 pads leave the Metal3 stubs available")
+    fail += 0 if ok else 1
+
+    # The signal blocks a rail stub, but even removing it cannot free the rail's rise.
+    # Keep the signal routed and its rectangles registered for spacing and later rip-up.
+    stuck = {"w": R.Block("w", (0, -2, 4, 2), [rail_w, dict(sig_w, x=2.2, y=1.0, dir=180)]),
+             "e": R.Block("e", (10, -2, 15, 2), [rail_e, sig_e]),
+             "far": R.Block("far", (30, 0, 34, 6), [])}
+    stuck["e"].obstacles = [(R.H_ROLE, "pad", [pads[1]]), (R.V_ROLE, "wall", [(10.8, 4, 11.2, 4.4)])]
+    metal, pins_of = R._pin_model(stuck)
+    seed = metal.seed.copy()
+    tasks = R.inter(metal, stuck, list(stuck), pins_of, {"M"})
+    out = R.finish(metal, stuck, list(stuck), tasks, 6.0)
+    signal = dict(out)["N"]
+    ok = len(out) == 2 and ("M", None) in out and signal is not None and bool(metal.own.get(id(signal)))
+    if ok:
+        for plane, net, rects in metal.own[id(signal)]:
+            ok &= all(any(o is r for o in metal.others(plane, "probe", r)) for r in rects)
+        metal.rip(signal)
+        ok &= {id(r) for rs in metal.rects.values() for r in rs} == metal.seed == seed
+    print(("PASS" if ok else "FAIL") + " legs: a failed rail rip-up preserves the signal and its metal")
+    fail += 0 if ok else 1
+
+    # The fixed corridor exhausts the pairs, but an earlier east exit has a free
+    # rise on a farther corridor line that only the fallback tries.
+    corridor = {"w": R.Block("w", (0, 0, 4, 2), [pin("w", "P0", "N", 3.5)]),
+                "e": R.Block("e", (10, 0, 14, 2), [pin("e", "P1", "N", 11.0)])}
+    corridor["w"].obstacles = [(R.V_ROLE, "wall", [(-10, 3.1, 6.3, 3.3)])]
+    corridor["e"].obstacles = [(R.H_ROLE, "pad", [R._pad({"x": 11.0, "y": 1.85})])]
+    try:
+        conn, rejected, _ = R.plan(corridor, order, set(), y_top)
+        ok = rejected == [] and len(conn["N"]["legs"]) == 1
+    except R.PlanError:
+        ok = False
+    print(("PASS" if ok else "FAIL") + " legs: the wider corridor search retries earlier end pairs")
+    fail += 0 if ok else 1
+
     # #665: the fallbacks the denser loop cells need, on stubs of an mos_array block (unit
     # origin X, Y: source at X+0.21 facing west, gate at X+0.67 facing north, drain at
     # X+1.13 facing east, rows 5.32 um apart; every pad 0.42 um, so a gate pad sits 0.46 um

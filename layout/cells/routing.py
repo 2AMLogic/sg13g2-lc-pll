@@ -124,12 +124,20 @@ class _Metal:
         self.own = {}                # id(leg) -> [(plane, net, rects)]: what _leg drew, for rip()
         self.seed = set()            # id(rect) of every terminal landing and obstacle: never ripped
 
+    def draw(self, leg, owned):
+        """Register the leg's rectangles for spacing checks and subsequent rip-up."""
+        self.own[id(leg)] = owned
+        for plane, net, rects in owned:
+            self.add(plane, net, rects)
+
     def rip(self, leg):
-        """Take one drawn leg back out of the model, so another net can use its room."""
-        for plane, net, rs in self.own.pop(id(leg), ()):
+        """Remove a leg and return its metal so a failed rip-up can restore it."""
+        owned = self.own.pop(id(leg), ())
+        for plane, net, rs in owned:
             gone = {id(r) for r in rs}
             self.rects[(plane, net)] = [r for r in self.rects[(plane, net)] if id(r) not in gone]
         self.restore(self.rects)
+        return owned
 
     def _bucket(self, v):
         return math.floor(v / self.BUCKET_UM)
@@ -322,9 +330,7 @@ def _leg(metal, net, a, b, mid, w, plane):
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
         return None
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
-    metal.own[id(leg)] = [(pl, net, rs) for pl, rs in drawn.items()]
-    for pl, net_, rs in metal.own[id(leg)]:
-        metal.add(pl, net_, rs)
+    metal.draw(leg, [(pl, net, rs) for pl, rs in drawn.items()])
     if plane != H_ROLE:
         leg["layer_role"] = plane
     return leg
@@ -1038,16 +1044,14 @@ def _place(metal, blocks, order, L, d, a, tracks, y_top):
 
 
 def _free_stubs(metal, pins):
-    """[(pin, plane, rects)]: the facing stub of every `pin` that no seeded landing or
-    obstacle blocks, on both planes."""
+    """Facing stubs as (net, plane, rectangle), on each plane clear of seeded metal."""
     out = []
     for p in pins:
         r = _seg(_xy(p), _stub_end(p, W_PAD_UM), W_PAD_UM)
         box = (r[0] - SPACE_UM, r[1] - SPACE_UM, r[2] + SPACE_UM, r[3] + SPACE_UM)
-        if any(id(o) in metal.seed and _near(r, o)
-               for plane in (H_ROLE, V_ROLE) for o in metal.others(plane, p["net"], box)):
-            continue
-        out += [(p, plane, [r]) for plane in (H_ROLE, V_ROLE)]
+        for plane in (H_ROLE, V_ROLE):
+            if not any(id(o) in metal.seed and _near(r, o) for o in metal.others(plane, p["net"], box)):
+                out.append((p["net"], plane, r))
     return out
 
 
@@ -1057,23 +1061,23 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     first, up to RESOLVE_PAIRS per batch. Each later batch starts with any fresh pairs
     planned against the drawn metal. No leg may take a pending pin's facing stub.
     A rise drawn beside a pin can close its only way out. A leg still boxed in takes the
-    legs blocking its own stubs back out of the model and is placed in their room; each
-    of those is queued again in its turn, without that recourse. A leg that still has no
-    room stays undrawn. Returns finish()'s shape."""
+    legs blocking its own stubs back out of the model. If it fits, those legs are queued
+    for placement again. If it still has no room, their original routes are restored.
+    Returns finish()'s shape."""
     live = dict(owners)    # id(leg) -> its L, for every leg drawn so far
     pending = [(L, True) for L in sorted(failed, key=draw_key)]
     stubs = _free_stubs(metal, [p for L, _ in pending for p in L["dep_pins"] + L["arr_pins"]])
-    for p, plane, rects in stubs:
-        metal.add(plane, p["net"], rects)
-        metal.seed.update(id(r) for r in rects)
+    for net, plane, rect in stubs:
+        metal.add(plane, net, [rect])
+        metal.seed.add(id(rect))
     undrawn = []
 
-    def tracks():
-        return [(M["level"], *sorted((M["dep"].x, M["arr"].x))) for M in live.values()]
-
-    def place(L, start=0):
-        cursor = start
+    def place(L, removed=()):
+        # _place tries corridor lines the first pass did not search, even for pair 0.
+        cursor = 0
         pairs = L["pairs"]
+        tracks = [(M["level"], *sorted((M["dep"].x, M["arr"].x)))
+                  for k, M in live.items() if k not in removed]
         for attempt in range(RESOLVE_ROUNDS):
             if attempt:
                 pairs[cursor:cursor] = _refresh(metal, blocks, order, L, y_top, pair_key)
@@ -1081,7 +1085,7 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
             if cursor >= stop:
                 break
             for d, a in pairs[cursor:stop]:
-                leg = _place(metal, blocks, order, L, d, a, tracks(), y_top)
+                leg = _place(metal, blocks, order, L, d, a, tracks, y_top)
                 if leg is not None:
                     return leg
             cursor = stop
@@ -1089,30 +1093,33 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
 
     while pending:
         L, may_rip = pending.pop(0)
-        leg = place(L, L["k"] if may_rip else 0)
+        leg = place(L)
         if leg is None and may_rip:
-            own = [r for p, _, rects in stubs if p["net"] == L["net"] for r in rects]
-            owner = {id(r): M for M in live.values() for _, _, rs in metal.own.get(id(M["leg"]), ()) for r in rs}
+            owner = {id(r): k for k in live for _, _, rs in metal.own.get(k, ()) for r in rs}
             taken = set()
-            for r in own:
+            for net, plane, r in stubs:
+                if net != L["net"]:
+                    continue
                 box = (r[0] - SPACE_UM, r[1] - SPACE_UM, r[2] + SPACE_UM, r[3] + SPACE_UM)
-                taken |= {id(owner[id(o)]) for plane in (H_ROLE, V_ROLE)
-                          for o in metal.others(plane, L["net"], box) if id(o) in owner and _near(r, o)}
+                taken.update(owner[id(o)] for o in metal.others(plane, net, box)
+                             if id(o) in owner and _near(r, o))
             if taken:
-                for k in [k for k, M in live.items() if id(M) in taken]:
-                    M = live.pop(k)
-                    metal.rip(M["leg"])
-                    pending.append((M, False))
-                # Retry pairs that were blocked before the rip-up.
-                leg = place(L)
+                saved = {k: metal.rip(M["leg"]) for k, M in live.items() if k in taken}
+                leg = place(L, removed=taken)
+                if leg is None:
+                    for k, owned in saved.items():
+                        metal.draw(live[k]["leg"], owned)
+                else:
+                    for k in saved:
+                        pending.append((live.pop(k), False))
         if leg is not None:
             L["leg"] = leg
             live[id(leg)] = L
         else:
             undrawn.append((L["net"], None))
-    for p, plane, rects in stubs:
-        metal.seed.difference_update(id(r) for r in rects)
-        metal.rects[(plane, p["net"])] = [r for r in metal.rects[(plane, p["net"])] if id(r) not in {id(x) for x in rects}]
+    for net, plane, rect in stubs:
+        metal.seed.discard(id(rect))
+        metal.rects[(plane, net)] = [r for r in metal.rects[(plane, net)] if r is not rect]
     metal.restore(metal.rects)
     return [(M["net"], M["leg"]) for M in live.values()] + undrawn
 
