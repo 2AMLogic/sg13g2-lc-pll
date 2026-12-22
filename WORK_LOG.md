@@ -10,6 +10,8 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-22
 
+- **PR #699**: test: use two-report fixtures for the LVS freshness controls
+- **Issue #697** (closed): Use small fixtures for the LVS freshness controls in test-layout-top.sh
 - **PR #695**: docs: correct the south-edge landing coordinate
 - **Issue #694** (closed): Correct the south-edge landing coordinate in the layout overview
 - **PR #693**: feat(layout): route the prescaler and verify it with native LVS
