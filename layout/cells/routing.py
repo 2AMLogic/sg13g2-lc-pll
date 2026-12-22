@@ -53,7 +53,7 @@ TRUNK_MARGIN_UM = 1.2        # lowest trunk centre above the tallest block
 PLAN_RETRIES = 200           # end-pair attempts finish() makes before it places the rest one at a time
 RESOLVE_PAIRS = 24           # end pairs _resolve tries per round before it plans fresh ends
 RESOLVE_LINES = 10           # corridor lines per block edge _place tries
-RESOLVE_ROUNDS = 4           # how often _resolve plans fresh ends for one leg
+RESOLVE_ROUNDS = 4           # candidate batches _resolve tries per placement
 DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) scans for a free one
 DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
 EPS = 1e-6
@@ -855,27 +855,33 @@ def _block_ends(metal, blocks, bid, pins, rail, y_top):
 
 
 def _end_key(e):
-    return e.pin["port"], e.side, round(e.x, 3), round(e.y, 3)
+    # A strip can move along its row to any corridor line during placement.
+    last = (e.y,) if e.side in ("E", "W") else e.mid[-1]
+    return (e.pin["port"], e.pin.get("escape_dir", e.pin["dir"]), e.side, e.plane,
+            tuple(e.mid[:-1]), last)
 
 
 def _refresh(metal, blocks, order, L, y_top, pair_key):
-    """A leg whose every end pair has been tried gets new pairs, planned against the legs
-    drawn so far. inter() plans every end before any between-block leg is drawn, so two
-    nets' maze escapes can pick the same rise column and the later leg has no alternative
-    (#665); a maze path planned now steers around the metal already there. The new pairs
-    are appended after the tried ones. True when there are any."""
+    """Return new pairs for this leg, with escapes planned against the metal drawn so far.
+
+    Each leg retains its own discoveries. inter() shares its initial block options
+    between neighboring legs, so adding an option in place could make another leg
+    consider the option known before it had formed any pairs with it.
+    """
     new = set()
     for side, i in (("dep", L["bi"][0]), ("arr", L["bi"][1])):
         key = side + "_opts"
-        have = {_end_key(e) for e in L[key]}
+        opts = L[key].copy()
+        have = {_end_key(e) for e in opts}
         for e in _block_ends(metal, blocks, order[i], L[side + "_pins"], L["rail"], y_top):
-            if _end_key(e) not in have:
-                L[key].append(e)
-                new.add(id(e))
-    pairs = sorted(((d, a) for d in L["dep_opts"] for a in L["arr_opts"]
-                    if id(d) in new or id(a) in new), key=lambda p: pair_key(p, L["rail"]))
-    L["pairs"] += pairs
-    return bool(pairs)
+            identity = _end_key(e)
+            if identity not in have:
+                have.add(identity)
+                opts.append(e)
+                new.add(e)
+        L[key] = opts
+    return sorted(((d, a) for d in L["dep_opts"] for a in L["arr_opts"]
+                   if d in new or a in new), key=lambda p: pair_key(p, L["rail"]))
 
 
 def _corridor(order, i, side):
@@ -1006,10 +1012,9 @@ def _place(metal, blocks, order, L, d, a, tracks, y_top):
         return out
     for xd in lines(d, L["bi"][0]):
         for xa in lines(a, L["bi"][1]):
-            for end, x in ((d, xd), (a, xa)):
-                end.mid[-1] = (x, end.mid[-1][1])
-                end.x = x
-            lo, hi = sorted((d.x, a.x))
+            dep_mid = d.mid[:-1] + [(xd, d.y)]
+            arr_mid = a.mid[:-1] + [(xa, a.y)]
+            lo, hi = sorted((xd, xa))
             level = 0
             while True:
                 h = y_top + TRUNK_MARGIN_UM + level * TRACK_UM
@@ -1018,13 +1023,16 @@ def _place(metal, blocks, order, L, d, a, tracks, y_top):
                     break
                 level += 1
             plane = d.plane if d.side else V_ROLE
-            up = _leave(d.mid, plane)
-            down = [_xy(a.pin)] if a.side is None else _reverse(a.mid, a.plane)
-            mid = up + [(d.x, h), (d.x, h, H_ROLE), (a.x, h), (a.x, h, V_ROLE)] + down
+            up = _leave(dep_mid, plane)
+            down = [_xy(a.pin)] if a.side is None else _reverse(arr_mid, a.plane)
+            mid = up + [(xd, h), (xd, h, H_ROLE), (xa, h), (xa, h, V_ROLE)] + down
             leg = _leg(metal, L["net"], d.pin, a.pin, mid, W_PAD_UM, plane)
             if leg is not None:
                 tracks.append((level, lo, hi))
-                L["level"], L["dep"], L["arr"] = level, d, a
+                # Store the drawn ends without moving options shared with other legs.
+                L["level"] = level
+                L["dep"] = _End(d.pin, dep_mid, d.side, d.plane)
+                L["arr"] = _End(a.pin, arr_mid, a.side, a.plane)
                 return leg
     return None
 
@@ -1046,10 +1054,9 @@ def _free_stubs(metal, pins):
 def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     """The legs the retry loop left undrawn, placed one at a time, most constrained first,
     each against the metal drawn before it (#665). A leg takes its end pairs nearest
-    first, RESOLVE_PAIRS of them at most; when those are spent, fresh ends planned against
-    the drawn metal (_refresh) and as many of those pairs, RESOLVE_ROUNDS times. From here
-    on no leg may take the facing stub of a pending leg's pin: a rise drawn earlier can
-    pass beside a pin and close its only way out. A leg that is still boxed in takes the
+    first, up to RESOLVE_PAIRS per batch. Each later batch starts with any fresh pairs
+    planned against the drawn metal. No leg may take a pending pin's facing stub.
+    A rise drawn beside a pin can close its only way out. A leg still boxed in takes the
     legs blocking its own stubs back out of the model and is placed in their room; each
     of those is queued again in its turn, without that recourse. A leg that still has no
     room stays undrawn. Returns finish()'s shape."""
@@ -1064,20 +1071,25 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     def tracks():
         return [(M["level"], *sorted((M["dep"].x, M["arr"].x))) for M in live.values()]
 
-    def place(L):
-        leg = None
-        for _ in range(RESOLVE_ROUNDS):
-            stop = min(len(L["pairs"]), L["k"] + RESOLVE_PAIRS)
-            while leg is None and L["k"] < stop:
-                leg = _place(metal, blocks, order, L, *L["pairs"][L["k"]], tracks(), y_top)
-                L["k"] += 1
-            if leg is not None or not _refresh(metal, blocks, order, L, y_top, pair_key):
+    def place(L, start=0):
+        cursor = start
+        pairs = L["pairs"]
+        for attempt in range(RESOLVE_ROUNDS):
+            if attempt:
+                pairs[cursor:cursor] = _refresh(metal, blocks, order, L, y_top, pair_key)
+            stop = min(len(pairs), cursor + RESOLVE_PAIRS)
+            if cursor >= stop:
                 break
-        return leg
+            for d, a in pairs[cursor:stop]:
+                leg = _place(metal, blocks, order, L, d, a, tracks(), y_top)
+                if leg is not None:
+                    return leg
+            cursor = stop
+        return None
 
     while pending:
         L, may_rip = pending.pop(0)
-        leg = place(L)
+        leg = place(L, L["k"] if may_rip else 0)
         if leg is None and may_rip:
             own = [r for p, _, rects in stubs if p["net"] == L["net"] for r in rects]
             owner = {id(r): M for M in live.values() for _, _, rs in metal.own.get(id(M["leg"]), ()) for r in rs}
@@ -1091,6 +1103,7 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
                     M = live.pop(k)
                     metal.rip(M["leg"])
                     pending.append((M, False))
+                # Retry pairs that were blocked before the rip-up.
                 leg = place(L)
         if leg is not None:
             L["leg"] = leg
