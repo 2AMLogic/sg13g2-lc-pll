@@ -76,8 +76,8 @@ One table row per block in `layout/cells/routing_contract.py` (`TABLE`, which `g
 `lock_detector`: cell name, `.subckt`, netlist file), plus `layout/cells/prescaler.py` (its tank-loading input group
 is placed first), on shared `cells/common.py`: flatten the `.subckt`, group identical (class, W, L) devices
 (`m=` expanded to units), draw each group with `klt gen mos_array|res_array|cap_array|bjt_array`, place groups with
-`klt gen-compose` (explicit Metal2/Metal3 routes for the charge pump, loop filter, PFD and lock detector,
-placement only for the prescaler and divider), and put one text label per `.subckt` port on a drawn
+`klt gen-compose` (explicit Metal2/Metal3 routes for the prescaler, charge pump, loop filter, PFD and lock detector,
+placement only for the divider), and put one text label per `.subckt` port on a drawn
 terminal of that net — stamped on the SG13G2 metal text purpose `<layer>/25` (`8/25`, `67/25`, `126/25` across
 these six cells), which both the PDK `sg13g2.lvs` runset and `klt`'s curated `sg13g2` `EXTRACTION_DECK.metal_labels`
 read as pin/net text (#416; drawing-purpose `*/0` texts are ignored by `sg13g2.lvs`). `layout/cells.provenance.json` holds the cell list, area (bbox), generator command, klt
@@ -135,7 +135,7 @@ above the block, and the between-block trunk allocator skips occupied detour tra
 of a leg against nearby metal individually (the original prescaler timing fell from 1104 s to 64 s).
 `scripts/layout_cells_check.py hbt` exercises the stacked-block escape and 25 overlapping trunks.
 
-`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider are placement-only.
+`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider were placement-only at this stage.
 In a prescaler trial with `ROUTE=True` and `res_rows=1` (2026-12-22, `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout 0.30.13,
 IHP Open PDK v0.3.0), base `bfc1a3f` left 39 between-block legs across 35 nets undrawn. Many of the preplanned escapes
 chose the same HBT-array tracks. The original fallback at `22a67d1` reduced that to five undrawn legs across five nets.
@@ -173,7 +173,7 @@ hbt` pins the spacing. The cell's standalone DRC is now 2 curated (`metal2.space
 - two legs of one net touch edge to edge over 0.15 um (a Metal3 rise's landing pad and the next leg's run out of the same
   pin): the model lets a net's own metal overlap freely, and so narrow an overlap is a neck.
 
-The prescaler and divider therefore stay placement-only; no committed cell, stream or envelope changed with these steps.
+These trials preceded the routed prescaler recorded below. The divider still awaits routing.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
@@ -217,13 +217,13 @@ port is labelled (`scripts/test-layout-cells.sh`: no KNOWN-GAP). The ideal `R` c
 in the netlists (#164, PR #169), so the resistors are drawn with `klt gen res_array` at the netlist W/L
 (prescaler 209 units, divider 621, in total with HBTs, MOS and caps).
 
-**Not met:**
+**Tank loading and cell verification**
+
 - The prescaler's INP/INN tank-load capacitance is NOT extracted: the 2.1 fF budget is unverified until PEX on
   the integrated loop (#41). Since #345 the two input devices are split into singleton arrays 240 um apart, one under
-  each tank pin, and the vacated array slots are refilled with 2 portless dummy HBTs (recorded in
-  `cells.provenance.json` `input_pair_split`; LVS #37 must exclude the dummies); that is a placement, not a measurement.
-- The following routing and LVS records describe the shipped cells. The prescaler and divider routing counts
-  come from the automatic-router trials in #346. The PFD and lock-detector requests and reports record the
+  each tank pin. The two vacated array slots are empty in the routed cell.
+- The following routing and LVS records describe the shipped cells. The divider routing count comes
+  from the automatic-router trial in #346. The PFD and lock-detector requests and reports record the
   single-row planner output. [Routing evidence](routing/cells/)
 
   | Cell | Intra-cell routing | Per-cell `klt lvs` (curated `sg13g2` unless named) |
@@ -233,11 +233,10 @@ in the netlists (#164, PR #169), so the resistors are drawn with `klt gen res_ar
   | `lcpll_pfd` | Routed 37/37 nets | **`match`** against flattened `pfd`, 66/66 devices, 37/37 nets and 6/6 pins |
   | `lcpll_lockdet` | Routed 23/23 nets, using the existing VSS tap rings | **`match`** against flattened `lock_detector`, 40/40 devices, 23/23 nets and 5/5 pins (#677). |
   | `lcpll_divider` | **not routed**: trial left 36 of 288 nets routed, 252 unrouted (crosses; `IREF`, `VDD`, `VSS` all partial; single-pin `INP`/`INN` kept out of the request) — stays placement-only | `mismatch` (667 layout devices since the 2026-12-21 regeneration, 617 at the trial — the 4 HBT units are not a curated-deck class — 0 paired; hierarchy mismatch) |
-  | `lcpll_prescaler` | **not routed**: trial left 3 of 138 nets routed, 135 unrouted (`IREF` and `VDD` routed, `VSS` partial; other nets report crossing `IREF` or `VDD`; single-pin `INP`/`INN`/`MC` kept out) — stays placement-only | `mismatch` (80 layout devices — the 129 HBT units are not a curated-deck class — 0 paired; 29 reference `NPN13G2V` calls unresolved) |
+  | `lcpll_prescaler` | Routed 138/138 nets, plus the three single-pin nets INP, INN and MC | **`match`** with the native PDK runset, 196/196 devices, 141/141 nets and 8/8 pins |
 
-  The PFD, charge pump, loop filter and lock detector each pass a single-device swapped-net control.
-  The four routed cells with MOS or resistor bodies carry ring or substrate contacts. The prescaler
-  and divider have physical nMOS tap rings and still need intra-cell routes. Areas are bounding
+  All five routed cells pass a single-device swapped-net control. The prescaler ties its resistor
+  bodies through its VSS substrate contact. The divider still needs intra-cell routing. Areas are bounding
   boxes. The loop-filter cell is 166407 um2: the schematic's `cap_cmim` units (12 x 70.9 um square) are drawn as
   specified and dominate it.
 
@@ -611,3 +610,26 @@ findings and all six declared nets one island each. All 14 LVS envelopes were re
 recorded tools, and the lock detector matches 40/40 devices with body checks retained.
 Items 2 and 3 remain met and the signoff record remains 5/11 T1 items met.
 [DRC evidence](drc/README.md) · [LVS evidence](lvs/README.md)
+
+## Prescaler routing and integration (#665, 2026-12-22)
+
+The explicit-leg planner connects all 138 multi-pin nets. The two tank inputs and MC each have a
+single labelled terminal. An emitter can leave along the centre of its Metal2 plate. Where a Metal3
+rise meets an existing wire of the same net over less than 0.2 µm, the planner can extend the rise
+around the bend before dropping to Metal2. These changes clear the input emitter notch and the
+0.15 µm Metal3 neck reproduced on the previous trial.
+
+The 3 × 43 placement grid keeps the 127 active array HBTs at their assigned sites. The two split
+tank-input HBTs sit in separate singletons 240 µm apart. The composer receives empty space at the
+two spare sites. With physical dummies present, native LVS found two extra HBTs and six floating
+terminal nets. With the slots empty, native LVS matches the unmodified reference. [Per-cell comparison](lvs/README.md#prescaler-native-comparison-665-2026-12-22)
+
+The cell occupies 77,282 µm². The loop filter, external landings and lock detector moved 65 µm south
+to clear its trunks. A Metal4 approach to the prescaler VSS contact clears both input towers.
+Each tower uses the full Metal5 enclosure around TopVia1. VOP and VON measure 110.775 and
+102.775 µm respectively. The integrated keep-out check reports the three recorded VCTRL intrusions
+and the minimum top-metal clearance to the inductor markers measures 23.00 µm.
+
+Stream `b6575b6f…` passes both DRC engines. ERC reports `clean_partial`, zero findings and one
+island on each of six declared nets. Signoff grades items 2 and 3 as `met` and item 4 as `unmet`.
+The divider is the remaining placement-only cell in #665.

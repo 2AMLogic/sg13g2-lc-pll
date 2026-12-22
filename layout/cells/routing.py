@@ -46,6 +46,7 @@ from .netlist import PlanError
 
 TOL_UM = 0.3                 # ports closer than this share a column
 PAD_UM = 0.42                # side of the via-drop landing pad the router draws on each plane
+MIN_M3_WIDTH_UM = 0.2        # minimum width at the junction of two Metal3 legs (M3.a)
 SPACE_UM = 0.21              # Metal2/Metal3 same-layer minimum spacing (deck metalN.space.1)
 W_PAD_UM = 0.42              # in-block leg width: equal to its landing pads, so a stub never overhangs one
 MAZE_PITCH_UM = W_PAD_UM + SPACE_UM   # maze track pitch: one wire plus its spacing
@@ -357,6 +358,45 @@ def _tidy_ladders(path, a, b):
     return [tuple(p) for p in path]
 
 
+def _align_landings(metal, net, path, plane, a, b, width):
+    """A Metal3 rise ending beside a previous leg can meet its edge over a sliver.
+    Continue the rise around its bend on Metal3 until the pad shares a full edge,
+    then descend to Metal2. The centreline and the pin stubs stay in place.
+    """
+    existing = metal.rects.get((V_ROLE, net), ())
+    pins = [_xy(a), _xy(b)]
+    out = []
+    for i, point in enumerate(path):
+        if len(point) == 3 and plane == V_ROLE and point[2] == H_ROLE and i + 1 < len(path):
+            x, y = point[:2]
+            end = path[i + 1]
+            half = PAD_UM / 2
+            for left, bottom, right, top in existing:
+                if min(abs(y - half - top), abs(y + half - bottom)) > EPS:
+                    continue
+                overlap = min(right, x + half) - max(left, x - half)
+                if not EPS < overlap < MIN_M3_WIDTH_UM - EPS or abs(end[1] - y) > EPS:
+                    continue
+                # Snap inward to the existing run, along the outgoing horizontal.
+                east = end[0] > x
+                snap = math.ceil if east else math.floor
+                edge = left + half if east else right - half
+                xx = round(snap(round(edge / GRID_UM, 6)) * GRID_UM, 4)
+                if xx == x or not min(x, end[0]) <= xx <= max(x, end[0]):
+                    continue
+                placed = (xx, y, H_ROLE)
+                changes = [p for p in out + path[i + 1:] if len(p) == 3]
+                if (metal.free(V_ROLE, net, [_seg(point, placed, width)])
+                        and all(_cheb(placed, p) >= LADDER_PITCH_UM - EPS for p in pins + changes)):
+                    out.append((x, y))
+                    point = placed
+                    break
+        out.append(point)
+        if len(point) == 3:
+            plane = point[2]
+    return out
+
+
 def _leg(metal, net, a, b, mid, w, plane, spaced=True):
     """Plan the leg a -> sa -> mid -> sb -> b, starting on `plane`; a mid point of
     (x, y, role) changes plane there (a via ladder with a landing pad on both planes) and
@@ -367,6 +407,8 @@ def _leg(metal, net, a, b, mid, w, plane, spaced=True):
     path = planned
     if spaced and metal.plate and any(len(p) > 2 for p in mid):
         path = _tidy_ladders(planned, a, b)
+        if a["block"] != b["block"]:
+            path = _align_landings(metal, net, path, plane, a, b, w)
     pts = [_xy(a), *path, _xy(b)]
     drawn, wp, cur = collections.defaultdict(list), [], plane
     drawn[plane].append(_pad(a))
@@ -842,7 +884,9 @@ def _exits(metal, block, pin, back=True, y_top=None):
         if dx * sgn < 0 and not back:
             continue    # the stub points the other way
         x = block.x1 + CORRIDOR0_UM if side == "E" else block.x0 - CORRIDOR0_UM
-        mids = []
+        # An emitter can leave its plate directly along its own row. Tracks at
+        # the edge of a free band can instead cut a narrow notch beside the plate.
+        mids = [[P, (x, P[1])]] if block.grid is not None and pin["port"].endswith("_E") else []
         for y in sorted(block.bands(metal, H_ROLE, net, pin["x"], x, W_PAD_UM), key=lambda y: abs(y - pin["y"]))[:5]:
             if not back and dy * (y - pin["y"]) < 0:
                 continue

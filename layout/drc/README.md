@@ -689,3 +689,10 @@ The supply ERC on the new stream is `clean_partial`, with 0 findings and 1/1 isl
 the six declared nets. `klt erc --check layout/erc/top.erc.json` passes.
 The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
 Both manifest citations use the current stream. Item 3 remains met.
+
+### Routed prescaler (#665, 2026-12-22)
+
+For stream `b6575b6f…` the curated deck reports zero violations over 68 rules. The native PDK
+deck reports zero and satisfies all 590 declared categories. The standalone routed prescaler
+also passed both engines. The builds, decks and commands are those in the #670 section, with
+`--deck-var threads=2` on the crosscheck. Both integrated reports pass `klt drc --check`.

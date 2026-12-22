@@ -57,10 +57,12 @@ def check(stream):
     # router's least-collision search once ran VCTRL's Metal5 leg over the loop filter's VSS plate,
     # a short its overlap count reads the same as a same-net pad.
     connections = {
+        "MC": (("lcpll_divider", "MC"), ("lcpll_prescaler", "MC")),
+        "IREFPS": (("lcpll_divider", "IREF"), ("lcpll_prescaler", "IREF")),
         "PSN": (("lcpll_prescaler", "OUTN"), ("lcpll_divider", "INN")),
         "PSP": (("lcpll_prescaler", "OUTP"), ("lcpll_divider", "INP")),
         "VCP": (("lcpll_cp", "VOUT"), ("lcpll_loopfilter", "VIN")),
-        "VSS": ((top.name, "VSS"), ("lcpll_divider", "M0"), ("lcpll_cp", "VSS"), ("vco", "0", 134),
+        "VSS": ((top.name, "VSS"), ("lcpll_divider", "M0"), ("lcpll_cp", "VSS"), ("lcpll_prescaler", "VSS"), ("vco", "0", 134),
                 ("lcpll_pfd", "VSS"), ("lcpll_lockdet", "VSS")),
         "VCTRL": (("lcpll_loopfilter", "VCTRL"), ("vco", "VCTRL", 30)),
         "REF": ((top.name, "REF"), ("lcpll_pfd", "REF")),
@@ -68,7 +70,7 @@ def check(stream):
         "UP": (("lcpll_pfd", "UP"), ("lcpll_cp", "UP"), ("lcpll_lockdet", "UP")),
         "DN": (("lcpll_pfd", "DN"), ("lcpll_cp", "DN"), ("lcpll_lockdet", "DN")),
         "LOCK": ((top.name, "LOCK"), ("lcpll_lockdet", "LOCK")),
-        "VDD": ((top.name, "VDD"), ("lcpll_pfd", "VDD"), ("lcpll_lockdet", "VDD")),
+        "VDD": ((top.name, "VDD"), ("lcpll_prescaler", "VDD"), ("lcpll_pfd", "VDD"), ("lcpll_lockdet", "VDD")),
     }
     conductors = set()
     for name, pins in connections.items():

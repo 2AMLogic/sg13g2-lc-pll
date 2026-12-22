@@ -194,8 +194,8 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
     of the one-per-flavour array into singleton arrays, so the integrator can place each under
     its own pin (#345). The vacated slots are refilled with dummy devices (params dummy=N), real
     geometry with no nets, so the remaining array keeps a factorable shape (129 = 3x43 stays
-    3x43 as 127 units + 2 dummies instead of collapsing to 1x127). The dummies carry no ports;
-    LVS (#37) will have to exclude them.
+    3x43 as 127 units + 2 dummies instead of collapsing to 1x127). Routed HBT groups keep these slots empty in
+    the composed cell (_vacate_split_slots).
     interior_channel (routed cells) reserves a metal-free channel inside mos arrays.
     """
     mos, res, caps, hbt = {}, {}, {}, {}
@@ -437,6 +437,37 @@ def _hbt_routing_cell(g, rep):
     return {**cell, "ports": ports}
 
 
+def _vacate_split_slots(group, cell, out_dir):
+    """Keep the rectangular placement grid, but omit its spare HBTs from the stream.
+    The SG13G2 generator instantiates the same PDK cell at every grid position.
+    A live unit has one declared emitter inside its bbox; the other positions
+    have no schematic device. Keep their area reserved in the routing model.
+    """
+    ly = db.Layout()
+    ly.read(os.path.join(out_dir, cell["gds_path"]))
+    array = ly.cell(cell["cell_name"])
+    active = {t["port"] for t in group["terminals"]}
+    ports = [p for p in cell["ports"] if p["name"] in active]
+    emitters = {p["name"]: db.DPoint(p["x_um"], p["y_um"])
+                for p in ports if p["name"].endswith("_E")}
+    found, spare = set(), []
+    for inst in array.each_inst():
+        matches = [name for name, point in emitters.items() if inst.dbbox().contains(point)]
+        if not matches:
+            spare.append(inst)
+        elif len(matches) != 1 or matches[0] in found:
+            raise PlanError(f"{group['id']}: ambiguous HBT instance at {inst.dbbox()}")
+        else:
+            found.add(matches[0])
+    if len(found) != group["count"] or len(ports) != len(active) or len(spare) != group["params"]["dummy"]:
+        raise PlanError(f"{group['id']}: split-slot census differs from the netlist")
+    for inst in spare:
+        inst.delete()
+    filename = f"{group['id']}.active.gds"
+    ly.write(os.path.join(out_dir, filename))
+    return {**cell, "gds_path": filename, "ports": ports}
+
+
 def _hbt_obstacles(g, rep, o, out_dir):
     """[(plane, net, rects)]: the metal inside each unit of a `bjt_array` group on the
     PDK HBT's emitter plate layer (npn13G2V draws its emitter on Metal2, a 2.34 x 1.56 um
@@ -574,7 +605,8 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
             raise RuntimeError(f"{g['id']}: drew {rep.get('device_count')} devices, planned {g['count']}")
         if route and g["generator"] == "bjt_array":
             rep = _hbt_routing_cell(g, rep)
-            compose_blocks.append({"id": g["id"], "cell": rep})
+            cell_view = _vacate_split_slots(g, rep, out_dir) if g["params"]["dummy"] else rep
+            compose_blocks.append({"id": g["id"], "cell": cell_view})
         else:
             compose_blocks.append({"id": g["id"], "generator_report": rep})
         reports[g["id"]] = rep
@@ -721,14 +753,17 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
         "commands": cmds + [f"klt gen-compose {cell}.compose.json --format json"],
     }
     if hbt_split_bases:
+        slots = sum(g["params"].get("dummy", 0) for g in groups)
         rec["input_pair_split"] = {
             "bases": list(hbt_split_bases),
-            "dummy_refill": sum(g["params"].get("dummy", 0) for g in groups),
+            "dummy_refill": 0 if route else slots,
+            **({"vacant_slots": slots} if route else {}),
             "explicit_origins": {k: dict(x=origins[k]["x"], y=origins[k]["y"])
                                  for k in (explicit_origins or {}) if k in origins},
             "note": ("the named base-net units are singleton arrays at explicit origins so the "
                      "integrated top can drop one tank route on each (#345); the vacated flavour-"
                      "array slots are refilled with portless dummy devices (real geometry, no "
-                     "nets; LVS #37 must exclude them)"),
+                     "nets; LVS #37 must exclude them)") if not route else
+                    "The tank inputs occupy singleton arrays. Their original array slots are empty.",
         }
     return rec

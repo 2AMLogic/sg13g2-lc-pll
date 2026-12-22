@@ -14,7 +14,7 @@ fresh route whose geometry digest still matches. Dependency-free on purpose (no 
 # (adopted at the netlist level, pinned sg13g2-pll@e71ff61, see reuse.lock.json and layout/README.md).
 # CP and loop filter use the block planner. The PFD and lock detector use a single
 # row of MOS units with a separate Metal2 track per net. Both planners submit
-# explicit legs to gen-compose. The HBT cells still use placement-only generation.
+# explicit legs to gen-compose. The prescaler uses the block planner with HBT emitter access.
 CHANNEL_CELLS = {"lcpll_pfd", "lcpll_lockdet"}
 
 TABLE = (
@@ -28,7 +28,7 @@ TABLE = (
 # The prescaler keeps its own generator module (layout/cells/prescaler.py: input_first placement of
 # the tank-loading INP/INN group, so it imports klayout). Its row is declared here so the contract
 # covers every generated cell, and prescaler.py takes its identity and ROUTE from it.
-PRESCALER = ("lcpll_prescaler", "prescaler", "design/netlist/prescaler.spice", False)
+PRESCALER = ("lcpll_prescaler", "prescaler", "design/netlist/prescaler.spice", True)
 
 # Every generated cell, in layout/cells.provenance.json order.
 DECLARED = (PRESCALER,) + TABLE
