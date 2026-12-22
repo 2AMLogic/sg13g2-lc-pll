@@ -282,7 +282,7 @@ evidence (`layout/drc/top.drc.json`, `layout/drc/top.crosscheck.json`), so all o
 **Routing (placement-level, not signoff; DRC/LVS/PEX are #36/#37/#41).** Tank nets VOP/VON on TopMetal1 (2 um);
 other nets Metal5 horizontal / Metal4 vertical (1 um) with via stacks at each pin. Every route polygon is checked against
 foreign geometry on its layer. Supplies and external pins (#344): `VDD` and `VSS` are 1 um Metal4/Metal5 stars from
-labelled south-edge landings (y = -450 um) to every block supply port, the divider's M0-M3/A0-A2 tie-offs
+labelled south-edge landings (y = -515 um) to every block supply port, the divider's M0-M3/A0-A2 tie-offs
 (XDIV in `design/netlist/pll_top.spice`: M0 M1 M2 M3 = VSS VSS VDD VDD, A0 A1 A2 = VSS VSS VDD) and -- VSS only --
 the guard ring; `VDDV` is its own branch (spec section 5): one 4 um TopMetal2 strap from its labelled landing to the
 VCO's TopMetal2 VDD bar, never joined on-chip to `VDD` (TopMetal2/TopVia1/2 are outside the keep-out's forbidden set,
