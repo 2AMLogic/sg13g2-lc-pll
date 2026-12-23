@@ -1,10 +1,10 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
 **Item 4 remains `unmet`.** On stream `d52b2dce…`, the native subcircuit-call comparison pairs
-1,032 of 1,033 devices, 507 of 513 nets and nine pins at the top level. Both top-level reports
-return `mismatch`. The seven remaining errors are the VCO inductor's parameters and six nets whose
-connectivity differs: `VSS`, `VOP`, `VDDV` and the VCO's `NBIAS`, `RE` and `TE`. All six loop
-cells match their own subcircuit. [Divider comparison](#divider-native-comparison-665-2026-12-22)
+1,032 of 1,033 devices, 510 of 513 nets and nine pins at the top level. Both top-level reports
+return `mismatch`. The four remaining errors have one cause: the runset reads the VCO's mirrored
+inductor `L1` with its terminals reversed. Five port-name findings are hidden behind it. All six loop
+cells match their own subcircuit. [What is left](#what-the-top-level-mismatch-consists-of-37-2026-12-23)
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -20,7 +20,8 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
 - `request.json`: curated-deck request, `layout/top.gds` (`lc_pll_top`) vs `top.reference.spice` (`pll_top`).
 - `request.runset.json` (raw cards) and `request.runset.subckt.json` (`form: subckt-call`): `engine: klayout-runset`
   requests for the PDK `sg13g2.lvs`. Both bind the pinned VCO's three model-less resistors (`RTE`, `RREF`, `RRE`) with
-  `reference.ideal_passives`; the model and geometry are the pinned VCO's own (last section).
+  `reference.ideal_passives`; the model and geometry are the pinned VCO's own
+  ([lengths](#what-the-top-level-mismatch-consists-of-37-2026-12-23)).
 
 ## Refresh the committed LVS reports
 
@@ -36,9 +37,9 @@ python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 
 Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `d52b2dce…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
-0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests, and
-`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector, the native
-prescaler and divider requests and the top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
+0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests,
+`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector and the native
+prescaler and divider requests, and `0.10.11.dev458+gecca3f18db03` for the top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
 per-cell builds in one replay, supply a `CELL_KLT` executable that dispatches to the
 newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler and divider
 `request.runset.json` and their corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
@@ -708,3 +709,62 @@ reference. A top-level tower pad joined `MC` to the prescaler's `bm` node; the s
 it since the prescaler was integrated. [Cause and fix](../README.md#divider-routing-and-integration-665-2026-12-22)
 
 All 16 committed LVS envelopes were replayed and freshness-checked against stream `d52b2dce…`.
+
+## What the top-level mismatch consists of (#37, 2026-12-23)
+
+Same stream `d52b2dce…`, reference `e8ef6fad…` and runset `e01bcb1e…` as the divider section above, on
+klt `0.10.11.dev458+gecca3f18db03` with KLayout 0.30.12. That klt reproduces the seven errors on the
+unchanged request, so the drop to four comes from the request.
+
+**Three errors were a wrong length in the requests.** `NBIAS`, `RE` and `TE` each touch one of the
+VCO resistors the requests bind with `ideal_passives`. The requests used the lengths the VCO asked its
+PCell for. The VCO draws on the 5 nm grid, and its own LVS reference uses the gridded lengths
+(`sg13g2-vco@bbed39f`, `layout/PROVENANCE.md`, transformation T4).
+
+| Resistor | Bound before | On the 5 nm grid, bound now | Extracted |
+|---|---|---|---|
+| `RTE` | 7.468 µm | 7.47 µm | 7.47 µm |
+| `RREF` | 79.048 µm | 79.05 µm | 79.05 µm |
+| `RRE` | 15.206 µm | 15.205 µm | 15.205 µm |
+
+The report did not name the resistors. klt counts a pair that differs only in a parameter as matched
+and shows errors on its nets instead (`2AMLogic/klayout-tools#10564`).
+
+**The other four errors are `VCO.L1` and the nets on it**, `VSS`, `VOP` and `VDDV`. The runset orders an
+inductor's two terminals by x position. `L1` is the mirrored spiral, so its terminals read reversed
+however it is wired; its `w`, `s` and `d` are inside the runset's 5 % tolerance. The runset's
+`run_mode=deep` was tried in a scratch run and does not help: `L1` stays reversed, and the `vco` cell
+then fails by itself because its ground is tied only at the top level.
+
+**Five port-name errors come next.** The runset checks top-level port names only after everything else
+matches, so the committed report does not show them. A scratch reference with `L1`'s terminals exchanged
+pairs all 1,033 devices, 513 nets and nine pins, and then fails on:
+
+| Layout net | Reference port | Where the extra names come from |
+|---|---|---|
+| `0,A0,A1,M0,M1,VSS` | `VSS` | the VCO's ground label; the divider's strapped inputs |
+| `A2,M2,M3,VDD` | `VDD` | the divider's strapped inputs |
+| `IREF,IREFCP` | `IREFCP` | the charge pump's `IREF` pin |
+| `IREF,IREFPS` | `IREFPS` | the prescaler's and divider's `IREF` pins |
+| `LA,VDD,VDDV` | `VDDV` | the VCO's inductor and supply labels |
+
+The runset flattens the layout, so a cell's own pin labels join the top-level net names. The per-cell
+comparisons take their port names from those same labels in the same stream, so the labels cannot
+simply be dropped. No fix was tried here.
+
+**That scratch run is not item-4 evidence.** A comparison with a changed input is diagnostic only
+(operator ruling, `2AMLogic/klayout-tools#6914`), and `sg13g2-vco#162` rules that port-name findings
+of this kind are not waived. Item 4 stays `unmet`. It needs:
+
+- a runset or VCO release in which `L1` compares in order. The VCO has the same open problem on its own
+  layout (`2AMLogic/sg13g2-vco#62`);
+- the port names above resolved without losing the per-cell matches.
+
+`python3 scripts/check_top_lvs_residual.py` reproduces all of this. It checks the bound lengths against the
+pinned VCO manifest, that the committed report fails on `L1` alone, that the scratch run leaves exactly the
+five port names, and that exchanging `UP` and `DN` at the charge pump is caught. It passes 4 of 4 on this
+stream. It needs the PDK, so CI does not run it.
+
+`top.lvs.json` (raw cards) was regenerated with the same lengths and still pairs nothing.
+`power_connectivity` reads `unchecked` in both reports: it does not apply to this extraction and is not
+a verification. The 14 per-cell envelopes are unchanged.

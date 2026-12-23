@@ -23,7 +23,7 @@ and the evidence lives in `sim/*/records/`, `layout/` and `spec/decision-records
 | 1 Design sources | met | `manifests/design-sources.attest.json` |
 | 2 Layout | met | `layout/top.gds`, `manifests/layout.attest.json` |
 | 3 DRC clean | met | `layout/drc/top.drc.json`, clean for the layers the deck covers ([`layout/drc/README.md`](layout/drc/README.md)) |
-| 4 LVS clean | unmet | both top-level reports are `mismatch`. Per cell, the PFD, charge pump and loop filter match their own subcircuit; the lock detector pairs 39 of 40 devices (#677); the divider and prescaler are not routed (#665). [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
+| 4 LVS clean | unmet | both top-level reports are `mismatch`. All six loop cells match their own subcircuit. At the top level 1,032 of 1,033 devices pair; the PDK runset reads the VCO's mirrored inductor reversed (`sg13g2-vco#62`), and five port-name findings follow it. [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
 | 5 Corner verification | unmet | `partial_coverage`: rows 5 and 6 are declared without a gap; rows 1, 7 (upper edge), 8, 9, 10 and 11 are declared gaps in `manifests/sg13g2-lc-pll.json`; #39, #86, #97 |
 | 6 Monte Carlo | unmet | `check_failed`: the charge-pump campaign fails row 7's 2 % mismatch limit ([`sim/cp-mc/README.md`](sim/cp-mc/README.md)); no open issue owns it (question 3) |
 | 7 Post-layout | unmet | no `klt pex` run; #41 |
@@ -87,8 +87,9 @@ Design findings that are open:
 
 ## Next
 
-- **Top-level LVS match** (#37): after #665 and #677; includes moving VCTRL onto its TopMetal2 pin.
-  The blockers #37 cited (#670, `klayout-tools#5406`) are closed; #665 is the one still open.
+- **Top-level LVS match** (#37): waits on `sg13g2-vco#62`, where the VCO's own layout meets the same
+  inductor-order limit of the PDK runset. Also open under #37: the top-level port names, and moving
+  VCTRL onto its TopMetal2 pin.
 - **ERC supply spec graded for item 11** (#38) and **PEX delta** (#41): after #37. #41 is also the
   first extracted number for the tank-node load.
 - **Row 11 C-grid envelope** (part of #39): after #97, and a loop-power rerun with the changed divider.
