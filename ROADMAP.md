@@ -39,7 +39,7 @@ Spec gates ([`spec/target-spec.md`](spec/target-spec.md) §Gates):
   capacitance unprobed. The current prescaler (`add4d3b3`) still needs a load probe.
   [DR-006 probe history](spec/decision-records/DR-006-clock-output-swing-and-load.md).
 - **G3** closed by DR-002. **G5** re-graded at 50 MHz (`sim/pfd/records/`,
-  `sim/lock-detector/records/`). **G8** recorded in [`layout/README.md`](layout/README.md).
+  `sim/lock-detector/records/`). **G8** has zero forbidden-layer intrusions after the TopMetal2 VCTRL route (#37). [Keep-out record](layout/README.md#vctrl-on-the-vcos-topmetal2-pin-37-2026-12-23).
 - **G2 open, and it is the largest finding in the repo.** With the prescaler on the tank, the pinned
   VCO oscillates at 3.670-4.327 GHz in the latest C-grid record
   (`sim/corner-verification/vco-prescaler-load/records/20261202-ramp125-stage2.md`): 0 of 36 loaded
@@ -68,8 +68,6 @@ Design findings that are open:
   the 11.0 fF estimate. The edge pins from `sg13g2-vco#420` have been available since #670
   and await adoption. The spec §6 Q1 buffer decision remains open.
   [Floorplan estimate](layout/tank-floorplan-2026-11-20.md).
-- **Three keep-out intrusions, all the VCTRL pin-access stack.** The pinned stream now carries a
-  TopMetal2 VCTRL pin; moving the route onto it is part of #37 ([`layout/README.md`](layout/README.md)).
 - **The VCO pin is `sg13g2-vco@bbed39f`** (`reuse.lock.json`, bumped by #670), with the VCO ground
   tied at the top level. Its smoke run fails on the pinned `ngspice-47` (#567,
   `sim/vco-smoke/records/20261221-100810-bbed39f.md`); this is a toolchain record, not a loop result.
@@ -88,8 +86,7 @@ Design findings that are open:
 ## Next
 
 - **Top-level LVS match** (#37): waits on `sg13g2-vco#62`, where the VCO's own layout meets the same
-  inductor-order limit of the PDK runset. Also open under #37: the top-level port names, and moving
-  VCTRL onto its TopMetal2 pin.
+  inductor-order limit of the PDK runset. The five strict top-level port names also remain open under #37.
 - **ERC supply spec graded for item 11** (#38) and **PEX delta** (#41): after #37. #41 is also the
   first extracted number for the tank-node load.
 - **Row 11 C-grid envelope** (part of #39): after #97, and a loop-power rerun with the changed divider.

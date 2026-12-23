@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Integrated layout check (#35): committed layout/top.gds reproduces, still matches the stream hash
 # manifests/layout.attest.json pins (#257), every committed LVS envelope under layout/lvs/ pins the
-# shipped stream too (#413), holds the pinned VCO unmodified, keep-out intrusions are
-# exactly the recorded VCTRL pin-access ones, top metal keeps clear of the VCO's inductor exclusion
-# markers (#361), and the checks can fail.
+# shipped stream too (#413), and the VCO subtree matches its pin. Check the VCO keep-out,
+# top-metal clearance to the inductor exclusion markers (#361), and the negative controls.
 # Needs .fetched/ (scripts/fetch-vco.sh), klt, a python with `klayout` (default .venv/bin/python; LAYOUT_PY).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -89,20 +88,16 @@ expect "timestamp-churn fixture builds" ok "${PY}" -I "${ROOT}/scripts/gds_resta
 expect "--write keeps attested bytes on churn, replaces them on a geometry change" ok \
   "${PY}" -I "${ROOT}/scripts/pub_test.py" "${ROOT}" "${G}" "${T}/restamped.gds" "${T}"
 
-# keep-out: the only intrusions are the VCTRL pin-access stack (3 shapes, Metal3/4/5), recorded in layout/README.md
-"${PY}" "${ROOT}/layout/gen_top.py" --out "${T}/b.gds" --forbidden-json "${T}/f.json" >/dev/null 2>&1
-klt keepout-check "${G}" --forbidden "${T}/f.json" --margin 20 --cells vco --format json >"${T}/ko.json" 2>/dev/null
-n="$(jq '[.. | objects | select(has("kind"))] | length' "${T}/ko.json" 2>/dev/null)"
-[ -n "${n}" ] && [ "${n}" = 3 ] && { echo "PASS keep-out: 3 recorded VCTRL intrusions"; pass=$((pass+1)); } \
-  || { echo "FAIL keep-out intrusions = '${n}', expected the 3 recorded VCTRL ones"; bad=$((bad+1)); }
+# No top-level route should enter the VCO keep-out on a forbidden layer.
+expect "generate VCO forbidden-layer set" ok "${PY}" "${ROOT}/layout/gen_top.py" --out "${T}/b.gds" --forbidden-json "${T}/f.json"
+expect "VCO keep-out clean" ok klt keepout-check "${G}" --forbidden "${T}/f.json" --margin 20 --cells vco
 
 # Top metal vs the VCO's inductor exclusion markers (#361). keepout-check is blind to top metal by
 # design: gen_top.py's FORBIDDEN_LAYERS stops at Metal5 because the tank routes VOP/VON are
 # TopMetal1 and the VDDV strap is TopMetal2, so widening it would turn every tank route into a
 # violation. The clearance of the top cell's OWN 126/0 and 134/0 shapes to the markers the VCO
 # itself draws (27/0 IND, 148/0 NoRCX) is therefore asserted directly by scripts/indclear.py, which
-# prints its result on one line; the PASS line quotes it, so the measured minimum distance is
-# recorded -- the same reason the keep-out count above is hand-rolled rather than an expect() "ok".
+# prints the minimum distance on each layer for the PASS line.
 # The success line is the baseline the out-of-tree control below compares against (#373). It is
 # initialised here so that control is still scored when this check fails: under set -u an unassigned
 # BASE_CLEAR aborted the script there and dropped every later case and the tally (#378). Empty
@@ -126,11 +121,13 @@ expect "blocked FB produced no integrated stream or provenance" ok \
 # negative controls. The fixture builder is guarded: a fixture that did not build is a harness
 # failure, not a passing negative control (the script has no set -e; #282).
 "${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
-# #670: the conductor check must refuse both faults it gained -- VCTRL joined to the VCO ground
-# (hence to VSS, through the tie), and the tie itself cut.
+# The conductor check must detect a VCTRL-to-ground short and independent opens at the two VCO pins.
 expect "NEG VCTRL joined to VCO ground (and so VSS) refused" \
   "refuse:conductor-check: VCTRL shares conductor [0-9]+ with a net checked before it; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vctrl_vss.gds"
+expect "NEG cut VCO TopMetal2 tuning connection refused" \
+  "refuse:conductor-check: VCTRL sits on 2 conductors, not one; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vctrl_cut.gds"
 expect "NEG cut VCO ground tie refused" \
   "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vco_gnd_cut.gds"
@@ -152,9 +149,8 @@ expect "NEG pin tower pad joining two prescaler nets refused" \
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
 vco_subtree_check "NEG edited VCO cell detected" "refuse:^status: different" "${T}/edited.gds" "${VCO}"
-klt keepout-check "${T}/intr.gds" --forbidden "${T}/f.json" --margin 20 --cells vco --format json >"${T}/ko2.json" 2>/dev/null
-n2="$(jq '[.. | objects | select(has("kind"))] | length' "${T}/ko2.json" 2>/dev/null)"
-[ "${n2}" = 4 ] && { echo "PASS NEG extra keep-out intruder detected (4)"; pass=$((pass+1)); } || { echo "FAIL NEG intruder count '${n2}'"; bad=$((bad+1)); }
+expect "NEG one extra keep-out intruder detected" 'refuse:^violations: 1$' \
+  klt keepout-check "${T}/intr.gds" --forbidden "${T}/f.json" --margin 20 --cells vco
 # #361: the clearance check must refuse both the intruding and the merely-touching TopMetal2
 # fixtures with its own refusal text, not just a non-zero exit (the refuse:<ERE> rule, #234/#282).
 expect "NEG TopMetal2 intruder into the IND markers refused" \

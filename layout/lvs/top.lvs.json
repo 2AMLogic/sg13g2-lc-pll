@@ -421,7 +421,7 @@
     "engine_version": "0.30.12",
     "klayout_binary": "klayout",
     "netgen_binary": null,
-    "layout_sha256": "d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+    "layout_sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
     "reference_sha256": "e8ef6fad51a2acfa8bf7418d3efb35d36b3a84aa87d65dac9b7672756522c68e",
     "reference_netlist_closure": [
       {
@@ -444,7 +444,7 @@
       "released": null
     },
     "input": {
-      "content_hash": "sha256:d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+      "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
       "role": "layout"
     },
     "klayout_module_version": "0.30.14",
@@ -567,15 +567,11 @@
         },
         {
           "severity": "error",
+          "message": "Net $302 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $259 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $413 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $414 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -587,6 +583,22 @@
         },
         {
           "severity": "error",
+          "message": "Net $267 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $273 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $277 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $301 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $303 is not matching any net from reference netlist"
         },
         {
@@ -595,31 +607,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $302 is not matching any net from reference netlist"
+          "message": "Net $414 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $301 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $277 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $273 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $267 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $256 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $333 is not matching any net from reference netlist"
+          "message": "Net $413 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -627,7 +619,15 @@
         },
         {
           "severity": "error",
+          "message": "Net $229 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $254 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $256 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -639,15 +639,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $229 is not matching any net from reference netlist"
+          "message": "Net $268 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
           "message": "Net $257 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $268 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -659,6 +655,10 @@
         },
         {
           "severity": "error",
+          "message": "Net $333 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $325 is not matching any net from reference netlist"
         },
         {
@@ -667,7 +667,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $24 is not matching any net from reference netlist"
+          "message": "Net $26 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -679,23 +679,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1293 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $7 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $135 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $9 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $137 is not matching any net from reference netlist"
+          "message": "Net $5 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -703,7 +687,23 @@
         },
         {
           "severity": "error",
-          "message": "Net $5 is not matching any net from reference netlist"
+          "message": "Net $137 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $9 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $135 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $7 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1293 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1231,7 +1231,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $22 is not matching any net from reference netlist"
+          "message": "Net $24 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1303,11 +1303,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $361 is not matching any net from reference netlist"
+          "message": "Net $282 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $282 is not matching any net from reference netlist"
+          "message": "Net $361 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1367,11 +1367,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $43 is not matching any net from reference netlist"
+          "message": "Net $22 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $41 is not matching any net from reference netlist"
+          "message": "Net $23 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1439,15 +1439,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $459 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net $15 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
           "message": "Net $470 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $459 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1555,15 +1555,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $122 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $287 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1299 is not matching any net from reference netlist"
+          "message": "Net $1296 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1571,11 +1563,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $133 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1296 is not matching any net from reference netlist"
+          "message": "Net $122 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1587,7 +1575,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $217 is not matching any net from reference netlist"
+          "message": "Net $287 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $233 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1299 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1595,11 +1591,15 @@
         },
         {
           "severity": "error",
+          "message": "Net $217 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $241 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $233 is not matching any net from reference netlist"
+          "message": "Net $133 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1627,11 +1627,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $338 is not matching any net from reference netlist"
+          "message": "Net $272 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $272 is not matching any net from reference netlist"
+          "message": "Net $338 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1647,6 +1647,42 @@
         },
         {
           "severity": "error",
+          "message": "Net $312 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $305 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $345 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $307 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $347 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $348 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $308 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $350 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $311 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $1533 is not matching any net from reference netlist"
         },
         {
@@ -1655,43 +1691,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $305 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net $321 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $312 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $311 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $345 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $350 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $348 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $347 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $308 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $307 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1699,19 +1699,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $183 is not matching any net from reference netlist"
+          "message": "Net $187 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $184 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1303 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1300 is not matching any net from reference netlist"
+          "message": "Net $391 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1719,7 +1711,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $190 is not matching any net from reference netlist"
+          "message": "Net $186 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1727,27 +1719,23 @@
         },
         {
           "severity": "error",
+          "message": "Net $189 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $190 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1303 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $192 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $165 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $186 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $432 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $429 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $211 is not matching any net from reference netlist"
+          "message": "Net $184 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1759,15 +1747,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $187 is not matching any net from reference netlist"
+          "message": "Net $417 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $166 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $391 is not matching any net from reference netlist"
+          "message": "Net $165 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1775,15 +1759,39 @@
         },
         {
           "severity": "error",
+          "message": "Net $1300 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $205 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $417 is not matching any net from reference netlist"
+          "message": "Net $211 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $189 is not matching any net from reference netlist"
+          "message": "Net $166 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $429 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $432 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $183 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $210 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $182 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1795,7 +1803,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $182 is not matching any net from reference netlist"
+          "message": "Net $207 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $6 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1803,7 +1815,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $164 is not matching any net from reference netlist"
+          "message": "Net $419 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1811,23 +1823,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $210 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net $204 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $419 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $207 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $6 is not matching any net from reference netlist"
+          "message": "Net $164 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1847,11 +1847,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $121 is not matching any net from reference netlist"
+          "message": "Net $107 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $107 is not matching any net from reference netlist"
+          "message": "Net $121 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1863,35 +1863,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $120 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $367 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $297 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $239 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $68 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $89 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $288 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $113 is not matching any net from reference netlist"
+          "message": "Net $1297 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1903,15 +1875,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $106 is not matching any net from reference netlist"
+          "message": "Net $89 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $98 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1297 is not matching any net from reference netlist"
+          "message": "Net $68 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1919,7 +1887,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $265 is not matching any net from reference netlist"
+          "message": "Net $120 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $239 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1927,11 +1899,39 @@
         },
         {
           "severity": "error",
+          "message": "Net $113 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $265 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $288 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $98 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $358 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $23 is not matching any net from reference netlist"
+          "message": "Net $367 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $106 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $297 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $25 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1959,23 +1959,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $441 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $830 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $703 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1530 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $832 is not matching any net from reference netlist"
+          "message": "Net $275 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1983,15 +1967,15 @@
         },
         {
           "severity": "error",
+          "message": "Net $832 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $830 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $655 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $275 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1532 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1999,7 +1983,23 @@
         },
         {
           "severity": "error",
+          "message": "Net $441 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1530 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $703 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $1070 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1532 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2007,7 +2007,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1528 is not matching any net from reference netlist"
+          "message": "Net $1482 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2015,7 +2015,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1482 is not matching any net from reference netlist"
+          "message": "Net $1528 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2035,6 +2035,26 @@
         },
         {
           "severity": "error",
+          "message": "Net $418 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $206 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $85 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $421 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1301 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $209 is not matching any net from reference netlist"
         },
         {
@@ -2043,35 +2063,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $430 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $153 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $433 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $206 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $418 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $421 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $85 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $138 is not matching any net from reference netlist"
+          "message": "Net $136 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2079,11 +2071,19 @@
         },
         {
           "severity": "error",
-          "message": "Net $136 is not matching any net from reference netlist"
+          "message": "Net $138 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1301 is not matching any net from reference netlist"
+          "message": "Net $153 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $430 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $433 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2099,11 +2099,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $157 is not matching any net from reference netlist"
+          "message": "Net $139 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $139 is not matching any net from reference netlist"
+          "message": "Net $157 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2303,15 +2303,15 @@
         },
         {
           "severity": "error",
+          "message": "Net $252 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $320 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
           "message": "Net $319 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $252 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -26961,6 +26961,25 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$25' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$25",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$250' has no counterpart",
       "side": "layout",
       "net": {
@@ -27136,6 +27155,25 @@
       "side": "layout",
       "net": {
         "layout": "$259",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$26' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$26",
         "reference": null
       },
       "device": null,
@@ -29944,25 +29982,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$41' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$41",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net '$410' has no counterpart",
       "side": "layout",
       "net": {
@@ -30328,25 +30347,6 @@
       "side": "layout",
       "net": {
         "layout": "$429",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$43' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$43",
         "reference": null
       },
       "device": null,

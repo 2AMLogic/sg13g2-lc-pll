@@ -3,7 +3,7 @@
 
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
-Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vco_gnd_cut,
+Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vctrl_cut, vco_gnd_cut,
 translated_ground, translated_ground_cut, mc_tower_short, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
 ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
@@ -114,9 +114,8 @@ def translated_ground_label(source, path):
 
 
 def conductor_faults(g, t):
-    """#670: VCTRL joined to the VCO ground, and the VCO ground tie cut. scripts/check-top-connectivity.py
-    must refuse both; each is guarded by proof that its edit landed on the conductor it targets."""
-    # 1: run a vertical TopMetal2 bridge from the VCTRL landing south to the VSS tie.
+    """Open the tuning and ground connections independently, and short VCTRL to VSS."""
+    # Run a vertical TopMetal2 bridge from the VCTRL landing south to the VSS tie.
     # This remains west of the VDDV strap instead of crossing it along the VCO's bottom edge.
     ly = load_layout(g)
     top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
@@ -136,7 +135,21 @@ def conductor_faults(g, t):
         sys.exit("vctrl-vss: no top-level TopMetal2 at the VSS tie; fixture cannot discriminate")
     top.shapes(li).insert(db.Box(a.x - 500, south - 500, a.x + 500, a.y + 500))
     ly.write(t + "/vctrl_vss.gds")
-    # 2: the top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
+
+    # Break only the top-level contact to the VCO's VCTRL landing. The pinned
+    # cell keeps its own metal and both of its electrically connected VCTRL labels.
+    contact = db.Region(db.Box(a.x - 1, a.y - 1, a.x + 1, a.y + 1))
+    landing = vco_tm2.merged().interacting(contact)
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    drawn = db.Region(top.shapes(li))
+    if (drawn & landing).is_empty():
+        sys.exit("vctrl-cut: no top-level TopMetal2 on VCTRL; fixture cannot discriminate")
+    top.shapes(li).clear()
+    top.shapes(li).insert(drawn - landing.sized(1))
+    ly.write(t + "/vctrl_cut.gds")
+
+    # The top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
     # below the `0` landing: the VCO ground no longer reaches the VSS landing.
     ly = load_layout(g)
     top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
@@ -189,7 +202,7 @@ def main(g, t):
     vco_edit(ly, t + "/edited.gds")
     ly = load_layout(g)
     keepout_intruder(ly, t + "/intr.gds")
-    conductor_faults(g, t)   # #670: VCTRL shorted to VSS; the VCO ground tie cut
+    conductor_faults(g, t)
     pin_tower_short(g, t)    # #665: a pin tower pad joining a neighbouring prescaler net to MC
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their

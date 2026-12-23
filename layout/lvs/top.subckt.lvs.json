@@ -466,7 +466,7 @@
     "engine_version": "0.30.12",
     "klayout_binary": "klayout",
     "netgen_binary": null,
-    "layout_sha256": "d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+    "layout_sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
     "reference_sha256": "e8ef6fad51a2acfa8bf7418d3efb35d36b3a84aa87d65dac9b7672756522c68e",
     "reference_netlist_closure": [
       {
@@ -489,7 +489,7 @@
       "released": null
     },
     "input": {
-      "content_hash": "sha256:d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+      "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
       "role": "layout"
     },
     "klayout_module_version": "0.30.14",
@@ -1552,27 +1552,27 @@
       "pin": false
     },
     {
-      "layout": "\\$43",
+      "layout": "\\$23",
       "reference": "DIV_CV_GN",
       "pin": false
     },
     {
-      "layout": "\\$41",
+      "layout": "\\$22",
       "reference": "DIV_CV_GP",
       "pin": false
     },
     {
-      "layout": "\\$23",
+      "layout": "\\$25",
       "reference": "DIV_CV_TAIL",
       "pin": false
     },
     {
-      "layout": "\\$24",
+      "layout": "\\$26",
       "reference": "DIV_CV_TE",
       "pin": false
     },
     {
-      "layout": "\\$22",
+      "layout": "\\$24",
       "reference": "DIV_CV_VB",
       "pin": false
     },
