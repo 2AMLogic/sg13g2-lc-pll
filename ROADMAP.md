@@ -23,7 +23,7 @@ and the evidence lives in `sim/*/records/`, `layout/` and `spec/decision-records
 | 1 Design sources | met | `manifests/design-sources.attest.json` |
 | 2 Layout | met | `layout/top.gds`, `manifests/layout.attest.json` |
 | 3 DRC clean | met | `layout/drc/top.drc.json`, clean for the layers the deck covers ([`layout/drc/README.md`](layout/drc/README.md)) |
-| 4 LVS clean | unmet | both top-level reports are `mismatch`. All six loop cells match their own subcircuit. At the top level 1,032 of 1,033 devices pair; the PDK runset reads the VCO's mirrored inductor reversed (`sg13g2-vco#62`), and five port-name findings follow it. [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
+| 4 LVS clean | unmet | both top-level reports are `mismatch`. All six loop cells match their own subcircuit. At the top level 1,032 of 1,033 devices pair; the PDK runset reads the VCO's mirrored inductor reversed (`sg13g2-vco#62`), and five port-name findings follow it: four are sub-cell pin texts joining the top-level names in the flat runset compare (`klayout-tools#10608`), one is the VCO's inductor text. [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
 | 5 Corner verification | unmet | `partial_coverage`: rows 5 and 6 are declared without a gap; rows 1, 7 (upper edge), 8, 9, 10 and 11 are declared gaps in `manifests/sg13g2-lc-pll.json`; #39, #86, #97 |
 | 6 Monte Carlo | unmet | `check_failed`: the charge-pump campaign fails row 7's 2 % mismatch limit ([`sim/cp-mc/README.md`](sim/cp-mc/README.md)); no open issue owns it (question 3) |
 | 7 Post-layout | unmet | no `klt pex` run; #41 |
@@ -86,7 +86,10 @@ Design findings that are open:
 ## Next
 
 - **Top-level LVS match** (#37): waits on `sg13g2-vco#62`, where the VCO's own layout meets the same
-  inductor-order limit of the PDK runset. The five strict top-level port names also remain open under #37.
+  inductor-order limit of the PDK runset, and on `klayout-tools#10608`, a top-only label scope for
+  the runset engine. The top-level net texts sit on their conductors; four of the five strict
+  port names are sub-cell pin texts joining the top-level names, the fifth is the VCO's inductor
+  text.
 - **ERC supply spec graded for item 11** (#38) and **PEX delta** (#41): after #37. #41 is also the
   first extracted number for the tank-node load.
 - **Row 11 C-grid envelope** (part of #39): after #97, and a loop-power rerun with the changed divider.

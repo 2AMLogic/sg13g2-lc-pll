@@ -16,7 +16,7 @@
   },
   "gen_integrated": {
    "path": "layout/gen_integrated.py",
-   "sha256": "7e3d8e9953368adecfe626d78baa1aa6e687d4497db8d540374d15a8627671ef"
+   "sha256": "ee5d5f206a7968eb755b3413ecffd385439628e8cc3018e90a9567e04076ea73"
   },
   "gen_top": {
    "path": "layout/gen_top.py",
@@ -29,7 +29,7 @@
   }
  },
  "item": "T1 item 2 (Layout)",
- "klayout_module": "0.30.13",
+ "klayout_module": "0.30.12",
  "landings_um": {
   "IREFCP": {
    "label_layer": "67/25",
@@ -79,9 +79,9 @@
  },
  "not_routed": {},
  "output": {
-  "geometry_sha256": "bf72bada0718e15bfd9baa6e07fec8be0aa966dff43931179e94b24740b190bc",
+  "geometry_sha256": "6a1fce7490f3dd1c6398c913cb202c581df2555a62d843463646edcbd6066660",
   "path": "layout/top.gds",
-  "sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+  "sha256": "847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
   "top_cell": "lc_pll_top"
  },
  "placement_um": {
@@ -140,6 +140,7 @@
      "to": "lcpll_lockdet.DN"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 840.26,
    "pins": [
@@ -213,6 +214,7 @@
      "to": "lcpll_pfd.FB"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 1030.79,
    "pins": [
@@ -260,6 +262,7 @@
      "to": "lcpll_cp.IREF"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 316.97,
    "pins": [
@@ -307,6 +310,7 @@
      "to": "lcpll_divider.IREF"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 954.11,
    "pins": [
@@ -354,6 +358,7 @@
      "to": "lcpll_lockdet.LOCK"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 106.89,
    "pins": [
@@ -401,6 +406,7 @@
      "to": "lcpll_prescaler.MC"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 709.42,
    "pins": [
@@ -456,6 +462,7 @@
      "to": "lcpll_divider.INN"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 534.69,
    "pins": [
@@ -507,6 +514,7 @@
      "to": "lcpll_divider.INP"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 522.78,
    "pins": [
@@ -558,6 +566,7 @@
      "to": "lcpll_pfd.REF"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 362.04,
    "pins": [
@@ -609,6 +618,7 @@
      "to": "lcpll_lockdet.UP"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 822.5,
    "pins": [
@@ -733,6 +743,7 @@
      "to": "lcpll_loopfilter.VIN"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 282.78,
    "pins": [
@@ -775,6 +786,7 @@
   },
   "VCTRL": {
    "collisions": [],
+   "label_layer": "126/25",
    "layers": "TopMetal2 (134/0), width 4.0 um",
    "length_um": 696.78,
    "pins": [
@@ -850,6 +862,7 @@
      "to": "lcpll_lockdet.VDD"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 5338.555,
    "pins": [
@@ -1082,6 +1095,7 @@
   },
   "VDDV": {
    "collisions": [],
+   "label_layer": "67/25",
    "layers": "TopMetal2 (134/0), width 4.0 um",
    "length_um": 507.5,
    "pins": [
@@ -1120,6 +1134,7 @@
   },
   "VON": {
    "collisions": [],
+   "label_layer": "126/25",
    "layers": "TopMetal1 (126/0), width 2.0 um",
    "length_um": 102.775,
    "pins": [
@@ -1158,6 +1173,7 @@
   },
   "VOP": {
    "collisions": [],
+   "label_layer": "126/25",
    "layers": "TopMetal1 (126/0), width 2.0 um",
    "length_um": 110.775,
    "pins": [
@@ -1237,6 +1253,7 @@
      "to": "lcpll_loopfilter.VSS"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 8250.93,
    "pins": [

@@ -714,3 +714,15 @@ On stream `09df94ba…`, the curated deck reports zero violations across 68 rule
 deck reports zero violations and observes all 590 declared rule categories. Both reports pass
 `klt drc --check`. The builds, deck hashes and commands are those in the #670 section.
 The independent VCO keep-out check now reports zero intrusions.
+
+### Net texts on Metal4 (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves four top-level net texts from `67/25` to `50/25`
+([layout/README.md](../README.md#net-texts-on-their-routes-metal-37-2026-12-23)); no drawn shape
+changed. The curated deck reports zero violations across 68 rules. The native deck reports zero
+violations and observes all 590 declared rule categories. Both reports pass `klt drc --check`.
+`50/25` is new in the stream and carries no rule, so `layers_in_stream_without_rules` lists 40
+layers instead of 39. The builds, deck hashes and commands are those in the #670 section, with
+KLayout 0.30.12 for the native deck on this host. The PDK record has no `commit` field here: this
+host's install is not a git checkout. `layout/erc/top.erc.json` on the same stream reports
+`erc_status: clean_partial`, 0 findings and one island on each of the six declared nets.

@@ -629,7 +629,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+        "content_hash": "sha256:847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -638,7 +638,7 @@
             "path": "layout/top.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+          "content_hash": "sha256:847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/top.gds",
@@ -666,7 +666,7 @@
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+        "content_hash": "sha256:847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
@@ -694,6 +694,7 @@
             "46/21",
             "50/22",
             "50/23",
+            "50/25",
             "51/0",
             "52/0",
             "67/22",

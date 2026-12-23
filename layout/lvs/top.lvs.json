@@ -421,7 +421,7 @@
     "engine_version": "0.30.12",
     "klayout_binary": "klayout",
     "netgen_binary": null,
-    "layout_sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+    "layout_sha256": "847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
     "reference_sha256": "e8ef6fad51a2acfa8bf7418d3efb35d36b3a84aa87d65dac9b7672756522c68e",
     "reference_netlist_closure": [
       {
@@ -444,7 +444,7 @@
       "released": null
     },
     "input": {
-      "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+      "content_hash": "sha256:847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
       "role": "layout"
     },
     "klayout_module_version": "0.30.14",
@@ -459,11 +459,11 @@
       "xref_log": [
         {
           "severity": "error",
-          "message": "Net $411 is not matching any net from reference netlist"
+          "message": "Net $409 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $399 is not matching any net from reference netlist"
+          "message": "Net $397 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -487,7 +487,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $409 is not matching any net from reference netlist"
+          "message": "Net $407 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -511,11 +511,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $394 is not matching any net from reference netlist"
+          "message": "Net $392 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $383 is not matching any net from reference netlist"
+          "message": "Net $381 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -607,11 +607,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $414 is not matching any net from reference netlist"
+          "message": "Net $412 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $413 is not matching any net from reference netlist"
+          "message": "Net $411 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -675,7 +675,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $410 is not matching any net from reference netlist"
+          "message": "Net $408 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -703,7 +703,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1293 is not matching any net from reference netlist"
+          "message": "Net $1291 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -811,39 +811,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $463 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $437 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $468 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $467 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $397 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $436 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $398 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $464 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $400 is not matching any net from reference netlist"
+          "message": "Net $461 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -851,35 +819,39 @@
         },
         {
           "severity": "error",
-          "message": "Net $469 is not matching any net from reference netlist"
+          "message": "Net $466 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $428 is not matching any net from reference netlist"
+          "message": "Net $465 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $412 is not matching any net from reference netlist"
+          "message": "Net $395 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $427 is not matching any net from reference netlist"
+          "message": "Net $434 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $423 is not matching any net from reference netlist"
+          "message": "Net $396 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $424 is not matching any net from reference netlist"
+          "message": "Net $462 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $425 is not matching any net from reference netlist"
+          "message": "Net $398 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $458 is not matching any net from reference netlist"
+          "message": "Net $433 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $467 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -887,23 +859,35 @@
         },
         {
           "severity": "error",
-          "message": "Net $1289 is not matching any net from reference netlist"
+          "message": "Net $410 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1292 is not matching any net from reference netlist"
+          "message": "Net $425 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $14 is not matching any net from reference netlist"
+          "message": "Net $421 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1291 is not matching any net from reference netlist"
+          "message": "Net $422 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $450 is not matching any net from reference netlist"
+          "message": "Net $423 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $456 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $424 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1287 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -911,19 +895,35 @@
         },
         {
           "severity": "error",
+          "message": "Net $14 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1289 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $448 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1288 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $436 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
           "message": "Net $438 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $440 is not matching any net from reference netlist"
+          "message": "Net $437 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $439 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $403 is not matching any net from reference netlist"
+          "message": "Net $401 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -935,14 +935,6 @@
         },
         {
           "severity": "error",
-          "message": "Net $455 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $454 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net $453 is not matching any net from reference netlist"
         },
         {
@@ -951,7 +943,27 @@
         },
         {
           "severity": "error",
-          "message": "Net $456 is not matching any net from reference netlist"
+          "message": "Net $451 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $450 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $454 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $444 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $443 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $66 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -963,23 +975,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $66 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $448 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $447 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
           "message": "Net $58 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $460 is not matching any net from reference netlist"
+          "message": "Net $458 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1031,7 +1031,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $471 is not matching any net from reference netlist"
+          "message": "Net $469 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1047,7 +1047,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1295 is not matching any net from reference netlist"
+          "message": "Net $1293 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1059,7 +1059,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $472 is not matching any net from reference netlist"
+          "message": "Net $470 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1099,11 +1099,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $401 is not matching any net from reference netlist"
+          "message": "Net $399 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $406 is not matching any net from reference netlist"
+          "message": "Net $404 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1171,11 +1171,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $384 is not matching any net from reference netlist"
+          "message": "Net $382 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $416 is not matching any net from reference netlist"
+          "message": "Net $414 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1239,15 +1239,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $396 is not matching any net from reference netlist"
+          "message": "Net $394 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $392 is not matching any net from reference netlist"
+          "message": "Net $390 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $405 is not matching any net from reference netlist"
+          "message": "Net $403 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1267,7 +1267,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1298 is not matching any net from reference netlist"
+          "message": "Net $1296 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1291,7 +1291,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $457 is not matching any net from reference netlist"
+          "message": "Net $455 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1299,7 +1299,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $404 is not matching any net from reference netlist"
+          "message": "Net $402 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1311,7 +1311,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $449 is not matching any net from reference netlist"
+          "message": "Net $447 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1339,19 +1339,19 @@
         },
         {
           "severity": "error",
-          "message": "Net $466 is not matching any net from reference netlist"
+          "message": "Net $464 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $465 is not matching any net from reference netlist"
+          "message": "Net $463 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $462 is not matching any net from reference netlist"
+          "message": "Net $460 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $461 is not matching any net from reference netlist"
+          "message": "Net $459 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1359,11 +1359,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $651 is not matching any net from reference netlist"
+          "message": "Net $649 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $395 is not matching any net from reference netlist"
+          "message": "Net $393 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1387,23 +1387,27 @@
         },
         {
           "severity": "error",
-          "message": "Net $661 is not matching any net from reference netlist"
+          "message": "Net $659 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1071 is not matching any net from reference netlist"
+          "message": "Net $1069 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1072 is not matching any net from reference netlist"
+          "message": "Net $1070 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $831 is not matching any net from reference netlist"
+          "message": "Net $829 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $704 is not matching any net from reference netlist"
+          "message": "Net $702 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $652 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1411,11 +1415,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $656 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $659 is not matching any net from reference netlist"
+          "message": "Net $657 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1427,15 +1427,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $652 is not matching any net from reference netlist"
+          "message": "Net $650 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $653 is not matching any net from reference netlist"
+          "message": "Net $651 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $451 is not matching any net from reference netlist"
+          "message": "Net $449 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1443,11 +1443,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $470 is not matching any net from reference netlist"
+          "message": "Net $468 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $459 is not matching any net from reference netlist"
+          "message": "Net $457 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1459,7 +1459,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $431 is not matching any net from reference netlist"
+          "message": "Net $429 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1555,7 +1555,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1296 is not matching any net from reference netlist"
+          "message": "Net $1294 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1583,7 +1583,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1299 is not matching any net from reference netlist"
+          "message": "Net $1297 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1683,7 +1683,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1533 is not matching any net from reference netlist"
+          "message": "Net $1530 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1695,7 +1695,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $386 is not matching any net from reference netlist"
+          "message": "Net $384 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1703,7 +1703,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $391 is not matching any net from reference netlist"
+          "message": "Net $389 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1727,7 +1727,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1303 is not matching any net from reference netlist"
+          "message": "Net $1301 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1739,7 +1739,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $393 is not matching any net from reference netlist"
+          "message": "Net $391 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1747,7 +1747,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $417 is not matching any net from reference netlist"
+          "message": "Net $415 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1755,11 +1755,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $420 is not matching any net from reference netlist"
+          "message": "Net $418 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1300 is not matching any net from reference netlist"
+          "message": "Net $1298 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1775,11 +1775,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $429 is not matching any net from reference netlist"
+          "message": "Net $427 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $432 is not matching any net from reference netlist"
+          "message": "Net $430 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1795,11 +1795,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $422 is not matching any net from reference netlist"
+          "message": "Net $420 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1302 is not matching any net from reference netlist"
+          "message": "Net $1300 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1811,15 +1811,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $434 is not matching any net from reference netlist"
+          "message": "Net $432 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $419 is not matching any net from reference netlist"
+          "message": "Net $417 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $408 is not matching any net from reference netlist"
+          "message": "Net $406 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1831,11 +1831,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $402 is not matching any net from reference netlist"
+          "message": "Net $400 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $415 is not matching any net from reference netlist"
+          "message": "Net $413 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1863,7 +1863,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1297 is not matching any net from reference netlist"
+          "message": "Net $1295 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1935,7 +1935,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $385 is not matching any net from reference netlist"
+          "message": "Net $383 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1943,7 +1943,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $387 is not matching any net from reference netlist"
+          "message": "Net $385 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1951,11 +1951,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $388 is not matching any net from reference netlist"
+          "message": "Net $386 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $660 is not matching any net from reference netlist"
+          "message": "Net $658 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1963,11 +1963,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1067 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $832 is not matching any net from reference netlist"
+          "message": "Net $1065 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -1975,39 +1971,19 @@
         },
         {
           "severity": "error",
-          "message": "Net $655 is not matching any net from reference netlist"
+          "message": "Net $828 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1531 is not matching any net from reference netlist"
+          "message": "Net $653 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $441 is not matching any net from reference netlist"
+          "message": "Net $1528 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1530 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $703 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1070 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1532 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1529 is not matching any net from reference netlist"
-        },
-        {
-          "severity": "error",
-          "message": "Net $1482 is not matching any net from reference netlist"
+          "message": "Net $439 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2015,7 +1991,31 @@
         },
         {
           "severity": "error",
-          "message": "Net $1528 is not matching any net from reference netlist"
+          "message": "Net $701 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1068 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1529 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1526 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1479 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1524 is not matching any net from reference netlist"
+        },
+        {
+          "severity": "error",
+          "message": "Net $1525 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2027,15 +2027,15 @@
         },
         {
           "severity": "error",
-          "message": "Net $1526 is not matching any net from reference netlist"
+          "message": "Net $1523 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $382 is not matching any net from reference netlist"
+          "message": "Net $380 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $418 is not matching any net from reference netlist"
+          "message": "Net $416 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2047,11 +2047,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $421 is not matching any net from reference netlist"
+          "message": "Net $419 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1301 is not matching any net from reference netlist"
+          "message": "Net $1299 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2067,7 +2067,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1304 is not matching any net from reference netlist"
+          "message": "Net $1302 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2079,11 +2079,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $430 is not matching any net from reference netlist"
+          "message": "Net $428 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $433 is not matching any net from reference netlist"
+          "message": "Net $431 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2091,7 +2091,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $390 is not matching any net from reference netlist"
+          "message": "Net $388 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2107,7 +2107,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $407 is not matching any net from reference netlist"
+          "message": "Net $405 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2155,7 +2155,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1306 is not matching any net from reference netlist"
+          "message": "Net $1304 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2199,7 +2199,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1294 is not matching any net from reference netlist"
+          "message": "Net $1292 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2275,7 +2275,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $829 is not matching any net from reference netlist"
+          "message": "Net $827 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2283,7 +2283,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $828 is not matching any net from reference netlist"
+          "message": "Net $826 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2315,7 +2315,7 @@
         },
         {
           "severity": "error",
-          "message": "Net VIN,VOUT is not matching any net from reference netlist"
+          "message": "Net VCP,VIN,VOUT is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2339,7 +2339,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1305 is not matching any net from reference netlist"
+          "message": "Net $1303 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2403,31 +2403,31 @@
         },
         {
           "severity": "error",
-          "message": "Net $474 is not matching any net from reference netlist"
+          "message": "Net $472 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $475 is not matching any net from reference netlist"
+          "message": "Net $473 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1068 is not matching any net from reference netlist"
+          "message": "Net $1066 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $657 is not matching any net from reference netlist"
+          "message": "Net $655 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $658 is not matching any net from reference netlist"
+          "message": "Net $656 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $1069 is not matching any net from reference netlist"
+          "message": "Net $1067 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $389 is not matching any net from reference netlist"
+          "message": "Net $387 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2435,7 +2435,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $444 is not matching any net from reference netlist"
+          "message": "Net $442 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2459,7 +2459,7 @@
         },
         {
           "severity": "error",
-          "message": "Net INP,OUTP is not matching any net from reference netlist"
+          "message": "Net INP,OUTP,PSP is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2471,7 +2471,7 @@
         },
         {
           "severity": "error",
-          "message": "Net $1073 is not matching any net from reference netlist"
+          "message": "Net $1071 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -2487,11 +2487,11 @@
         },
         {
           "severity": "error",
-          "message": "Net $442 is not matching any net from reference netlist"
+          "message": "Net $440 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
-          "message": "Net $443 is not matching any net from reference netlist"
+          "message": "Net $441 is not matching any net from reference netlist"
         },
         {
           "severity": "error",
@@ -23389,6 +23389,44 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$1065' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1065",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$1066' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1066",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$1067' has no counterpart",
       "side": "layout",
       "net": {
@@ -23488,44 +23526,6 @@
       "side": "layout",
       "net": {
         "layout": "$1071",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1072' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1072",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1073' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1073",
         "reference": null
       },
       "device": null,
@@ -23978,6 +23978,44 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$1287' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1287",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$1288' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1288",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$1289' has no counterpart",
       "side": "layout",
       "net": {
@@ -24339,44 +24377,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$1305' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1305",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1306' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1306",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net '$131' has no counterpart",
       "side": "layout",
       "net": {
@@ -24719,10 +24719,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$148' has no counterpart",
+      "description": "layout net '$1479' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "$148",
+        "layout": "$1479",
         "reference": null
       },
       "device": null,
@@ -24738,10 +24738,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$1482' has no counterpart",
+      "description": "layout net '$148' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "$1482",
+        "layout": "$148",
         "reference": null
       },
       "device": null,
@@ -24837,6 +24837,63 @@
       "side": "layout",
       "net": {
         "layout": "$152",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$1523' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1523",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$1524' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1524",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$1525' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$1525",
         "reference": null
       },
       "device": null,
@@ -24951,63 +25008,6 @@
       "side": "layout",
       "net": {
         "layout": "$1530",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1531' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1531",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1532' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1532",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$1533' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$1533",
         "reference": null
       },
       "device": null,
@@ -29431,6 +29431,44 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$380' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$380",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$381' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$381",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$382' has no counterpart",
       "side": "layout",
       "net": {
@@ -31217,25 +31255,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$471' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$471",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net '$472' has no counterpart",
       "side": "layout",
       "net": {
@@ -31255,29 +31274,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$474' has no counterpart",
+      "description": "layout net '$473' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "$474",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$475' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$475",
+        "layout": "$473",
         "reference": null
       },
       "device": null,
@@ -31559,10 +31559,48 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$649' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$649",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$65' has no counterpart",
       "side": "layout",
       "net": {
         "layout": "$65",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$650' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$650",
         "reference": null
       },
       "device": null,
@@ -31768,44 +31806,6 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$660' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$660",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$661' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$661",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
       "description": "layout net '$67' has no counterpart",
       "side": "layout",
       "net": {
@@ -31901,10 +31901,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$703' has no counterpart",
+      "description": "layout net '$701' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "$703",
+        "layout": "$701",
         "reference": null
       },
       "device": null,
@@ -31920,10 +31920,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net '$704' has no counterpart",
+      "description": "layout net '$702' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "$704",
+        "layout": "$702",
         "reference": null
       },
       "device": null,
@@ -32167,6 +32167,44 @@
     {
       "category": "net.unmatched",
       "severity": "error",
+      "description": "layout net '$826' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$826",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
+      "description": "layout net '$827' has no counterpart",
+      "side": "layout",
+      "net": {
+        "layout": "$827",
+        "reference": null
+      },
+      "device": null,
+      "property": null,
+      "details": null,
+      "circuit": {
+        "layout": "lc_pll_top",
+        "reference": "LC_PLL_TOP"
+      },
+      "instance": null,
+      "subcircuit": null
+    },
+    {
+      "category": "net.unmatched",
+      "severity": "error",
       "description": "layout net '$828' has no counterpart",
       "side": "layout",
       "net": {
@@ -32228,44 +32266,6 @@
       "side": "layout",
       "net": {
         "layout": "$830",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$831' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$831",
-        "reference": null
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "layout net '$832' has no counterpart",
-      "side": "layout",
-      "net": {
-        "layout": "$832",
         "reference": null
       },
       "device": null,
@@ -32718,10 +32718,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net 'INP,OUTP' has no counterpart",
+      "description": "layout net 'INP,OUTP,PSP' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "INP,OUTP",
+        "layout": "INP,OUTP,PSP",
         "reference": null
       },
       "device": null,
@@ -32946,10 +32946,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net 'VCTRL' has no counterpart",
+      "description": "layout net 'VCP,VIN,VOUT' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "VCTRL",
+        "layout": "VCP,VIN,VOUT",
         "reference": null
       },
       "device": null,
@@ -32965,10 +32965,10 @@
     {
       "category": "net.unmatched",
       "severity": "error",
-      "description": "layout net 'VIN,VOUT' has no counterpart",
+      "description": "layout net 'VCTRL' has no counterpart",
       "side": "layout",
       "net": {
-        "layout": "VIN,VOUT",
+        "layout": "VCTRL",
         "reference": null
       },
       "device": null,
@@ -33212,10 +33212,10 @@
     {
       "category": "pin.unmatched",
       "severity": "warning",
-      "description": "pin 'INP,OUTP' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
+      "description": "pin 'INP,OUTP,PSP' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
       "side": "layout",
       "net": {
-        "layout": "INP,OUTP",
+        "layout": "INP,OUTP,PSP",
         "reference": null
       },
       "device": null,
@@ -33440,10 +33440,10 @@
     {
       "category": "pin.unmatched",
       "severity": "warning",
-      "description": "pin 'VCTRL' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
+      "description": "pin 'VCP,VIN,VOUT' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
       "side": "layout",
       "net": {
-        "layout": "VCTRL",
+        "layout": "VCP,VIN,VOUT",
         "reference": null
       },
       "device": null,
@@ -33459,10 +33459,10 @@
     {
       "category": "pin.unmatched",
       "severity": "warning",
-      "description": "pin 'VIN,VOUT' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
+      "description": "pin 'VCTRL' of circuit 'lc_pll_top' is present only on the layout side, but the runset's own compare graded the pin pair matched (Match)",
       "side": "layout",
       "net": {
-        "layout": "VIN,VOUT",
+        "layout": "VCTRL",
         "reference": null
       },
       "device": null,
