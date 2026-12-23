@@ -8,6 +8,14 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-23
+
+- **PR #705**: fix: enforce the VCO keep-out during top-level routing
+- **Issue #701** (closed): layout: top router ignores the VCO keep-out and cell-internal nets; retune the divider floorplan
+- **PR #703**: fix(lvs): bind the VCO resistors at their gridded lengths and isolate the remaining top-level mismatch
+- **PR #700**: feat(layout): route the divider in bands and verify it with native LVS
+- **Issue #665** (closed): layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343)
+
 ### 2026-12-22
 
 - **PR #699**: test: use two-report fixtures for the LVS freshness controls
@@ -669,14 +677,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - **PR #6**: ci: grade T1 tier state with klt signoff against a committed verdict
 - **Issue #4** (closed): Commit a T1 block manifest and a klt signoff CI job (T1 item 10)
-
-### 2026-10-23
-
-- **PR #27**: refactor: source shared lib-pdk.sh in the VCO smoke bench
-- **PR #25**: feat: warn and record when ngspice differs from the pinned version
-- **Issue #26** (closed): Consolidate run-vco-smoke.sh PDK/pin check into lib-pdk.sh (copy has drifted: no thread cap)
-- **Issue #22** (closed): sim/pins.json ngspice pin says 47; CP/PFD records ran on ngspice-46
-- **PR #21**: feat: charge-pump design sources, CP/PFD benches, and the PFD pin with its failed 50 MHz re-grade
-- **PR #20**: feat(sim): method-L loop model and loop-filter sizing over Kvco and I_cp
-- **Issue #18** (closed): Linear phase-domain loop model: size the type-II 3rd-order loop filter and grade f_c / PM over the Kvco and I_cp range (spec rows 5, 6, 8 method L)
 
