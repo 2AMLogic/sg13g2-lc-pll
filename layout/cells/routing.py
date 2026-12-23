@@ -37,6 +37,14 @@ metal every accepted leg draws, per plane and per net:
     leave no two trunks interlocked (each with an escape line inside the other's span).
     Bulk nets -- the nets of the tap rings -- are stars on Metal3 from their westmost end,
     a plane no signal trunk uses.
+
+A cell too large for that search (the divider: 658 MOS units, where a link between two pins of
+one array found no free path) is planned in bands instead (`banded_plan`, #665). Its arrays are
+single rows stacked in bands. Every terminal rises on a Metal3 column of its own to its net's
+Metal2 track in the channel above its band; a net takes one track per band it has pins in,
+packed left-edge; a net with pins in several bands joins its tracks on one Metal3 riser east of
+all blocks, and risers with disjoint band spans share a column. Nothing is searched: a column
+or riser the rectangle model refuses is a PlanError.
 """
 import collections
 import heapq
@@ -66,6 +74,10 @@ DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) sca
 DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
 LADDER_PITCH_UM = W_PAD_UM + SPACE_UM   # least centre spacing of two ladders, or of a ladder and a pin's stack
 GRID_UM = 0.005               # SG13G2 manufacturing grid: a ladder the planner moves lands on it
+BAND_SPACE_UM = 0.24         # spacing of long parallel 0.42 um lines (wider than 0.39 um: rule Mn.e)
+BAND_PITCH_UM = W_PAD_UM + BAND_SPACE_UM   # track and riser pitch of a banded cell
+BAND_GAP_UM = 1.5            # from a band's top track to the block boxes of the band above
+BAND_JOG_UM = 2 * W_PAD_UM   # how far an HBT base (west) or emitter (east) column sits off its pin
 EPS = 1e-6
 H_ROLE, V_ROLE = "metal2", "metal3"   # horizontal / vertical planes (ihp-sg13g2 roles)
 _DIR = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
@@ -1278,6 +1290,116 @@ def channel_plan(blocks, y_top):
             legs.append(leg)
         conn[net] = {"pins": [_ref(p) for p in pins], "legs": legs}
     return conn, [], metal
+
+
+def _pack(intervals, gap):
+    """Left-edge packing: {key: slot} for [(lo, hi, key)], each interval on the lowest slot
+    whose last interval ends at least `gap` before it starts, and the slot count."""
+    ends, slot = [], {}
+    for lo, hi, key in sorted(intervals):
+        k = next((k for k, end in enumerate(ends) if end + gap <= lo + EPS), len(ends))
+        if k == len(ends):
+            ends.append(hi)
+        ends[k] = hi
+        slot[key] = k
+    return slot, len(ends)
+
+
+def _snap(v):
+    return round(round(v / GRID_UM) * GRID_UM, 4)
+
+
+def _band_pin(block, p):
+    """(pin, x of its Metal3 column, [bend on the way to it]): the column rises from the
+    port's stub end. An HBT stacks B, E and C on one north-facing column, so its base
+    leaves west and its emitter east, each to a column BAND_JOG_UM off the unit's own,
+    which the collector keeps."""
+    if p["dir"] == 270:
+        raise PlanError(f"{p['block']}.{p['port']} ({p['net']}): a south-facing port has no column into the band's channel")
+    if block.grid is not None and p["port"].endswith(("_B", "_E")):
+        east = p["port"].endswith("_E")
+        x = p["x"] + (BAND_JOG_UM if east else -BAND_JOG_UM)
+        return {**p, "escape_dir": 0 if east else 180}, x, [(x, p["y"])]
+    return p, _stub_end(p, W_PAD_UM)[0], []
+
+
+def banded_plan(rows):
+    """The plan of a cell too wide for one row (#665): `rows` are its bands, bottom to
+    top, each a list of single-row Blocks west to east with every block at y = 0.
+
+    A band is a channel_plan row: each terminal rises on its own Metal3 column to the
+    Metal2 track of its net in the channel above the band. Here a track is only as long as
+    its net's pins in that band, so nets that do not overlap share one (left-edge packing),
+    and a net with pins in several bands runs each of its tracks east to a Metal3 riser of
+    its own beyond every block; risers whose bands do not overlap share a column. Tracks
+    and risers sit BAND_PITCH_UM apart. Every leg is tested against the same rectangle
+    model as the other planners, so a column, track or riser the model refuses fails the
+    plan instead of shipping.
+
+    The bands are stacked here, since a channel is as tall as its track count: each block
+    (bbox, pins, obstacles) is lifted to its band's height in place. Returns
+    (conn, [], metal, [lift per band]); the caller places band k's blocks at y = lift[k]."""
+    cols, span = [], {}
+    for i, row in enumerate(rows):
+        by = collections.defaultdict(list)
+        for block in row:
+            for p in block.pins:
+                by[p["net"]].append(_band_pin(block, p)[1])
+        cols.append(by)
+        for net in by:
+            span[net] = (span.get(net, (i, i))[0], i)
+    total = collections.Counter(net for by in cols for net, xs in by.items() for _ in xs)
+    multi = [net for net, (lo, hi) in span.items() if hi > lo]
+    column, n_risers = _pack([(span[n][0], span[n][1], n) for n in multi], 1)
+    east = _snap(max(b.x1 for row in rows for b in row) + CORRIDOR0_UM)
+    riser = {net: _snap(east + k * BAND_PITCH_UM) for net, k in column.items()}
+    half = W_PAD_UM / 2.0
+    lift, track_y, y = [], [], 0.0
+    for row, by in zip(rows, cols):
+        wires = [(min(xs) - half, (riser[net] if net in riser else max(xs)) + half, net)
+                 for net, xs in by.items() if total[net] > 1]
+        slot, count = _pack(wires, BAND_SPACE_UM)
+        base = _snap(y - min(b.y0 for b in row))
+        first = _snap(base + max(b.y1 for b in row) + TRUNK_MARGIN_UM)
+        lift.append(base)
+        track_y.append({net: _snap(first + k * BAND_PITCH_UM) for net, k in slot.items()})
+        y = first + max(count - 1, 0) * BAND_PITCH_UM + half + BAND_GAP_UM
+        for b in row:
+            b.y0, b.y1 = b.y0 + base, b.y1 + base
+            for p in b.pins:
+                p["y"] += base
+            b.obstacles = [(plane, net, [(r[0], r[1] + base, r[2], r[3] + base) for r in rects])
+                           for plane, net, rects in b.obstacles]
+
+    blocks = {b.id: b for row in rows for b in row}
+    metal, pins_of = _pin_model(blocks)
+    conn = {net: {"pins": [_ref(p) for p in sorted(pins, key=_xy)], "legs": []} for net, pins in pins_of.items()}
+    ends = collections.defaultdict(list)    # net -> per band, bottom up: (its eastmost end, track y)
+
+    def draw(net, a, b, across):
+        (pa, xa, ja), (pb, xb, jb) = a, b
+        mid = ja + [(xa, across[0][1], H_ROLE), *across[1:-1], (xb, across[-1][1], V_ROLE)] + jb[::-1]
+        leg = _leg(metal, net, pa, pb, mid, W_PAD_UM, V_ROLE, spaced=False)
+        if leg is None:
+            raise PlanError(f"{net}: band channel blocked between {_ref(pa)} and {_ref(pb)}")
+        conn[net]["legs"].append(leg)
+
+    for row, tracks in zip(rows, track_y):
+        by = collections.defaultdict(list)
+        for block in row:
+            for p in block.pins:
+                by[p["net"]].append(_band_pin(block, p))
+        for net in sorted(tracks):
+            pins = sorted(by[net], key=lambda e: e[1])
+            y = tracks[net]
+            for a, b in zip(pins, pins[1:]):
+                draw(net, a, b, [(a[1], y), (b[1], y)])
+            ends[net].append((pins[-1], y))
+    for net in sorted(riser):
+        x = riser[net]
+        for (a, ya), (b, yb) in zip(ends[net], ends[net][1:]):
+            draw(net, a, b, [(a[1], ya), (x, ya, V_ROLE), (x, yb, H_ROLE), (b[1], yb)])
+    return conn, [], metal, lift
 
 
 def plan(blocks, order, rails, y_top):

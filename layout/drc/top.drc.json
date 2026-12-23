@@ -350,7 +350,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:b6575b6f37333e8bcfd72933e849e16ffa8af7a32ce59a56384cb21a6d9b6ed6",
+      "content_hash": "sha256:d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
       "role": "layout"
     },
     "klayout_version_mismatch": false

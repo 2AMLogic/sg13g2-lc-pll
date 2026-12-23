@@ -13,6 +13,9 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
   hbt       <root>                      the planner on a bjt_array block: track grid, emitter plates as
                                         obstacles, the detour trunk, a terminal stubbed at a right angle
                                         and the per-rectangle spacing test (#665); pure python
+  bands     <root>                      routing.banded_plan(): single-row arrays stacked in bands, shared
+                                        tracks and risers, HBT columns, blocked-column refusal (#665);
+                                        pure python
   endpoints <root> <scratch>            render turned endpoints with gen-compose and check metal clearance
   emitters  <root> <scratch>            join two emitters on a PDK-generated npn13G2v array
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
@@ -20,7 +23,7 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
                                         compose exit 3 fails; needs klayout, no PDK or klt
 
 Run as `python -I scripts/layout_cells_check.py <subcommand> ...`; every subcommand but `routing`
-and `legs`/`hbt` needs `klayout` (layout/cells/common.py imports it).
+and `legs`/`hbt`/`bands` needs `klayout` (layout/cells/common.py imports it).
 """
 import collections
 import json
@@ -76,6 +79,34 @@ def cmd_plan(root):
         print("FAIL plan: case-folded split bases did not raise"); fail += 1
     except common.PlanError as e:
         print(f"PASS plan: case-folded split bases raise: {e}")
+
+    # Banded cells (#665): array_units draws a MOS group as single-row arrays of at most that
+    # many units in netlist order and a resistor group as one array per unit; without it the
+    # groups are the ones the placement-only cells are drawn from.
+    def mos(i, model):
+        return {"path": f"xg{i}.{model[-4]}", "model": model, "nets": [f"o{i}", f"i{i}", "VSS", "VSS"],
+                "params": {"w": "2u", "l": "0.5u", "ng": "1", "m": "1"}}
+
+    devs = [d for i in range(5) for d in (mos(i, "sg13_hv_nmos"), mos(i, "sg13_hv_pmos"))]
+    devs += [{"path": f"xr{i}", "model": "rhigh", "nets": [f"a{i}", f"b{i}", "VSS"],
+              "params": {"w": "0.5u", "l": "15.35u", "m": "1"}} for i in range(2)]
+    whole = common.plan("blk", devs)
+    split = common.plan("blk", devs, array_units=2)
+    by_id = {g["id"]: g for g in split}
+    units = lambda gs, gen: sorted(t["unit"] for g in gs if g["generator"] == gen for t in g["terminals"])
+    ok = (sorted(g["id"] for g in whole) == ["blk_nfet_w2_l0p5", "blk_pfet_w2_l0p5", "blk_resrhigh_w0p5_l15p35"]
+          and [g["params"]["rows"] for g in whole if g["generator"] == "mos_array"] == [1, 1]
+          and len(by_id) == len(split) == 8
+          and [by_id[f"blk_nfet_w2_l0p5_a0{k}"]["count"] for k in range(3)] == [2, 2, 1]
+          and all(g["params"]["rows"] == 1 and g["params"]["cols"] == g["count"]
+                  for g in split if g["generator"] == "mos_array")
+          and [by_id[f"blk_resrhigh_w0p5_l15p35_a0{k}"]["params"]["num"] for k in range(2)] == [1, 1]
+          and all(units(split, gen) == units(whole, gen) for gen in ("mos_array", "res_array"))
+          and [by_id[f"blk_{f}_w2_l0p5_a01"]["seq"] for f in ("nfet", "pfet")] == [4, 5]
+          and {t["port"] for t in by_id["blk_pfet_w2_l0p5_a02"]["terminals"]} == {"U0_D", "U0_G", "U0_S"})
+    print(("PASS" if ok else "FAIL") + f" plan: array_units=2 draws 5+5 MOS units as {sum(g['generator'] == 'mos_array' for g in split)} "
+          "single-row arrays in netlist order and each resistor as its own array; without it the groups are whole")
+    fail += 0 if ok else 1
 
     # port_net_label_sites() unit check (#416): every SG13G2 metal terminal (8, 10, 30, 50, 67,
     # 126, 134) reported on drawing datatype 0 must resolve to metal text datatype 25, while a
@@ -1093,6 +1124,151 @@ def cmd_hbt(root):
     return 1 if fail else 0
 
 
+def cmd_bands(root):
+    """routing.banded_plan() (#665): the planner of a cell too wide for one row. Single-row
+    arrays in bands, a Metal2 track per net per band, a Metal3 riser per net that spans
+    bands. Pure python; needs neither klayout nor a PDK."""
+    _setup(root)
+    from cells import routing as R
+
+    fail = 0
+
+    def check(ok, what):
+        nonlocal fail
+        print(("PASS" if ok else "FAIL") + " " + what)
+        fail += 0 if ok else 1
+
+    def array(bid, x, units, tap):
+        """A single-row mos_array in the generator's frame (unit pitch 3.74 um; S faces west,
+        D east, G north; the ring's west port), at origin (x, 0). units: [(d, g, s)] nets."""
+        pins = [{"block": bid, "port": "TAP_W", "net": tap, "x": x - 0.86, "y": 1.46, "dir": 180}]
+        for i, (d, g, s) in enumerate(units):
+            X = x + 3.74 * i
+            pins += [{"block": bid, "port": f"U{i}_S", "net": s, "x": X + 0.21, "y": 1.0, "dir": 180},
+                     {"block": bid, "port": f"U{i}_D", "net": d, "x": X + 1.13, "y": 1.0, "dir": 0},
+                     {"block": bid, "port": f"U{i}_G", "net": g, "x": X + 0.67, "y": 2.71, "dir": 90}]
+        return R.Block(bid, (x - 1.25, -1.25, x + 3.74 * len(units) - 1.15, 4.17), pins)
+
+    def hbt(bid, x, nets):
+        """One npn13G2V unit: B, E and C on one north-facing column, the emitter plate on the
+        horizontal plane as the block's obstacle."""
+        pins = [{"block": bid, "port": f"Q1_{t}", "net": n, "x": x + 3.87, "y": y, "dir": 90}
+                for t, n, y in zip("BEC", nets, (1.775, 3.6, 5.425))]
+        blk = R.Block(bid, (x, 0.0, x + 7.74, 7.2), pins)
+        blk.grid = R.hbt_grid((blk.x0, blk.y0, blk.x1, blk.y1), [(x + 3.87, 3.6)])
+        blk.obstacles = [(R.H_ROLE, nets[1], [(x + 2.7, 2.82, x + 5.04, 4.38)])]
+        return blk
+
+    def bands():
+        """Four bands. `a`/`b` live in band 0 with x extents that do not overlap; `up` spans
+        bands 0-1 and `hi` bands 2-3 (disjoint spans), `mid` bands 1-2 (overlaps both);
+        `lone` has one pin; VSS is on every ring; the HBT's three nets reach band 0's nfets."""
+        return [
+            [hbt("q", 0.0, ("ib", "te", "tail")),
+             array("n0", 14.0, [("a", "ib", "VSS"), ("a", "te", "VSS"), ("up", "tail", "VSS")], "VSS"),
+             array("n1", 30.0, [("b", "up", "VSS"), ("b", "lone", "VSS")], "VSS")],
+            [array("n2", 0.0, [("up", "mid", "VSS"), ("c", "mid", "VSS"), ("c", "up", "VSS")], "VSS")],
+            [array("n3", 0.0, [("mid", "hi", "VSS"), ("d", "hi", "VSS")], "VSS")],
+            [array("n4", 0.0, [("hi", "d2", "VSS"), ("d2", "hi", "VSS")], "VSS")],
+        ]
+
+    rows = bands()
+    conn, rejected, metal, lift = R.banded_plan(rows)
+    pins = {(p["block"], p["port"]): p for row in rows for b in row for p in b.pins}
+
+    # 1. Every multi-pin net is one tree over its pins; nothing is rejected; a single pin gets no leg.
+    def tree(net):
+        e = conn[net]
+        group = {(r["block"], r["port"]): (r["block"], r["port"]) for r in e["pins"]}
+
+        def find(k):
+            while group[k] != k:
+                k = group[k]
+            return k
+        for leg in e["legs"]:
+            group[find((leg["from_pin"]["block"], leg["from_pin"]["port"]))] = find((leg["to_pin"]["block"], leg["to_pin"]["port"]))
+        return len(e["legs"]) == len(e["pins"]) - 1 and len({find(k) for k in group}) == 1
+    multi = [n for n, e in conn.items() if len(e["pins"]) > 1]
+    check(rejected == [] and len(multi) == 11 and all(tree(n) for n in multi) and conn["lone"]["legs"] == []
+          and sum(len(e["pins"]) for e in conn.values()) == len(pins),
+          f"bands: {len(multi)} multi-pin nets are each one tree over their pins, the single-pin net has no leg")
+
+    # 2. The model the legs were accepted on keeps the spacing, by an independent pairwise test.
+    def clean(m):
+        for plane in (R.H_ROLE, R.V_ROLE):
+            rs = [(net, r) for (pl, net), v in m.rects.items() if pl == plane for r in v]
+            for i, (n1, a) in enumerate(rs):
+                for n2, b in rs[i + 1:]:
+                    if n1 != n2 and a[0] < b[2] + R.SPACE_UM - 1e-6 and b[0] < a[2] + R.SPACE_UM - 1e-6 \
+                            and a[1] < b[3] + R.SPACE_UM - 1e-6 and b[1] < a[3] + R.SPACE_UM - 1e-6:
+                        return False
+        return True
+    legs = [leg for e in conn.values() for leg in e["legs"]]
+    check(clean(metal) and all(id(leg) in metal.own for leg in legs),
+          f"bands: {len(legs)} legs are on the rectangle model and no two nets sit closer than {R.SPACE_UM} um on a plane")
+
+    # 3. The bands are stacked: each band's tracks lie above its blocks and below the next band.
+    def tracks(net):
+        """y of the horizontal-plane runs the legs of `net` draw (longer than a landing pad)."""
+        return sorted({round((r[1] + r[3]) / 2, 4) for r in metal.rects[(R.H_ROLE, net)]
+                       if r[2] - r[0] > R.PAD_UM + 1e-6 and id(r) not in metal.seed})
+    tops = [max(b.y1 for b in row) for row in rows]
+    floors = [min(b.y0 for b in row) for row in rows]
+    band_of = lambda y: max(k for k, f in enumerate(floors) if f <= y)
+    ys = sorted({y for n in multi for y in tracks(n)})
+    check(lift == [round(f + 1.25, 4) for f in floors]
+          and all(tops[band_of(y)] + R.TRUNK_MARGIN_UM - 1e-6 <= y for y in ys)
+          and all(max(y for y in ys if band_of(y) == k) + R.W_PAD_UM / 2 + R.BAND_GAP_UM <= floors[k + 1] + 1e-6 for k in range(3)),
+          f"bands: 4 bands lifted to {lift}; every track is above its band's blocks and {R.BAND_GAP_UM} um below the next band")
+
+    # 4. Tracks: nets that do not overlap in x share one, nets that do sit a pitch apart.
+    ta, tb, tu = tracks("a"), tracks("b"), [y for y in tracks("up") if band_of(y) == 0]
+    check(ta == tu and len(ta) == len(tb) == 1 and abs(tu[0] - tb[0]) >= R.BAND_PITCH_UM - 1e-6,
+          f"bands: `a` and `up` (disjoint in x) share the track at y={ta}; `b`, which `up` runs past, has its own at y={tb}")
+
+    # 5. Risers: one per net spanning bands; disjoint band spans share a column, overlapping ones do not.
+    def risers(net):
+        return sorted({round((r[0] + r[2]) / 2, 4) for r in metal.rects[(R.V_ROLE, net)]
+                       if r[3] - r[1] > 8.0 and r[0] > max(b.x1 for row in rows for b in row)})
+    ru, rh, rm, rv = risers("up"), risers("hi"), risers("mid"), risers("VSS")
+    check(ru == rh and len(ru) == len(rm) == len(rv) == 1 and len({ru[0], rm[0], rv[0]}) == 3
+          and min(abs(x - y) for x in (ru[0], rm[0], rv[0]) for y in (ru[0], rm[0], rv[0]) if x != y) >= R.BAND_PITCH_UM - 1e-6
+          and risers("a") == risers("c") == [],
+          f"bands: `up` (bands 0-1) and `hi` (2-3) share the riser at x={ru}; `mid` (1-2) and VSS take their own; one-band nets have none")
+
+    # 6. An HBT's base leaves west and its emitter east to columns of their own; the collector rises on the unit's.
+    q = {t: pins[("q", f"Q1_{t}")] for t in "BEC"}
+    first = {t: next(leg for leg in conn[q[t]["net"]]["legs"] if leg["from_pin"] == {"block": "q", "port": f"Q1_{t}"})
+             for t in "BEC"}
+    check(first["B"]["waypoints_um"][:3] == [[3.87, q["B"]["y"]], [3.45, q["B"]["y"]], [round(3.87 - R.BAND_JOG_UM, 3), q["B"]["y"]]]
+          and first["E"]["waypoints_um"][:3] == [[3.87, q["E"]["y"]], [4.29, q["E"]["y"]], [round(3.87 + R.BAND_JOG_UM, 3), q["E"]["y"]]]
+          and first["C"]["waypoints_um"][0] == [3.87, round(q["C"]["y"] + R.W_PAD_UM, 3)],
+          "bands: the HBT base turns west and the emitter east at the pin centre, to columns "
+          f"{R.BAND_JOG_UM} um off the collector's")
+
+    # 7. Negative: foreign metal on a terminal's column, and a south-facing port, fail the plan by name.
+    rows = bands()
+    rows[1][0].obstacles = [(R.V_ROLE, "other", [(0.5, 5.0, 0.84, 5.4)])]     # across U0_G's column alone
+    try:
+        R.banded_plan(rows)
+        check(False, "bands: a blocked column did not raise")
+    except R.PlanError as e:
+        check("mid" in str(e) and "band channel blocked" in str(e) and "U0_G" in str(e), f"bands: a blocked column raises: {e}")
+    rows = bands()
+    rows[2][0].pins[0]["dir"] = 270
+    try:
+        R.banded_plan(rows)
+        check(False, "bands: a south-facing port did not raise")
+    except R.PlanError as e:
+        check("n3.TAP_W" in str(e) and "south-facing" in str(e), f"bands: a south-facing port raises: {e}")
+
+    # 8. _pack: left-edge, the gap counted between one interval's end and the next one's start.
+    slot, count = R._pack([(0.0, 1.0, "p"), (1.2, 2.0, "q"), (1.3, 3.0, "r"), (2.24, 4.0, "s")], 0.24)
+    check((slot, count) == ({"p": 0, "q": 1, "r": 0, "s": 1}, 2),
+          f"bands: _pack reuses a slot only once the gap is kept ({slot}, {count} slots)")
+    return 1 if fail else 0
+
+
 def _ladder_checks(R, check):
     """A leg's ladders stay a landing pad's width apart (#665). Pure python."""
     import faulthandler
@@ -1286,7 +1462,8 @@ def cmd_emitters(root, scratch):
 
 COMMANDS = {"plan": (cmd_plan, 1), "roundtrip": (cmd_roundtrip, 3), "labels": (cmd_labels, 3),
             "routing": (cmd_routing, 1), "fresh": (cmd_fresh, 2), "legs": (cmd_legs, 1),
-            "hbt": (cmd_hbt, 1), "endpoints": (cmd_endpoints, 2), "emitters": (cmd_emitters, 2)}
+            "hbt": (cmd_hbt, 1), "bands": (cmd_bands, 1), "endpoints": (cmd_endpoints, 2),
+            "emitters": (cmd_emitters, 2)}
 
 
 def main(argv):

@@ -1,9 +1,10 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 remains `unmet`.** On stream `b6575b6f…`, the native subcircuit-call comparison pairs
-372 devices, 205 nets and nine pins at the top level. Both top-level reports return `mismatch`.
-The prescaler, PFD, charge pump, loop filter and lock detector each match their own subcircuit.
-The divider remains placement-only. [Prescaler comparison](#prescaler-native-comparison-665-2026-12-22)
+**Item 4 remains `unmet`.** On stream `d52b2dce…`, the native subcircuit-call comparison pairs
+1,032 of 1,033 devices, 507 of 513 nets and nine pins at the top level. Both top-level reports
+return `mismatch`. The seven remaining errors are the VCO inductor's parameters and six nets whose
+connectivity differs: `VSS`, `VOP`, `VDDV` and the VCO's `NBIAS`, `RE` and `TE`. All six loop
+cells match their own subcircuit. [Divider comparison](#divider-native-comparison-665-2026-12-22)
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -25,7 +26,7 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
 
 After changing `layout/top.gds`, run the replay command from the repository root.
 Preview the request directories, tool arguments and final report paths with
-`python3 scripts/lvs_replay.py --dry-run`. It lists all 13 per-cell comparisons
+`python3 scripts/lvs_replay.py --dry-run`. It lists all 14 per-cell comparisons
 and both native top-level comparisons. The curated top-level `request.json` is
 a separate diagnostic.
 
@@ -33,15 +34,15 @@ a separate diagnostic.
 python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 ```
 
-Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `b6575b6f…`,
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `d52b2dce…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
-0.30.13 for the charge pump, divider, loop filter and curated prescaler requests, and
-`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector, native prescaler request
-and top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
+0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests, and
+`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector, the native
+prescaler and divider requests and the top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
 per-cell builds in one replay, supply a `CELL_KLT` executable that dispatches to the
-newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler
-`request.runset.json` and its corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
-Each option defaults to `klt` on PATH. The four native comparisons use
+newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler and divider
+`request.runset.json` and their corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
+Each option defaults to `klt` on PATH. The five native comparisons use
 `layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs`.
 Point `layout/build/pdk` at the IHP-Open-PDK v0.3.0 install as shown below,
 or pass `--deck-file PATH`.
@@ -661,3 +662,49 @@ from `bm` to `vr` returns `mismatch` in the swapped-net control. The four earlie
 The curated requests still return `mismatch`. With `flatten_reference`, that engine pairs
 80/80 resistors, 108/141 nets and 8/8 pins. It lacks HBT extraction. All 15 committed LVS
 envelopes were replayed and freshness-checked against stream `b6575b6f…`.
+
+## Divider native comparison (#665, 2026-12-22)
+
+From `layout/lvs/cells/lcpll_divider`, the following request compares the cell in the shipped
+stream with `divider` from `design/netlist/divider.spice` (`f3ff0cd8…`), unmodified.
+
+```sh
+klt lvs request.runset.json --deck-file ../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs \
+  --format json -o lcpll_divider.runset.lvs.json
+klt lvs --check lcpll_divider.runset.lvs.json
+```
+
+The IHP Open PDK v0.3.0 runset (KLayout 0.30.12, klt `0.10.10.dev246+gee6e74a21e78`)
+returns **match** in strict top-port mode. All 664 devices, 311 nets and 14 pins pair. Both
+sides have 327 `sg13_hv_nmos`, 327 `sg13_hv_pmos`, one `npn13G2v`, one `rppd`, five `rhigh` and
+three `cap_cmim` after runset simplification: the layout's four HBT units combine into the
+reference's `Nx=4` device, and 329 drawn MOS units per flavour combine to 327. The comparison
+uses the stock runset with no device or parameter exclusions supplied in the request. The
+envelope contains a class census and reports every passive paired, but no per-parameter coverage
+report. The separate instance-level power check reports `unchecked`.
+[Native LVS envelope](cells/lcpll_divider/lcpll_divider.runset.lvs.json)
+
+Changing only the base of `cml2cmos.XQT` from `IREF` to `vb` returns `mismatch` in the
+swapped-net control. The five earlier controls also pass.
+
+The curated requests still return `mismatch`. With `flatten_reference`, that engine now pairs
+667/667 devices, 311/311 nets and 14/14 pins and reports eight findings: the HBT call it cannot
+resolve, three passive values it does not compare and their placeholders, and the flattening
+note. Before routing it paired no device.
+
+**Top level.** The native subcircuit-call comparison returns `mismatch` with 20 findings: seven
+errors, twelve warnings for pins the layout labels and the reference does not export, and one
+known-limitation note. It pairs 1,032 of 1,033 devices and 507 of 513 nets. The errors are the
+VCO inductor `VCO.L1`, whose extracted `w`, `s` and `d` differ from the reference, and six nets
+paired with different connectivity: `VSS`, `VOP`, `VDDV` and the VCO's `NBIAS`, `RE` and `TE`.
+The note names the runset's terminal order on a mirrored `inductor2`. No error is left on a loop
+cell. The cause of the `NBIAS`, `RE` and `TE` differences was not investigated here. The raw-card
+top-level request still pairs nothing (1,741 findings). Item 4 stays `unmet` (#37).
+
+On the first integrated stream with the routed divider, which is not committed, the same
+comparison had 25 findings. Three were errors on `MC`: `DIV.A.S1.BQ.XMN`, `DIV.A.S1.BQ.XMP` and
+`PS.89.MC.XRIN` paired with different connectivity, and the layout had one net fewer than the
+reference. A top-level tower pad joined `MC` to the prescaler's `bm` node; the stream had carried
+it since the prescaler was integrated. [Cause and fix](../README.md#divider-routing-and-integration-665-2026-12-22)
+
+All 16 committed LVS envelopes were replayed and freshness-checked against stream `d52b2dce…`.

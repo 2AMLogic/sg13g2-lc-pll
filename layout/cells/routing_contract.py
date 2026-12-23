@@ -16,9 +16,13 @@ fresh route whose geometry digest still matches. Dependency-free on purpose (no 
 # row of MOS units with a separate Metal2 track per net. Both planners submit
 # explicit legs to gen-compose. The prescaler uses the block planner with HBT emitter access.
 CHANNEL_CELLS = {"lcpll_pfd", "lcpll_lockdet"}
+# The divider's 658 MOS units do not fit one row (about 2.5 mm). Its planner stacks single-row
+# arrays in bands, each with its own Metal2 channel, and joins a net's bands on a Metal3 riser
+# east of them (routing.banded_plan).
+BANDED_CELLS = {"lcpll_divider"}
 
 TABLE = (
-    ("lcpll_divider", "divider", "design/netlist/divider.spice", False),
+    ("lcpll_divider", "divider", "design/netlist/divider.spice", True),
     ("lcpll_cp", "cp", "design/netlist/cp.spice", True),
     ("lcpll_loopfilter", "loopfilter", "design/netlist/loopfilter.spice", True),
     ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice", True),

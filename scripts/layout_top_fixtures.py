@@ -4,7 +4,7 @@
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
 Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vco_gnd_cut,
-translated_ground, translated_ground_cut, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
+translated_ground, translated_ground_cut, mc_tower_short, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
 ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
 fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
@@ -153,6 +153,28 @@ def conductor_faults(g, t):
     translated_ground_label(cut_path, t + "/translated_ground_cut.gds")
 
 
+def pin_tower_short(g, t):
+    """#665: the tall tower pad the router once drew on Metal2 at the prescaler's MC pin. The
+    prescaler is placed mirrored, so the pad's second half points at the cell's -y, where the
+    planner runs another net's track 0.21 um from the pin's own pad. scripts/check-top-connectivity.py
+    must refuse it; the guards prove the pad reaches cell metal that is not the pin's."""
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(10, 0)
+    inst, = (i for i in top.each_inst() if i.cell.name == "lcpll_prescaler")
+    pin, = (inst.cplx_trans * db.Point(s.text_trans.disp)
+            for s in inst.cell.shapes(ly.layer(8, 25)).each(db.Shapes.STexts) if s.text_string == "MC")
+    cell_m2 = db.Region(inst.cell.begin_shapes_rec(li)).transformed(inst.cplx_trans)
+    square = db.Region(db.Box(pin.x - 210, pin.y - 210, pin.x + 210, pin.y + 210))
+    tall = db.Box(pin.x - 210, pin.y - 210, pin.x + 210, pin.y + 630)
+    if not (cell_m2 & square).is_empty():
+        sys.exit("mc-tower-short: the prescaler draws its own Metal2 on the MC pin, so Metal2 the pad "
+                 "reaches may be the pin's own; fixture cannot discriminate")
+    if (cell_m2 & db.Region(tall)).is_empty():
+        sys.exit("mc-tower-short: the tall pad reaches no prescaler Metal2; fixture cannot discriminate")
+    top.shapes(li).insert(tall)
+    ly.write(t + "/mc_tower_short.gds")
+
+
 def vco_scaffold(g, t):
     ly = load_layout(g)   # 1: a shape inside the VCO cell
     vco_edit(ly, t + "/vco_edited.gds")
@@ -168,6 +190,7 @@ def main(g, t):
     ly = load_layout(g)
     keepout_intruder(ly, t + "/intr.gds")
     conductor_faults(g, t)   # #670: VCTRL shorted to VSS; the VCO ground tie cut
+    pin_tower_short(g, t)    # #665: a pin tower pad joining a neighbouring prescaler net to MC
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard

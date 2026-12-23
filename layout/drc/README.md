@@ -696,3 +696,14 @@ For stream `b6575b6f…` the curated deck reports zero violations over 68 rules.
 deck reports zero and satisfies all 590 declared categories. The standalone routed prescaler
 also passed both engines. The builds, decks and commands are those in the #670 section, with
 `--deck-var threads=2` on the crosscheck. Both integrated reports pass `klt drc --check`.
+
+### Routed divider (#665, 2026-12-22)
+
+For stream `d52b2dce…` the curated deck reports zero violations over 68 rules. The native PDK
+deck reports zero and satisfies all 590 declared categories. The standalone routed divider
+also passed both engines. The builds, decks and commands are those in the #670 section, with
+no `--deck-var` on the crosscheck. Both integrated reports pass `klt drc --check`. ERC reports
+`clean_partial` with zero findings and passes `klt erc --check`.
+
+The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
+Both manifest citations use the current stream. Item 3 remains met.
