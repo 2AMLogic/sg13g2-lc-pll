@@ -765,6 +765,13 @@ pinned VCO manifest, that the committed report fails on `L1` alone, that the scr
 five port names, and that exchanging `UP` and `DN` at the charge pump is caught. It passes 4 of 4 on this
 stream. It needs the PDK, so CI does not run it.
 
+The script takes the runset from `--deck-file PATH`, or from `layout/build/pdk` without the flag, and
+needs no link when the flag is given. It refuses a runset whose sha256 is not the one
+`top.subckt.lvs.json` records, before any comparison. That digest covers `sg13g2.lvs` alone: klt does not
+record the `rule_decks/` files the runset includes, so the script cannot check them. A bound length must
+carry its micrometre suffix (`7.47u`); a bare `7.47` is metres in SPICE and fails the length check.
+`scripts/test_check_top_lvs_residual.py` covers these input checks over a stub klt, and CI runs it.
+
 `top.lvs.json` (raw cards) was regenerated with the same lengths and still pairs nothing.
 `power_connectivity` reads `unchecked` in both reports: it does not apply to this extraction and is not
 a verification. The 14 per-cell envelopes are unchanged.

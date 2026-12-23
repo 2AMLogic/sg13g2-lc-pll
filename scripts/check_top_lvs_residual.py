@@ -13,10 +13,15 @@
 The scratch references are never committed and cannot grade item 4: a comparison with a changed
 input is diagnostic only (operator ruling, 2AMLogic/klayout-tools#6914). Needs klt, the KLayout
 binary, the PDK runset and .fetched/ (scripts/fetch-vco.sh), so CI does not run it.
+
+--deck-file may be anywhere. It must be the runset the committed report records, by sha256, and
+is refused before any comparison otherwise.
 """
 
 import argparse
+import hashlib
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -28,7 +33,11 @@ from lvs_replay import DEFAULT_DECK, LVS, ROOT, executable
 
 MANIFEST = ROOT / ".fetched/sg13g2-vco/layout/vco_manifest.json"
 REQUEST = LVS / "request.runset.subckt.json"
+REPORT = LVS / "top.subckt.lvs.json"
+RUNSET_CHECK = "provenance.runset.content_hash"
 GRID_UM = Decimal("0.005")
+# A SPICE value with no scale suffix is in metres, so the suffix is part of the length.
+MICROMETRES = re.compile(r"[0-9]+(\.[0-9]+)?u")
 
 L1 = ("XL1 VDD OUTP VSS inductor ", "XL1 OUTP VDD VSS inductor ")
 CP = ("XCP UP DN IREFCP ", "XCP DN UP IREFCP ")
@@ -80,10 +89,36 @@ def bound_lengths():
     }
     for request in (LVS / "request.runset.json", REQUEST):
         bound = json.loads(request.read_text())["reference"]["ideal_passives"]["vco"]
-        got = {name: Decimal(card["l"].removesuffix("u")) for name, card in bound.items()}
+        lengths = {name: str(card["l"]) for name, card in bound.items()}
+        unscaled = {n: length for n, length in lengths.items() if not MICROMETRES.fullmatch(length)}
+        if unscaled:
+            return f"{request.name} binds {unscaled}, not micrometre lengths such as '7.47u'"
+        got = {name: Decimal(length[:-1]) for name, length in lengths.items()}
         if got != want:
             return f"{request.name} binds {got}, the manifest gives {want}"
     return None
+
+
+def unconfirmed_inputs(klt):
+    """Name the inputs of the committed report that klt lvs --check does not confirm.
+
+    --check takes no runset and reads it only at the recorded path, which a checkout without
+    layout/build/pdk does not have. main() has already hashed the supplied runset against the
+    same record, so that entry is left out here.
+    """
+    result = subprocess.run(
+        [klt, "lvs", "--check", REPORT.name, "--format", "json"],
+        cwd=LVS,
+        stdout=subprocess.PIPE,
+        check=False,
+    )
+    if result.returncode not in (0, 3, 4):
+        sys.exit(f"top-lvs-residual: klt lvs --check exited {result.returncode}")
+    return [
+        check["field"]
+        for check in json.loads(result.stdout)["checks"]
+        if not check["match"] and check["field"] != RUNSET_CHECK
+    ]
 
 
 def compare(klt, deck, scratch, tag, edits):
@@ -115,24 +150,26 @@ def main():
     parser.add_argument("--deck-file", type=Path, default=DEFAULT_DECK)
     args = parser.parse_args()
 
+    committed = json.loads(REPORT.read_text())
+    deck = args.deck_file.resolve()
+    recorded = committed["provenance"]["runset"]["content_hash"]
+    supplied = f"sha256:{hashlib.sha256(deck.read_bytes()).hexdigest()}"
+    if supplied != recorded:
+        sys.exit(
+            f"top-lvs-residual: {deck} is {supplied}; {REPORT.name} records the runset {recorded}"
+        )
+
     report("resistor lengths follow the pinned VCO manifest", bound_lengths())
 
-    fresh = subprocess.run(
-        [args.klt, "lvs", "--check", "top.subckt.lvs.json"],
-        cwd=LVS,
-        stdout=subprocess.DEVNULL,
-        check=False,
-    ).returncode
-    committed = json.loads((LVS / "top.subckt.lvs.json").read_text())
+    stale = unconfirmed_inputs(args.klt)
     got = {
         (m["category"], (m["device"] or m["net"])["reference"]) for m in errors(committed)
     }
-    problem = f"klt lvs --check exited {fresh}" if fresh else None
+    problem = f"klt lvs --check does not confirm {stale}" if stale else None
     if got != COMMITTED_ERRORS:
         problem = f"errors are {sorted(got)}"
     report("committed report fails on VCO.L1 alone", problem)
 
-    deck = args.deck_file.resolve()
     with tempfile.TemporaryDirectory(prefix="top-lvs-") as name, ThreadPoolExecutor(2) as pool:
         scratch = Path(name)
         residual = pool.submit(compare, args.klt, deck, scratch, "l1", [L1])
@@ -160,4 +197,7 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except OSError as error:
+        sys.exit(f"top-lvs-residual: {error}")
