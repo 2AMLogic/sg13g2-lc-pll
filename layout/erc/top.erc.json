@@ -27514,6 +27514,7 @@
       "46/21",
       "50/22",
       "50/23",
+      "50/25",
       "51/0",
       "52/0",
       "63/0",
@@ -27550,7 +27551,7 @@
     "pdk": null,
     "deck": null,
     "input": {
-      "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
+      "content_hash": "sha256:847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
       "role": "layout"
     },
     "spec": {
@@ -27567,7 +27568,7 @@
       {
         "name": "metal5",
         "label_layer": "67/25",
-        "label_text_count": 14
+        "label_text_count": 10
       }
     ]
   }

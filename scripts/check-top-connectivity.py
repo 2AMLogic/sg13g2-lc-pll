@@ -73,6 +73,20 @@ def check(stream):
     metals = METALS
     extractor, layers = conductors(layout, top)
 
+    # A net text the top cell draws must sit on a conductor of its own metal: the runset attaches
+    # a <metal>/25 text to <metal>/0 shapes at its point, so one over nothing names no net.
+    for index in layout.layer_indexes():
+        info = layout.get_info(index)
+        if info.datatype != 25 or info.layer not in METALS:
+            continue
+        for shape in top.shapes(index).each(db.Shapes.STexts):
+            p = shape.text_trans.disp
+            if extractor.probe_net(layers[info.layer], db.Point(p)) is None:
+                print(f"conductor-check: top-level text '{shape.text_string}' at "
+                      f"({p.x * layout.dbu:.2f}, {p.y * layout.dbu:.2f}) on {info.layer}/25 has no "
+                      f"{info.layer}/0 conductor; refusing")
+                return False
+
     def probe(cell, pin, vco_layer=None):
         inst = cells[cell] if cell != top.name else None
         owner = inst.cell if inst else top

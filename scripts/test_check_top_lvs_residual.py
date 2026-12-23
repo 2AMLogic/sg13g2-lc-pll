@@ -50,7 +50,11 @@ if args[1] == "--check":
 request = json.loads(Path(args[1]).read_text())
 with (HERE / "comparisons").open("a") as log:
     log.write(args[args.index("--deck-file") + 1] + "\\n")
-sys.stdout.write((HERE / "canned" / sha256(request["reference"]["netlist"])).read_text())
+# An answer is prepared per scratch reference, or per stream and reference where the stream
+# itself is what the comparison varies.
+reference = sha256(request["reference"]["netlist"])
+by_stream = HERE / "canned" / (sha256(request["layout"]["file"]) + "-" + reference)
+sys.stdout.write((by_stream if by_stream.is_file() else HERE / "canned" / reference).read_text())
 sys.exit(3)
 """
 
@@ -88,6 +92,8 @@ def tree(tmp_path):
     lvs = tmp_path / "layout/lvs"
     lvs.mkdir(parents=True)
     (tmp_path / "layout/top.gds").write_bytes(b"stream")
+    (tmp_path / "layout/top_text_scope.gds").write_bytes(b"scope")
+    (tmp_path / "layout/still_leaking.gds").write_bytes(b"leaking")
     reference = f"{residual.L1[0]}w=1\n{residual.CP[0]}VCP cp\n"
     (lvs / "top.reference.spice").write_text(reference)
     cards = {"RTE": {"l": "7.47u"}, "RRE": {"l": "15.205u"}}
@@ -132,6 +138,12 @@ def tree(tmp_path):
     (canned / sha256(l1.replace(*residual.CP).encode())).write_text(
         json.dumps(envelope(1, unmatched))
     )
+    # The same reference on the stream without its sub-cells' net-naming texts, and on one that
+    # still leaks a sub-cell pin text into a top-level port name.
+    vco = [{"category": category, "net": {"layout": layout, "reference": name}}
+           for category, layout, name in residual.VCO_PORT_ERRORS]
+    (canned / f"{sha256(b'scope')}-{sha256(l1.encode())}").write_text(json.dumps(envelope(3, vco)))
+    (canned / f"{sha256(b'leaking')}-{sha256(l1.encode())}").write_text(json.dumps(envelope(3, ports)))
     (tmp_path / "comparisons").touch()
     (tmp_path / "klt").write_text(STUB)
     (tmp_path / "klt").chmod(0o755)
@@ -166,6 +178,25 @@ def test_recorded_runset_passes_wherever_it_is_installed(tree, relocated):
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.count("PASS ") == 4
     assert (tree / "comparisons").read_text().splitlines() == [str(deck.resolve())] * 2
+
+
+def test_top_text_stream_leaves_only_the_vco_inductor_text(tree):
+    place(tree / "layout" / DECK, RUNSET)
+    stream = tree / "layout/top_text_scope.gds"
+    result = run(tree, "--top-text-stream", stream)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.count("PASS ") == 5
+    assert (tree / "comparisons").read_text().splitlines() == [
+        str((tree / "layout" / DECK).resolve())
+    ] * 3
+
+
+def test_top_text_stream_that_still_leaks_a_pin_text_fails(tree):
+    place(tree / "layout" / DECK, RUNSET)
+    result = run(tree, "--top-text-stream", tree / "layout/still_leaking.gds")
+    assert result.returncode == 1
+    assert "FAIL sub-cell texts out of the top-level names" in result.stdout
+    assert result.stdout.count("PASS ") == 4
 
 
 def test_changed_runset_is_refused_before_any_comparison(tree):

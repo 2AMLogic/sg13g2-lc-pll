@@ -4,8 +4,8 @@
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
 Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vctrl_cut, vco_gnd_cut,
-translated_ground, translated_ground_cut, mc_tower_short, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
-ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
+translated_ground, translated_ground_cut, mc_tower_short, fb_label_floating, ind_intr, ind_touch, ind_shift,
+ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
 fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
 harness failure rather than a passing control.
@@ -166,6 +166,52 @@ def conductor_faults(g, t):
     translated_ground_label(cut_path, t + "/translated_ground_cut.gds")
 
 
+def floating_label(g, t):
+    """#37: the top cell's FB text moved off the metal it names. Every drawn shape stays, so the
+    pin probes still pass and only the text check can refuse it: a `<metal>/25` text attaches to
+    `<metal>/0` shapes at its point, and over none it names no net."""
+    ly = load_layout(g)
+    top = ly.cell("lc_pll_top")
+    found = [(i, s) for i in ly.layer_indexes() for s in top.shapes(i).each(db.Shapes.STexts)
+             if s.text_string == "FB"]
+    if len(found) != 1:
+        sys.exit("floating-label: %d FB texts in the top cell, wanted one; fixture cannot discriminate" % len(found))
+    index, shape = found[0]
+    info = ly.get_info(index)
+    metal = db.Region(top.begin_shapes_rec(ly.layer(info.layer, 0)))
+    p = shape.text_trans.disp
+
+    def under(q):
+        return not metal.interacting(db.Region(db.Box(q.x - 1500, q.y - 1500, q.x + 1500, q.y + 1500))).is_empty()
+
+    if not under(p):
+        sys.exit("floating-label: the FB text does not sit on %d/0; fixture cannot discriminate" % info.layer)
+    q = next((db.Point(p.x, p.y + 1000 * step) for step in range(1, 400)
+              if not under(db.Point(p.x, p.y + 1000 * step))), None)
+    if q is None:
+        sys.exit("floating-label: no clear %d/0 within 400 um north of the FB text; fixture cannot discriminate" % info.layer)
+    top.shapes(index).erase(shape)
+    top.shapes(index).insert(db.Text("FB", db.Trans(q.x, q.y)))
+    ly.write(t + "/fb_label_floating.gds")
+
+    moved = load_layout(t + "/fb_label_floating.gds")
+    top = moved.cell("lc_pll_top")
+    if [(moved.get_info(i).layer, s.text_trans.disp.x, s.text_trans.disp.y)
+            for i in moved.layer_indexes() for s in top.shapes(i).each(db.Shapes.STexts)
+            if s.text_string == "FB"] != [(info.layer, q.x, q.y)]:
+        sys.exit("floating-label: the FB text did not read back where it was moved; fixture cannot discriminate")
+    metal = db.Region(top.begin_shapes_rec(moved.layer(info.layer, 0)))
+    if not metal.interacting(db.Region(db.Box(q.x - 1500, q.y - 1500, q.x + 1500, q.y + 1500))).is_empty():
+        sys.exit("floating-label: the moved FB text still sits on %d/0; fixture cannot discriminate" % info.layer)
+    original = load_layout(g)
+    for i in original.layer_indexes():
+        info = original.get_info(i)
+        before = db.Region(original.cell("lc_pll_top").begin_shapes_rec(i))
+        after = db.Region(moved.cell("lc_pll_top").begin_shapes_rec(moved.layer(info)))
+        if not (before ^ after).is_empty():
+            sys.exit(f"floating-label: drawing geometry changed on {info}; fixture cannot discriminate")
+
+
 def pin_tower_short(g, t):
     """#665: the tall tower pad the router once drew on Metal2 at the prescaler's MC pin. The
     prescaler is placed mirrored, so the pad's second half points at the cell's -y, where the
@@ -204,6 +250,7 @@ def main(g, t):
     keepout_intruder(ly, t + "/intr.gds")
     conductor_faults(g, t)
     pin_tower_short(g, t)    # #665: a pin tower pad joining a neighbouring prescaler net to MC
+    floating_label(g, t)     # #37: a top-level net text over no conductor of its metal
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard

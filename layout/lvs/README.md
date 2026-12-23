@@ -1,10 +1,12 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 remains `unmet`.** On stream `09df94ba…`, the native subcircuit-call comparison pairs
+**Item 4 remains `unmet`.** On stream `847801e8…`, the native subcircuit-call comparison pairs
 1,032 of 1,033 devices, 510 of 513 nets and nine pins at the top level. Both top-level reports
 return `mismatch`. The four remaining errors have one cause: the runset reads the VCO's mirrored
-inductor `L1` with its terminals reversed. Five port-name findings are hidden behind it. All six loop
-cells match their own subcircuit. [What is left](#what-the-top-level-mismatch-consists-of-37-2026-12-23)
+inductor `L1` with its terminals reversed. Five port-name findings are hidden behind it: four are
+pin texts of the loop cells and the VCO joining the top-level net names, one is the VCO's own
+inductor text. Every top-level net text sits on a conductor of its metal. All six loop cells match
+their own subcircuit. [What is left](#net-texts-and-the-port-names-37-2026-12-23)
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -35,7 +37,7 @@ a separate diagnostic.
 python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 ```
 
-Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `09df94ba…`,
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `847801e8…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
 0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests,
 `0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector and the native
@@ -788,3 +790,65 @@ are on `VCO.L1`, `VSS`, `VOP` and `VDDV`. Both top-level envelopes report `misma
 The residual diagnostic again exposed all five strict port-name findings when it exchanged
 the inductor terminals in a scratch reference. It also detected the independent UP/DN swap.
 The committed comparison uses the original reference. Item 4 remains `unmet`.
+
+## Net texts and the port names (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves four top-level net texts from Metal5 text to Metal4
+text: `DN`, `FB`, `PSP` and `VCP`. No polygon, route or placement changed. All 18 route records
+reproduce, and each now names its `label_layer`.
+
+**Why the texts moved.** `Router.star` stamped every signal net's text on `67/25` at its base pin.
+A signal star's base stack rises only to the metal its first leg leaves on, and that is Metal4
+when the first segment is vertical. For `FB`, `PSP` and `VCP` it was, so the text sat over no
+Metal5. The runset attaches a `<metal>/25` text to `<metal>/0` shapes at its point, so those three
+texts named nothing: the `FB` net was named only by the pin texts of the PFD and the divider, and
+the `PSP` and `VCP` nets carried no top-level name at all (`INP|OUTP`, `VIN|VOUT` in the previous
+report). `DN`'s text attached through a later leg's Metal5 pad.
+
+**The fix.** The text goes on the metal of the first leg's first segment (`layout/gen_integrated.py`,
+`Router.star`), and the generator refuses a stream in which a top-level text has no conductor of
+its own metal under it. `scripts/check-top-connectivity.py` applies the same rule to the committed
+stream, `scripts/test-layout-top.sh` refuses a stream whose `FB` text was moved off its metal, and
+`scripts/router_label_test.py` covers both first-segment directions on a small layout
+([layout/README.md](../README.md#net-texts-on-their-routes-metal-37-2026-12-23)).
+
+**Effect on the compare.** The as-shipped comparison keeps its counts: 1,032 of 1,033 devices, 510
+of 513 nets and nine pins, with four errors on `VCO.L1`, `VSS`, `VOP` and `VDDV`. The `PSP` net now
+reads `INP|OUTP|PSP` and `VCP` reads `VCP|VIN|VOUT`. The committed report still fails on `VCO.L1`
+alone. `power_connectivity` is `unchecked` in both top-level reports, as before.
+
+**What the five port names are.** `scripts/check_top_lvs_residual.py` passes 5 of 5 on this stream.
+Its new comparison runs the request with `L1` exchanged in a scratch reference on a scratch stream
+that lacks its sub-cells' net-naming texts:
+
+```sh
+.venv/bin/python scripts/top_text_scope_stream.py layout/top.gds /tmp/top-text-scope.gds
+python3 scripts/check_top_lvs_residual.py --top-text-stream /tmp/top-text-scope.gds
+```
+
+`top_text_scope_stream.py` erases the 56 texts the sub-cells draw on the runset's net-naming text
+layers (43 on `8/25`, 8 on `126/25`, 3 on `134/25`, 1 on `10/25`, 1 on `30/25`). It keeps the
+inductor's `LA` and `LB` texts, which the runset reads to find an inductor's two ports. On that
+stream every device, net and pin pairs and one port name is left, `LA,VDDV` against `VDDV`.
+
+| Layout net | Reference port | What joins the name | Fixed by |
+|---|---|---|---|
+| `0,A0,A1,M0,M1,VSS` | `VSS` | the VCO's ground text and the divider's strapped-input pin texts | a top-only label scope in the runset engine |
+| `A2,M2,M3,VDD` | `VDD` | the divider's strapped-input pin texts | same |
+| `IREF,IREFCP` | `IREFCP` | the charge pump's `IREF` pin text | same |
+| `IREF,IREFPS` | `IREFPS` | the prescaler's and the divider's `IREF` pin texts | same |
+| `LA,VDD,VDDV` | `VDDV` | the VCO's inductor text and supply text | 2AMLogic/sg13g2-vco#62 |
+
+The loop cells' pin texts stay in the stream: the per-cell comparisons take their port names from
+them, and the VCO is used unmodified. The first four findings therefore need the runset engine to
+read only the top cell's labels. The inline engine has that (`layout.label_scope: "top"`,
+2AMLogic/klayout-tools#9298); the runset engine does not, filed as 2AMLogic/klayout-tools#10608.
+
+**The scratch comparison is not item-4 evidence** (operator ruling, 2AMLogic/klayout-tools#6914).
+Item 4 stays `unmet` and needs three things outside this repository: a runset in which `L1`
+compares in order (2AMLogic/sg13g2-vco#62), a top-only label scope for the runset engine
+(2AMLogic/klayout-tools#10608), and the VCO's inductor text off the net names
+(2AMLogic/sg13g2-vco#62).
+
+All 16 comparisons were replayed and freshness-checked on this stream. Both DRC engines and the
+supply ERC were re-run on it: [DRC](../drc/README.md#net-texts-on-metal4-37-2026-12-23).

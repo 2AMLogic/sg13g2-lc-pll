@@ -30,6 +30,8 @@ Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are 
   - every endpoint gets a via stack from the pin's layer to the route layer. A landing's via tower
     is drawn once; a signal star's base-pin stack is still drawn per leg, and a leg's collision
     check excludes only shapes this generator drew for the same net (never cell internals).
+  - a net's text goes on the metal its first wire leaves the base pin on, over a conductor of
+    that metal. A text over no conductor names no net, and the build refuses one.
   - every route polygon is checked against all other geometry on its layer (the VCO, the cells, earlier
     routes); a net whose pin-access stack or wire overlaps foreign geometry is recorded in the route
     record as `collisions`, never silently accepted. Paths are chosen collision-free where one exists.
@@ -386,6 +388,25 @@ def to_region(boxes):
     return r.merged()
 
 
+def unattached_texts(ly, top):
+    """Top-level metal texts with no `<layer>/0` conductor of the top cell under them, one
+    description each. The runset attaches a `<layer>/25` text to conductor at its point, so
+    such a text names no net and the net keeps only the pin texts of the cells on it."""
+    floating = []
+    for li in ly.layer_indexes():
+        info = ly.get_info(li)
+        if info.datatype != 25 or info.layer not in LEVEL:
+            continue
+        metal = db.Region(top.shapes(ly.layer(info.layer, 0)))
+        for s in top.shapes(li).each(db.Shapes.STexts):
+            p = s.text_trans.disp
+            under = db.Region(db.Box(p.x - 1, p.y - 1, p.x + 1, p.y + 1))
+            if metal.interacting(under).is_empty():
+                floating.append(f"text '{s.text_string}' at ({p.x * ly.dbu:.3f}, {p.y * ly.dbu:.3f}) um on "
+                                f"{info.layer}/25 has no {info.layer}/0 conductor under it")
+    return floating
+
+
 # TopMetal1 over substrate, IHP-Open-PDK libs.tech/magic/ihp-sg13g2-extract.tech (metal6 = TopMetal1):
 # defaultareacap 5.649 aF/um^2, defaultperimeter 37.383 aF/um.
 TM1_AREA_AF_UM2, TM1_PERIM_AF_UM = 5.649, 37.383
@@ -538,12 +559,15 @@ class Router:
         `path` (#670) fixes the one Manhattan path of a single-leg star whose route is set by the
         floorplan rather than searched; it is collision-checked like any other. `key` files the
         record under `routes[key]` (a second strap of a net routed elsewhere), and `label=False`
-        stamps no net text (that net's landing already carries it)."""
+        stamps no net text (that net's landing already carries it). The net's text goes on the
+        metal of the first leg's first segment (`rec["label_layer"]`) when the base carries a
+        stack, since that is the highest metal drawn there; a landing's text stays on Metal5."""
         dbu, top, ly = self.dbu, self.top, self.ly
         rec = {"pins": [], "segments": [], "length_um": 0.0, "collisions": []}
         if key is not None:
             rec["net"] = net
         total = 0.0
+        base_exit = None
         for cell, port, l, pt in ends:
             rec["pins"].append({"cell": cell, "port": port, "layer": l, "x_um": pt[0], "y_um": pt[1]})
         for cell, port, l, pt in ends[1:]:
@@ -601,13 +625,15 @@ class Router:
                     bad += layer_collisions(dbu, bs, obs_cache[k],
                                             [pt2 for (lay, pt2) in (pa, pb) if lay == k]).count()
                 if best is None or bad < best[0]:
-                    best = (bad, pts, allshapes)
+                    best = (bad, pts, allshapes, None if levels is None else levels[0])
                 if bad == 0:
                     break
             if best is None:
                 sys.exit(f"gen_integrated: {net}: no legal route from {ends[0][0]}.{ends[0][1]} "
                          f"to {cell}.{port} satisfies the approach constraints and VCO keep-out; refusing")
-            bad, pts, allshapes = best
+            bad, pts, allshapes, exit_level = best
+            if base_exit is None:
+                base_exit = exit_level
             if os.environ.get("LAYOUT_DEBUG_COLLISIONS"):
                 for k, bs in allshapes.items():
                     if k not in obs_cache:
@@ -639,12 +665,18 @@ class Router:
         self.routes[key or net] = rec
         if not label:
             return rec
-        # label the net on the route
-        l0 = 126 if tank else 67
-        if tm2:
+        # label the net where its route leaves the base pin, on a metal drawn there: a signal
+        # star's base stack rises only to its first leg's exit metal (Metal4 for a vertical first
+        # segment, Metal5 for a horizontal one), a landing tower always carries Metal5
+        if tank:
+            l0 = 126
+        elif tm2:
             l0 = base_pin[0]  # VCTRL starts on TopMetal1, VDDV on the Metal5 landing
+        else:
+            l0 = METALS[base_exit][1] if stack_at_base else 67
         p0 = rec["segments"][0]["path_um"][0]
         top.shapes(ly.layer(l0, 25)).insert(db.Text(f"{net}", round(p0[0] / dbu), round(p0[1] / dbu)))
+        rec["label_layer"] = f"{l0}/25"
         return rec
 
 
@@ -862,6 +894,9 @@ def main():
     ring_south_y = route_all(r)
     notch_fill, pads_trimmed, pads_below_via = trim_and_fill_m1_pads(r)
     fill_removed = clear_filler_under_routes(r)
+    floating = unattached_texts(ly, top)
+    if floating:
+        sys.exit("gen_integrated: " + "; ".join(floating) + "; refusing")
     routes, collisions_total, added = r.routes, r.collisions_total, r.added
 
     # Always produce the fresh stream under layout/build/; --write then publishes it to

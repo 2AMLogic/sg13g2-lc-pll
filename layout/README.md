@@ -739,3 +739,21 @@ rejects both this open and the VCTRL-to-ground short.
 Both DRC engines report zero violations, with all 590 declared native rule categories observed.
 Supply ERC reports zero findings and one island per declared net (`clean_partial`). All 16 LVS
 envelopes pin this stream. The top-level LVS mismatch remains. [LVS results](lvs/README.md#vctrl-on-topmetal2-37-2026-12-23)
+
+### Net texts on their route's metal (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves the `DN`, `FB`, `PSP` and `VCP` texts from Metal5 text
+(`67/25`) to Metal4 text (`50/25`). No polygon, route or placement changed: all 18 route records
+reproduce, and each now names its `label_layer`.
+
+The router stamped every signal net's text at its base pin on `67/25`. A signal star's base stack
+rises only to the metal its first leg leaves on, which is Metal4 when the first segment is
+vertical. For `FB`, `PSP` and `VCP` it was, so their texts sat over no Metal5 and named no net in
+LVS. `DN`'s text attached only through a later leg's Metal5 pad. `Router.star` now stamps the text
+on the first leg's metal, and the generator refuses a stream with a top-level text over no
+conductor of its metal. `scripts/check-top-connectivity.py` applies the same rule to the
+committed stream. `scripts/test-layout-top.sh` runs `scripts/router_label_test.py` on a small
+layout and refuses a stream whose `FB` text was moved off its metal.
+
+[What this changes for LVS](lvs/README.md#net-texts-and-the-port-names-37-2026-12-23). DRC and ERC
+on this stream: [drc/README.md](drc/README.md#net-texts-on-metal4-37-2026-12-23).

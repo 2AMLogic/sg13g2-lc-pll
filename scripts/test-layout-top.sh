@@ -111,6 +111,9 @@ fi
 
 expect "router detours when only the wire width enters the keep-out" ok \
   "${PY}" -I "${ROOT}/scripts/router_keepout_test.py" --grazing-wire
+# #37: a net's text goes on the metal its first wire leaves the base pin on, over a conductor.
+expect "router stamps net texts on a conductor of their metal" ok \
+  "${PY}" -I "${ROOT}/scripts/router_label_test.py"
 # Force all candidate FB legs across the keep-out. Run --write with private output paths.
 expect "NEG --write refuses FB when every candidate enters the keep-out" \
   'refuse:gen_integrated: FB: no legal route from lcpll_divider\.FB to lcpll_pfd\.FB .*VCO keep-out.*; refusing' \
@@ -145,6 +148,12 @@ expect "NEG translated VCO ground label with cut tie refused" \
 expect "NEG pin tower pad joining two prescaler nets refused" \
   "refuse:conductor-check: lcpll_prescaler conductors are joined at top level: .*MC .*; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/mc_tower_short.gds"
+# #37: a `<metal>/25` text over no `<metal>/0` shape names no net (FB, PSP and VCP were stamped on
+# Metal5 text above stacks that stop at Metal4, and named their nets only through the cells' own pin
+# texts). The fixture moves the top cell's FB text into clear space and keeps every drawn shape.
+expect "NEG top-level net text off its conductor refused" \
+  "refuse:conductor-check: top-level text 'FB' at \([-0-9.]+, [-0-9.]+\) on [0-9]+/25 has no [0-9]+/0 conductor; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/fb_label_floating.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
