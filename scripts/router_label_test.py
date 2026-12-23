@@ -5,7 +5,8 @@
 The runset attaches a `<metal>/25` text to `<metal>/0` shapes at its point, so a text stamped on
 a metal the route never reaches there names no net (#37: FB, PSP and VCP were stamped on Metal5
 text above base stacks that stop at Metal4). A vertical first segment leaves on Metal4, a
-horizontal one on Metal5; the generator's own attachment guard must name a text over nothing.
+horizontal one on Metal5; the generator's own attachment guard must name a text over nothing,
+and must agree with KLayout's netlist extractor at a conductor's edge.
 """
 
 import sys
@@ -32,6 +33,41 @@ def texts(ly, top, string):
         for s in top.shapes(i).each(db.Shapes.STexts)
         if s.text_string == string
     }
+
+
+def named_nets(ly, top, metal):
+    """Net names KLayout's extractor, which the runset runs on, takes from `metal`/25 texts."""
+    l2n = db.LayoutToNetlist(db.RecursiveShapeIterator(ly, top, []))
+    conductor = l2n.make_polygon_layer(ly.layer(metal, 0), "conductor")
+    text = l2n.make_text_layer(ly.layer(metal, 25), "text")
+    l2n.connect(conductor)
+    l2n.connect(conductor, text)
+    l2n.extract_netlist()
+    return {net.name for c in l2n.netlist().each_circuit() for net in c.each_net()}
+
+
+def edge_cases():
+    """The guard at a 1 um pad's edge: the offsets one unit inside, on and one unit past it."""
+    for x, y, attached in (
+        (499, 0, True),
+        (500, 0, True),
+        (501, 0, False),
+        (500, 500, True),
+        (501, 501, False),
+    ):
+        ly, top, _ = layout()
+        top.shapes(ly.layer(50, 0)).insert(db.Box(-500, -500, 500, 500))
+        top.shapes(ly.layer(50, 25)).insert(db.Text("edge", x, y))
+        if ("edge" in named_nets(ly, top, 50)) != attached:
+            sys.exit(
+                f"router-label: the extractor disagrees that a text at ({x}, {y}) is attached={attached}"
+            )
+        floating = gi.unattached_texts(ly, top)
+        if bool(floating) == attached:
+            sys.exit(
+                f"router-label: the attachment guard reports {floating} for a text at ({x}, {y}) dbu "
+                f"on a pad ending at 500; the extractor gives attached={attached}"
+            )
 
 
 def main():
@@ -81,8 +117,10 @@ def main():
         sys.exit(
             f"router-label: the attachment guard reports {floating}, wanted only the loose text"
         )
+    edge_cases()
     print(
-        "router-label: net texts sit on their route's first metal; a loose text is named"
+        "router-label: net texts sit on their route's first metal; a loose text is named, "
+        "down to one database unit off its conductor"
     )
 
 

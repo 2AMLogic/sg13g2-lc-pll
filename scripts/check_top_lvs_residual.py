@@ -181,6 +181,8 @@ def main():
 
     committed = json.loads(REPORT.read_text())
     deck = args.deck_file.resolve()
+    # klt runs in a scratch directory, so a caller-relative path must be resolved here.
+    stream = args.top_text_stream and args.top_text_stream.resolve(strict=True)
     recorded = committed["provenance"]["runset"]["content_hash"]
     supplied = f"sha256:{hashlib.sha256(deck.read_bytes()).hexdigest()}"
     if supplied != recorded:
@@ -205,9 +207,9 @@ def main():
         swapped = pool.submit(compare, args.klt, deck, scratch, "l1-updn", [L1, CP])
         scoped = (
             pool.submit(
-                compare, args.klt, deck, scratch, "l1-top-text", [L1], layout=args.top_text_stream
+                compare, args.klt, deck, scratch, "l1-top-text", [L1], layout=stream
             )
-            if args.top_text_stream
+            if stream
             else None
         )
         residual, swapped = residual.result(), swapped.result()

@@ -744,7 +744,8 @@ envelopes pin this stream. The top-level LVS mismatch remains. [LVS results](lvs
 
 Stream `847801e8…` (was `09df94ba…`) moves the `DN`, `FB`, `PSP` and `VCP` texts from Metal5 text
 (`67/25`) to Metal4 text (`50/25`). No polygon, route or placement changed: all 18 route records
-reproduce, and each now names its `label_layer`.
+reproduce, and 17 now name their `label_layer`. The other, `VCO_GND`, is a second strap of `VSS` and
+stamps no text.
 
 The router stamped every signal net's text at its base pin on `67/25`. A signal star's base stack
 rises only to the metal its first leg leaves on, which is Metal4 when the first segment is

@@ -156,10 +156,10 @@ def place(path, content):
     return path
 
 
-def run(tree, *flags):
+def run(tree, *flags, cwd=None):
     return subprocess.run(
         [sys.executable, tree / "scripts/check_top_lvs_residual.py", "--klt", tree / "klt", *flags],
-        cwd=tree,
+        cwd=cwd or tree,
         capture_output=True,
         text=True,
         check=False,
@@ -180,10 +180,12 @@ def test_recorded_runset_passes_wherever_it_is_installed(tree, relocated):
     assert (tree / "comparisons").read_text().splitlines() == [str(deck.resolve())] * 2
 
 
-def test_top_text_stream_leaves_only_the_vco_inductor_text(tree):
+@pytest.mark.parametrize("relative", [False, True])
+def test_top_text_stream_leaves_only_the_vco_inductor_text(tree, relative):
     place(tree / "layout" / DECK, RUNSET)
     stream = tree / "layout/top_text_scope.gds"
-    result = run(tree, "--top-text-stream", stream)
+    # klt runs in a scratch directory; a relative path is the caller's, not klt's.
+    result = run(tree, "--top-text-stream", stream.name if relative else stream, cwd=stream.parent)
     assert result.returncode == 0, result.stdout + result.stderr
     assert result.stdout.count("PASS ") == 5
     assert (tree / "comparisons").read_text().splitlines() == [
@@ -197,6 +199,14 @@ def test_top_text_stream_that_still_leaks_a_pin_text_fails(tree):
     assert result.returncode == 1
     assert "FAIL sub-cell texts out of the top-level names" in result.stdout
     assert result.stdout.count("PASS ") == 4
+
+
+def test_missing_top_text_stream_is_refused_before_any_comparison(tree):
+    place(tree / "layout" / DECK, RUNSET)
+    result = run(tree, "--top-text-stream", "absent.gds")
+    assert result.returncode != 0
+    assert "absent.gds" in result.stderr and "Traceback" not in result.stderr
+    assert (tree / "comparisons").read_text() == ""
 
 
 def test_changed_runset_is_refused_before_any_comparison(tree):

@@ -795,7 +795,8 @@ The committed comparison uses the original reference. Item 4 remains `unmet`.
 
 Stream `847801e8…` (was `09df94ba…`) moves four top-level net texts from Metal5 text to Metal4
 text: `DN`, `FB`, `PSP` and `VCP`. No polygon, route or placement changed. All 18 route records
-reproduce, and each now names its `label_layer`.
+reproduce, and 17 now name their `label_layer`. The other, `VCO_GND`, is a second strap of `VSS` and
+stamps no text.
 
 **Why the texts moved.** `Router.star` stamped every signal net's text on `67/25` at its base pin.
 A signal star's base stack rises only to the metal its first leg leaves on, and that is Metal4
@@ -811,6 +812,11 @@ its own metal under it. `scripts/check-top-connectivity.py` applies the same rul
 stream, `scripts/test-layout-top.sh` refuses a stream whose `FB` text was moved off its metal, and
 `scripts/router_label_test.py` covers both first-segment directions on a small layout
 ([layout/README.md](../README.md#net-texts-on-their-routes-metal-37-2026-12-23)).
+
+Both guards use the runset's rule exactly: a text on the conductor's edge attaches, and one database
+unit past it does not. With the `PSP` text moved to each place in a scratch stream, the runset reads
+the net as `INP|OUTP|PSP` on the edge and `INP|OUTP` one unit past it. `scripts/test-layout-top.sh`
+accepts the first stream and refuses the second.
 
 **Effect on the compare.** The as-shipped comparison keeps its counts: 1,032 of 1,033 devices, 510
 of 513 nets and nine pins, with four errors on `VCO.L1`, `VSS`, `VOP` and `VDDV`. The `PSP` net now

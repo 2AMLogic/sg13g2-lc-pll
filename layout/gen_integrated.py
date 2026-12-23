@@ -390,20 +390,20 @@ def to_region(boxes):
 
 def unattached_texts(ly, top):
     """Top-level metal texts with no `<layer>/0` conductor of the top cell under them, one
-    description each. The runset attaches a `<layer>/25` text to conductor at its point, so
-    such a text names no net and the net keeps only the pin texts of the cells on it."""
+    description each. The runset attaches a `<layer>/25` text to conductor at its point, edge
+    included, so such a text names no net and the net keeps only the pin texts of the cells on
+    it. `Texts.not_interacting` is that rule; a box around the point would accept a text up to
+    its half-width off the conductor."""
     floating = []
     for li in ly.layer_indexes():
         info = ly.get_info(li)
         if info.datatype != 25 or info.layer not in LEVEL:
             continue
         metal = db.Region(top.shapes(ly.layer(info.layer, 0)))
-        for s in top.shapes(li).each(db.Shapes.STexts):
-            p = s.text_trans.disp
-            under = db.Region(db.Box(p.x - 1, p.y - 1, p.x + 1, p.y + 1))
-            if metal.interacting(under).is_empty():
-                floating.append(f"text '{s.text_string}' at ({p.x * ly.dbu:.3f}, {p.y * ly.dbu:.3f}) um on "
-                                f"{info.layer}/25 has no {info.layer}/0 conductor under it")
+        for t in db.Texts(top.shapes(li)).not_interacting(metal).each():
+            p = t.trans.disp
+            floating.append(f"text '{t.string}' at ({p.x * ly.dbu:.3f}, {p.y * ly.dbu:.3f}) um on "
+                            f"{info.layer}/25 has no {info.layer}/0 conductor under it")
     return floating
 
 

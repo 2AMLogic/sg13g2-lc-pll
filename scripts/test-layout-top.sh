@@ -154,6 +154,12 @@ expect "NEG pin tower pad joining two prescaler nets refused" \
 expect "NEG top-level net text off its conductor refused" \
   "refuse:conductor-check: top-level text 'FB' at \([-0-9.]+, [-0-9.]+\) on [0-9]+/25 has no [0-9]+/0 conductor; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/fb_label_floating.gds"
+# The runset attaches a text on the conductor's edge and not one database unit past it.
+expect "top-level net text on its conductor's edge connects" ok \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/psp_label_edge.gds"
+expect "NEG top-level net text one database unit off its conductor refused" \
+  "refuse:conductor-check: top-level text 'PSP' at \([-0-9.]+, [-0-9.]+\) on 50/25 has no 50/0 conductor; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/psp_label_off.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
