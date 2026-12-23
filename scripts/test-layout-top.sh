@@ -114,6 +114,15 @@ else
   echo "FAIL ${d}"; bad=$((bad+1))
 fi
 
+expect "router detours when only the wire width enters the keep-out" ok \
+  "${PY}" -I "${ROOT}/scripts/router_keepout_test.py" --grazing-wire
+# Force all candidate FB legs across the keep-out. Run --write with private output paths.
+expect "NEG --write refuses FB when every candidate enters the keep-out" \
+  'refuse:gen_integrated: FB: no legal route from lcpll_divider\.FB to lcpll_pfd\.FB .*VCO keep-out.*; refusing' \
+  "${PY}" -I "${ROOT}/scripts/router_keepout_test.py" --blocked-feedback "${T}/trapped"
+expect "blocked FB produced no integrated stream or provenance" ok \
+  bash -c '[[ ! -e "$1/build/top.gds" && ! -e "$1/top.gds" && ! -e "$1/provenance.json" ]]' _ "${T}/trapped"
+
 # negative controls. The fixture builder is guarded: a fixture that did not build is a harness
 # failure, not a passing negative control (the script has no set -e; #282).
 "${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }

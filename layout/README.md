@@ -655,8 +655,8 @@ v0.3.0. The other five cells regenerate to their recorded digests.
 [Per-cell comparison](lvs/README.md#divider-native-comparison-665-2026-12-22)
 
 **Placement.** The divider moved from (445, -310) to (455, -560), unrotated. At the old origin
-the taller cell reached y = 112 beside the VCO, and the top router, which does not know the
-keep-out, ran `MC` and legs of the `VDD` and `VSS` stars through it: the keep-out check counted
+the taller cell reached y = 112 beside the VCO, and the router used in #665 ran `MC` and legs
+of the `VDD` and `VSS` stars through the keep-out. The keep-out check counted
 13 intruding shapes against the three recorded ones. At the new origin the cell's top edge is at
 y = -137.69, below the keep-out's edge at -126.03, and 10 µm east of the loop filter. The check
 counts the three recorded `VCTRL` intrusions again. A mirrored placement, which would put the
@@ -693,6 +693,35 @@ that contain the leg's endpoint pin, and the Metal5 one at the VCO's `VCTRL` acc
 streams also carry. That count cannot tell a pin's own pad from a neighbour's leg; the conductor
 check above does.
 
-**Not done.** The floorplan was not tuned for the taller divider, and the router still has no
-keep-out or net awareness: both faults above were caught by checks after routing. The clock
-routes' length and the divider's position are open until the loop is extracted (#41).
+### Divider placement and the VCO keep-out (#701, 2026-12-23)
+
+Keep the divider at **R0 (455, −560) µm**. Both alternatives shortened the prescaler output
+routes, but each joined two nets. The table gives centreline lengths from the generator and
+results from `klt keepout-check` and `scripts/check-top-connectivity.py` on each trial stream.
+
+| Divider transform and origin (µm) | PSP (µm) | PSN (µm) | Keep-out intrusions | Conductor check |
+|---|---:|---:|---:|---|
+| R0 (455, −560), shipped | 522.78 | 534.69 | 3 | Pass |
+| R0 (445, −310), old origin | 262.78 | 294.69 | 3 | VDD and VSS short |
+| M0 (455, −137.69), inputs on the north side | 285.69 | 297.60 | 3 | UP and DN short |
+
+At the old origin the previous router produced 13 keep-out intrusions. The guard redirects
+the offending legs. In the mirrored trial, the long Metal5 legs of UP and DN overlap on the
+PFD pin row. Forcing UP's lock-detector leg back onto its shipped path led to an UP–FB short.
+The conductor check distinguishes these failures from overlaps with a pin's own pad.
+To repeat a placement, run `python layout/gen_integrated.py --divider-origin M0,455,-137.69`
+(substitute the transform and coordinates from the table) and check `layout/build/top.gds`.
+The loading of PSP and PSN awaits extraction in #41.
+
+The router checks the drawn widths, bend pads, endpoint stacks and landing towers against the
+VCO bounding box plus 20 µm on the forbidden layers from `gen_top.py`. A leg with a VCO pin
+can reach the pin. The three recorded intrusions belong to VCTRL on Metal3, Metal4 and Metal5.
+The `--write` negative control in `scripts/test-layout-top.sh` puts the two FB pins outside
+opposite edges of the box, beyond the router's detour range. It requires a named FB refusal
+and checks that the generator wrote neither an integrated stream nor provenance.
+
+Regeneration at the shipped placement reproduced geometry digest `0ac4c1dd…` and preserved
+the attested stream `d52b2dce…`. VOP and VON follow their recorded paths of 110.775 and
+102.775 µm. On that stream the curated and native DRC decks each reported zero violations,
+the native coverage check found all 590 expected rule categories, and all 16 committed LVS
+reports pin its SHA-256. The top-level LVS comparisons still report a mismatch.
