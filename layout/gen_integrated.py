@@ -33,9 +33,12 @@ Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are 
     routes); a net whose pin-access stack or wire overlaps foreign geometry is recorded in the route
     record as `collisions`, never silently accepted. Paths are chosen collision-free where one exists.
     Nothing is left unrouted (`not_routed` is empty): the VCO ground tie landed in #670.
+  - on legs without a VCO endpoint, forbidden-layer wires and pads must also clear the VCO
+    keep-out. This includes landing towers. An unroutable leg stops the build before publication.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -63,6 +66,7 @@ VIAS = [19, 29, 49, 66, 125, 133]       # Via1, Via2, Via3, Via4, TopVia1, TopVi
 VIA_UM = [0.19, 0.19, 0.19, 0.19, 0.42, 0.9]
 PAD_UM = [0.7, 0.7, 0.7, 0.7, 0.7, 2.0, 4.0]
 LEVEL = {m[1]: i for i, m in enumerate(METALS)}
+KEEPOUT_LAYERS = {gen_top.LAYERS[name] for name in gen_top.FORBIDDEN_LAYERS}
 W_TANK, W_SIG = 2.0, 1.0              # TopMetal1 minimum width; Metal4/5 signal width
 W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 VDDV strap
 CELL_PIN_PAD_UM = 0.42                  # via-tower pad at a routed-cell pin: the cell's own pad size
@@ -419,22 +423,18 @@ def tank_estimate(routes):
     }
 
 
-def parse_prescaler_origin(ap, a):
-    """Validate --prescaler-origin (#345) and return the trial (TRANSFORM, (x, y)), or None."""
-    if not a.prescaler_origin:
-        return None
-    parts = a.prescaler_origin.split(",")
+def trial_origin(value):
+    """argparse type for an evaluation-only (transform, (x, y)) placement."""
+    parts = value.split(",")
     if len(parts) != 3 or parts[0] not in ("R0", "M0"):
-        ap.error("--prescaler-origin wants TRANSFORM,X,Y with TRANSFORM R0 or M0, "
-                 f"got {a.prescaler_origin!r}")
+        raise argparse.ArgumentTypeError(f"expected TRANSFORM,X,Y with TRANSFORM R0 or M0, got {value!r}")
     try:
-        trial = (parts[0], (float(parts[1]), float(parts[2])))
+        origin = (float(parts[1]), float(parts[2]))
     except ValueError:
-        ap.error(f"--prescaler-origin coordinates are not numbers: {a.prescaler_origin!r}")
-    if a.write:
-        ap.error("--prescaler-origin is evaluation-only and refuses --write; "
-                 "to adopt a placement, edit PLACE in this file")
-    return trial
+        raise argparse.ArgumentTypeError(f"coordinates are not numbers: {value!r}") from None
+    if not all(math.isfinite(v) for v in origin):
+        raise argparse.ArgumentTypeError(f"coordinates must be finite: {value!r}")
+    return parts[0], origin
 
 
 def layer_collisions(dbu, bs, obs, pins_on_layer):
@@ -457,8 +457,10 @@ class Router:
     for the same net are excluded -- never geometry inside the placed cells (the generator is not
     net-aware there; #37 decides those overlaps)."""
 
-    def __init__(self, ly, top, pin_tab):
+    def __init__(self, ly, top, pin_tab, vco):
         self.ly, self.top, self.pin_tab, self.dbu = ly, top, pin_tab, ly.dbu
+        # gen_top places the VCO at the identity. Match klt keepout-check's bbox + margin in dbu.
+        self.keepout = vco.bbox().enlarged(round(gen_top.KEEPOUT_UM / ly.dbu))
         self.routes, self.collisions_total, self.added = {}, 0, {}
         self.added_net = {}
         self.net_label_cache = {}
@@ -475,6 +477,11 @@ class Router:
 
     def lidx(self, l):
         return self.ly.layer(l, 0)
+
+    def enters_keepout(self, shapes):
+        """Router boxes are on drawing purpose /0. Edge contact has zero area and is legal."""
+        return any(self.keepout.overlaps(b) for layer, boxes in shapes.items()
+                   if (layer, 0) in KEEPOUT_LAYERS for b in boxes)
 
     def square_planes(self, pt, net, obs_cache):
         """The cell routing planes on which a routed-cell pin's tall tower pad would come within
@@ -597,6 +604,8 @@ class Router:
                 allshapes = {k: list(v) for k, v in shapes.items()}
                 for k, v in st.items():
                     allshapes.setdefault(k, []).extend(v)
+                if ends[0][0] != "vco" and cell != "vco" and self.enters_keepout(allshapes):
+                    continue
                 # collision check against existing geometry on each layer, excluding the pin's own polygon
                 bad = 0
                 for k, bs in allshapes.items():
@@ -608,6 +617,9 @@ class Router:
                     best = (bad, pts, allshapes)
                 if bad == 0:
                     break
+            if best is None:
+                sys.exit(f"gen_integrated: {net}: no legal route from {ends[0][0]}.{ends[0][1]} "
+                         f"to {cell}.{port} satisfies the approach constraints and VCO keep-out; refusing")
             bad, pts, allshapes = best
             if os.environ.get("LAYOUT_DEBUG_COLLISIONS"):
                 for k, bs in allshapes.items():
@@ -647,7 +659,7 @@ class Router:
         return rec
 
 
-def route_all(r, vco):
+def route_all(r):
     """Signal nets first, then the supplies and external pins (#344), into the Router `r`."""
     dbu = r.dbu
     for net, ends in sorted(NETS.items(), key=lambda kv: (kv[0] not in TANK, kv[0])):
@@ -662,12 +674,13 @@ def route_all(r, vco):
     # One labelled landing tower per pll_top external port on the south edge, 20 um below the
     # loop filter (the lowest placed geometry): a full Metal1..Metal5 via tower (VDDV and VSS:
     # ..TopMetal2) with the net's text on 67/25, drawn once, then a star from it.
-    vco_bb = vco.bbox()
-    ring_south_y = round(((vco_bb.bottom * dbu) - gen_top.KEEPOUT_UM - gen_top.RING_GAP_UM
-                          - gen_top.RING_W_UM / 2), 3)
+    ring_south_y = round(r.keepout.bottom * dbu - gen_top.RING_GAP_UM - gen_top.RING_W_UM / 2, 3)
     for net in list(EXT_NETS) + list(SUPPLY_NETS):
         x = LANDING_X[net]
-        r.commit(net, stack(dbu, (x, LAND_Y), 0, 6 if net in TM2_LANDINGS else 4))
+        tower = stack(dbu, (x, LAND_Y), 0, 6 if net in TM2_LANDINGS else 4)
+        if r.enters_keepout(tower):
+            sys.exit(f"gen_integrated: {net} landing tower enters VCO keep-out; refusing")
+        r.commit(net, tower)
     # VSS also ties the top-level p+ guard ring (the substrate tap this top draws): a stack on the
     # ring's south-arm Metal1, outside the keep-out (bbox + KEEPOUT_UM + RING_GAP_UM).
     ring_pin = (8, (RING_TIE_X, ring_south_y))
@@ -815,20 +828,24 @@ def build_provenance(a, r, ring_south_y, klayout_module, dg, out, fill_removed,
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--vco", default=os.path.join(ROOT, ".fetched/sg13g2-vco/layout/vco.gds"))
-    ap.add_argument("--prescaler-origin", metavar="TRANSFORM,X,Y",
-                    help="try one floorplan (#345): override the lcpll_prescaler placement, "
-                         "e.g. M0,-291.2,-132.5. Evaluation only -- regenerates "
-                         "layout/build/top.gds and prints the route summary and tank estimate, "
-                         "but never writes layout/top.gds or layout/provenance.json and skips "
-                         "the --check digest comparison (a trial placement is expected to differ).")
+    placements = ap.add_mutually_exclusive_group()
+    for block in ("prescaler", "divider"):
+        placements.add_argument(f"--{block}-origin", metavar="TRANSFORM,X,Y", type=trial_origin,
+                                help=f"try an R0 or M0 placement for lcpll_{block}. Writes "
+                                     "layout/build/top.gds and prints routes and tank estimate. "
+                                     "Evaluation only. Incompatible with --write.")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
     a = ap.parse_args()
 
-    trial = parse_prescaler_origin(ap, a)
+    trial = a.prescaler_origin or a.divider_origin
     if trial:
-        PLACE["lcpll_prescaler"] = trial
+        block = "prescaler" if a.prescaler_origin else "divider"
+        if a.write:
+            ap.error(f"--{block}-origin is evaluation-only and refuses --write; "
+                     "to adopt a placement, edit PLACE in this file")
+        PLACE[f"lcpll_{block}"] = trial
 
     os.makedirs(BUILD, exist_ok=True)
     base = os.path.join(BUILD, "lc_pll_base.gds")
@@ -853,8 +870,8 @@ def main():
         pin_tab[name] = pins(ly, c)
         top.insert(db.DCellInstArray(c.cell_index(), trans_of(code, org)))
 
-    r = Router(ly, top, pin_tab)
-    ring_south_y = route_all(r, vco)
+    r = Router(ly, top, pin_tab, vco)
+    ring_south_y = route_all(r)
     notch_fill, pads_trimmed, pads_below_via = trim_and_fill_m1_pads(r)
     fill_removed = clear_filler_under_routes(r)
     routes, collisions_total, added = r.routes, r.collisions_total, r.added
@@ -866,7 +883,7 @@ def main():
     chk = db.Layout()
     chk.read(build_gds)
     dg = common.digest(chk, chk.cell(TOP))
-    # A --prescaler-origin trial never publishes and never compares: its geometry is expected to
+    # A placement trial never publishes and never compares: its geometry is expected to
     # differ from the committed record (that difference is the measurement).
     replaced = publish_stream(build_gds, OUT_GDS, dg) if (a.write and trial is None) else None
     # output.sha256 is the hash of the stream as it sits on disk at output.path.
