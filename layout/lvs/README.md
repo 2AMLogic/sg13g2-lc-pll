@@ -39,13 +39,21 @@ python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 
 Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `847801e8…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
-0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests,
+0.30.13 for the charge pump, both loop-filter requests and the curated divider and prescaler requests,
 `0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector and the native
 prescaler and divider requests, and `0.10.11.dev458+gecca3f18db03` for the top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
 per-cell builds in one replay, supply a `CELL_KLT` executable that dispatches to the
 newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler and divider
 `request.runset.json` and their corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
-Each option defaults to `klt` on PATH. The five native comparisons use
+Each option defaults to `klt` on PATH.
+
+The loop filter's `request.runset.json` belongs to the older build, unlike the other two native cell
+requests, and its verdict depends on that. On stream `847801e8…` with the same runset (`e01bcb1e…`),
+`0.9.3.dev5517` returns `mismatch` (13 errors, 0 devices paired), the committed report, and
+`0.10.10.dev246` returns `match` (5 of 5 devices). Moving this report to the newer build is a verdict
+change to record as such, not a refresh.
+
+The five native comparisons use
 `layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs`.
 Point `layout/build/pdk` at the IHP-Open-PDK v0.3.0 install as shown below,
 or pass `--deck-file PATH`.
@@ -856,5 +864,6 @@ compares in order (2AMLogic/sg13g2-vco#62), a top-only label scope for the runse
 (2AMLogic/klayout-tools#10608), and the VCO's inductor text off the net names
 (2AMLogic/sg13g2-vco#62).
 
-All 16 comparisons were replayed and freshness-checked on this stream. Both DRC engines and the
-supply ERC were re-run on it: [DRC](../drc/README.md#net-texts-on-metal4-37-2026-12-23).
+All 16 comparisons were replayed on this stream with the builds listed under
+[Refresh the committed LVS reports](#refresh-the-committed-lvs-reports) and freshness-checked. Every
+status and error count is the previous stream's. Both DRC engines and the supply ERC were re-run on it: [DRC](../drc/README.md#net-texts-on-metal4-37-2026-12-23).
