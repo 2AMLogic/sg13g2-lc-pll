@@ -11,19 +11,19 @@
           "model": "rppd",
           "substrate": "VSS",
           "w": "1.0u",
-          "l": "7.468u"
+          "l": "7.47u"
         },
         "RREF": {
           "model": "rppd",
           "substrate": "VSS",
           "w": "1.0u",
-          "l": "79.048u"
+          "l": "79.05u"
         },
         "RRE": {
           "model": "rppd",
           "substrate": "VSS",
           "w": "1.0u",
-          "l": "15.206u"
+          "l": "15.205u"
         }
       }
     },
@@ -386,23 +386,23 @@
     "status": "insufficient_evidence",
     "findings": []
   },
-  "mismatch_count": 20,
-  "error_count": 7,
+  "mismatch_count": 17,
+  "error_count": 4,
   "category_counts": {
     "device.property": 1,
-    "net.unmatched": 6,
+    "net.unmatched": 3,
     "pin.unmatched": 12,
     "topology.known_limitation": 1
   },
   "category_error_counts": {
     "device.property": 1,
-    "net.unmatched": 6
+    "net.unmatched": 3
   },
   "counts": {
     "nets": {
       "layout": 513,
       "reference": 513,
-      "matched": 507
+      "matched": 510
     },
     "devices": {
       "layout": 1033,
@@ -478,9 +478,9 @@
     "extracted_netlist": null
   },
   "provenance": {
-    "klt_version": "0.10.10.dev246+gee6e74a21e78",
-    "klt_git_commit": "ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@ee6e74a21e78c4a4903c4823cc376e0f5fd8fba7",
+    "klt_version": "0.10.11.dev458+gecca3f18db03",
+    "klt_git_commit": "ecca3f18db03e4a8a64da7211f3ad7f755f97b24",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@ecca3f18db03e4a8a64da7211f3ad7f755f97b24",
     "klayout_version": "0.30.12",
     "pdk": null,
     "deck": {
@@ -585,63 +585,6 @@
       "net": {
         "layout": "LA,VDD,VDDV",
         "reference": "VDDV"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "nets 'NBIAS' / 'VCO.NBIAS' were paired but their connectivity differs",
-      "side": "both",
-      "net": {
-        "layout": "NBIAS",
-        "reference": "VCO.NBIAS"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "nets 'RE' / 'VCO.RE' were paired but their connectivity differs",
-      "side": "both",
-      "net": {
-        "layout": "RE",
-        "reference": "VCO.RE"
-      },
-      "device": null,
-      "property": null,
-      "details": null,
-      "circuit": {
-        "layout": "lc_pll_top",
-        "reference": "LC_PLL_TOP"
-      },
-      "instance": null,
-      "subcircuit": null
-    },
-    {
-      "category": "net.unmatched",
-      "severity": "error",
-      "description": "nets 'TE' / 'VCO.TE' were paired but their connectivity differs",
-      "side": "both",
-      "net": {
-        "layout": "TE",
-        "reference": "VCO.TE"
       },
       "device": null,
       "property": null,
@@ -3419,8 +3362,23 @@
       "pin": true
     },
     {
+      "layout": "NBIAS",
+      "reference": "VCO_NBIAS",
+      "pin": true
+    },
+    {
+      "layout": "RE",
+      "reference": "VCO_RE",
+      "pin": true
+    },
+    {
       "layout": "TAIL",
       "reference": "VCO_TAIL",
+      "pin": true
+    },
+    {
+      "layout": "TE",
+      "reference": "VCO_TE",
       "pin": true
     },
     {
