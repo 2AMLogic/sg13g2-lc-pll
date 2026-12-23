@@ -1,6 +1,6 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 remains `unmet`.** On stream `d52b2dce…`, the native subcircuit-call comparison pairs
+**Item 4 remains `unmet`.** On stream `09df94ba…`, the native subcircuit-call comparison pairs
 1,032 of 1,033 devices, 510 of 513 nets and nine pins at the top level. Both top-level reports
 return `mismatch`. The four remaining errors have one cause: the runset reads the VCO's mirrored
 inductor `L1` with its terminals reversed. Five port-name findings are hidden behind it. All six loop
@@ -35,7 +35,7 @@ a separate diagnostic.
 python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
 ```
 
-Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `d52b2dce…`,
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `09df94ba…`,
 the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
 0.30.13 for the charge pump, loop filter and the curated divider and prescaler requests,
 `0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector and the native
@@ -775,3 +775,16 @@ carry its micrometre suffix (`7.47u`); a bare `7.47` is metres in SPICE and fail
 `top.lvs.json` (raw cards) was regenerated with the same lengths and still pairs nothing.
 `power_connectivity` reads `unchecked` in both reports: it does not apply to this extraction and is not
 a verification. The 14 per-cell envelopes are unchanged.
+
+## VCTRL on TopMetal2 (#37, 2026-12-23)
+
+All 16 comparisons were replayed and freshness-checked on stream `09df94ba…` after moving
+VCTRL to the VCO's TopMetal2 landing. All six loop cells still match in their respective
+comparisons. The top-level subcircuit-call run counts 121 `npn13G2v` devices on each side.
+It pairs 1,032 of 1,033 devices, 510 of 513 nets and all nine reference pins. The four errors
+are on `VCO.L1`, `VSS`, `VOP` and `VDDV`. Both top-level envelopes report `mismatch` and
+`power_connectivity.status: unchecked`.
+
+The residual diagnostic again exposed all five strict port-name findings when it exchanged
+the inductor terminals in a scratch reference. It also detected the independent UP/DN swap.
+The committed comparison uses the original reference. Item 4 remains `unmet`.

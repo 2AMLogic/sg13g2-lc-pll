@@ -278,8 +278,8 @@ evidence (`layout/drc/top.drc.json`, `layout/drc/top.crosscheck.json`), so all o
 `scripts/test-layout-top.sh` fails until they agree: it checks `layout/top.gds` against the hash
 `manifests/layout.attest.json` pins, which the geometry digest (`--check`) cannot see.
 
-**Routing (placement-level, not signoff; DRC/LVS/PEX are #36/#37/#41).** Tank nets VOP/VON on TopMetal1 (2 um);
-other nets Metal5 horizontal / Metal4 vertical (1 um) with via stacks at each pin. Every route polygon is checked against
+**Routing (placement-level, not signoff; DRC/LVS/PEX are #36/#37/#41).** VOP and VON run on TopMetal1 (2 µm). VCTRL runs on
+TopMetal2 (4 µm). Other inter-block signals use Metal5 horizontally and Metal4 vertically (1 µm). Every route polygon is checked against
 foreign geometry on its layer. Supplies and external pins (#344): `VDD` and `VSS` are 1 um Metal4/Metal5 stars from
 labelled south-edge landings (y = -515 um) to every block supply port, the divider's M0-M3/A0-A2 tie-offs
 (XDIV in `design/netlist/pll_top.spice`: M0 M1 M2 M3 = VSS VSS VDD VDD, A0 A1 A2 = VSS VSS VDD) and -- VSS only --
@@ -326,13 +326,11 @@ needs item 4's LVS supply pairing (#37).
   the budget because crossing the 20 um keep-out margin is already 1.72 fF per side. Closing it needs the pin exposure
   requested in sg13g2-vco#420 plus the buffer of spec §6 Q1 (a `spec/` decision, not layout work). PEX delta is #41. Treat
   I6 as open; the spec is not edited here.
-- **Keep-out is violated by exactly one net.** `klt keepout-check` (Metal1-5, margin 20) reports 3 violations, all the VCTRL
-  pin-access stack (Metal3/4/5 at the VCO's Metal3 VCTRL pin, about 57 um inside the bbox: the 0.7 um Metal3 and Metal4
-  pads at (0, -57) um and the 1 um Metal5 leg into the pin). Tank routes are on TopMetal1, the VDDV and VCO-ground straps
-  on TopMetal2, all outside the forbidden set. The pinned stream carries the TopMetal2 VCTRL pin sg13g2-vco#314 asked for
-  since #670; VCTRL keeps its Metal3 pin and this route (moving it is #37's). Tank pins requested in sg13g2-vco#420 are
-  in the stream too and not adopted (#345).
-- **Route collisions.** The generator records 75 overlapping polygons, up from 33, including
+- **VCO keep-out.** The loop filter connects to the VCO's TopMetal2 VCTRL landing at (−66, −104) µm.
+  The only layer transition is TopVia2 at the loop filter. The integration check requires zero intrusions
+  on the forbidden layers within the VCO bounding box and its 20 µm margin. It checks top-metal
+  clearance to the VCO's IND and NoRCX markers separately.
+- **Route collisions.** The generator records 138 overlapping polygons, including
   routed-cell pin towers landing on existing metal. `scripts/check-top-connectivity.py` traces the
   actual metal and vias. PSN, PSP, VCP, VSS (including VCO ground), VCTRL, REF, FB, UP, DN,
   LOCK and VDD each reach their checked endpoints on a separate conductor.
@@ -725,3 +723,19 @@ the attested stream `d52b2dce…`. VOP and VON follow their recorded paths of 11
 102.775 µm. On that stream the curated and native DRC decks each reported zero violations,
 the native coverage check found all 590 expected rule categories, and all 16 committed LVS
 reports pin its SHA-256. The top-level LVS comparisons still report a mismatch.
+
+### VCTRL on the VCO's TopMetal2 pin (#37, 2026-12-23)
+
+Stream `09df94ba…` takes VCTRL from the loop filter at (−417.7, −449.08) µm through TopVia2.
+A 4 µm TopMetal2 trace runs east to x = −66 µm and then north to the VCO landing at y = −104 µm.
+The route is 696.78 µm long and has zero recorded collisions. The other route records, including
+VOP and VON, reproduce those on `d52b2dce…`.
+
+The 20 µm VCO keep-out now has zero forbidden-layer intrusions, down from three. Top-level metal
+clears the IND and NoRCX markers by 23.00 µm (5 µm required). Cutting the top-level contact to
+the VCTRL landing in a scratch stream disconnects the filter from the VCO. The conductor check
+rejects both this open and the VCTRL-to-ground short.
+
+Both DRC engines report zero violations, with all 590 declared native rule categories observed.
+Supply ERC reports zero findings and one island per declared net (`clean_partial`). All 16 LVS
+envelopes pin this stream. The top-level LVS mismatch remains. [LVS results](lvs/README.md#vctrl-on-topmetal2-37-2026-12-23)

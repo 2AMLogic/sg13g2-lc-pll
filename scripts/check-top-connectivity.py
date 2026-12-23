@@ -100,9 +100,7 @@ def check(stream):
         return net.cluster_id
 
     # VCO `0` is the VCO's TopMetal2 ground landing: the tie must put it on the VSS conductor.
-    # VCTRL must reach the VCO's Metal3 pin on a conductor of its own: on the bumped stream the
-    # router's least-collision search once ran VCTRL's Metal5 leg over the loop filter's VSS plate,
-    # a short its overlap count reads the same as a same-net pad.
+    # Probe the VCO's exposed TopMetal2 tuning pin independently of the ground tie.
     connections = {
         "MC": (("lcpll_divider", "MC"), ("lcpll_prescaler", "MC")),
         "IREFPS": (("lcpll_divider", "IREF"), ("lcpll_prescaler", "IREF")),
@@ -111,7 +109,7 @@ def check(stream):
         "VCP": (("lcpll_cp", "VOUT"), ("lcpll_loopfilter", "VIN")),
         "VSS": ((top.name, "VSS"), ("lcpll_divider", "M0"), ("lcpll_cp", "VSS"), ("lcpll_prescaler", "VSS"), ("vco", "0", 134),
                 ("lcpll_pfd", "VSS"), ("lcpll_lockdet", "VSS")),
-        "VCTRL": (("lcpll_loopfilter", "VCTRL"), ("vco", "VCTRL", 30)),
+        "VCTRL": (("lcpll_loopfilter", "VCTRL"), ("vco", "VCTRL", 134)),
         "REF": ((top.name, "REF"), ("lcpll_pfd", "REF")),
         "FB": (("lcpll_divider", "FB"), ("lcpll_pfd", "FB")),
         "UP": (("lcpll_pfd", "UP"), ("lcpll_cp", "UP"), ("lcpll_lockdet", "UP")),

@@ -1,7 +1,7 @@
 {
  "block": "sg13g2-lc-pll",
- "collisions_total": 141,
- "fill_squares_removed_under_routes": 1200,
+ "collisions_total": 138,
+ "fill_squares_removed_under_routes": 1195,
  "generator": "python layout/gen_integrated.py --write",
  "generator_chain": [
   "scripts/fetch-vco.sh",
@@ -16,7 +16,7 @@
   },
   "gen_integrated": {
    "path": "layout/gen_integrated.py",
-   "sha256": "8bc3e71203df3420755cef4ce6c38797fadecd533933e54a0f0527afdeb4183f"
+   "sha256": "7e3d8e9953368adecfe626d78baa1aa6e687d4497db8d540374d15a8627671ef"
   },
   "gen_top": {
    "path": "layout/gen_top.py",
@@ -79,9 +79,9 @@
  },
  "not_routed": {},
  "output": {
-  "geometry_sha256": "0ac4c1ddb5c50ee9c0afec051a853744c369e09f43162f7bb4ba04fb36f7c50c",
+  "geometry_sha256": "bf72bada0718e15bfd9baa6e07fec8be0aa966dff43931179e94b24740b190bc",
   "path": "layout/top.gds",
-  "sha256": "d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+  "sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
   "top_cell": "lc_pll_top"
  },
  "placement_um": {
@@ -774,14 +774,9 @@
    ]
   },
   "VCTRL": {
-   "collisions": [
-    {
-     "overlapping_polygons": 3,
-     "to": "vco.VCTRL"
-    }
-   ],
-   "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 809.78,
+   "collisions": [],
+   "layers": "TopMetal2 (134/0), width 4.0 um",
+   "length_um": 696.78,
    "pins": [
     {
      "cell": "lcpll_loopfilter",
@@ -792,32 +787,28 @@
     },
     {
      "cell": "vco",
-     "layer": 30,
+     "layer": 134,
      "port": "VCTRL",
-     "x_um": 0.0,
-     "y_um": -57.0
+     "x_um": -66.0,
+     "y_um": -104.0
     }
    ],
    "segments": [
     {
      "from": "lcpll_loopfilter.VCTRL",
-     "length_um": 809.78,
+     "length_um": 696.78,
      "path_um": [
       [
        -417.7,
        -449.08
       ],
       [
-       -397.7,
+       -66.0,
        -449.08
       ],
       [
-       -397.7,
-       -57.0
-      ],
-      [
-       0.0,
-       -57.0
+       -66.0,
+       -104.0
       ]
      ],
      "to": "vco.VCTRL"

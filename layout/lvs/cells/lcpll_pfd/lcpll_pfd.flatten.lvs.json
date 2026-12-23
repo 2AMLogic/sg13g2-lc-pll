@@ -248,7 +248,7 @@
     {
       "layer": 67,
       "datatype": 22,
-      "shapes": 1135
+      "shapes": 1140
     },
     {
       "layer": 67,
@@ -308,7 +308,7 @@
     "engine": "klayout",
     "engine_version": "0.30.14",
     "netgen_binary": null,
-    "layout_sha256": "d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+    "layout_sha256": "09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
     "reference_sha256": "f8c34e6b9ea1bfb5fa8836bb8e693cfa8a6b6a7ce83674704bb8cb9a0e21387f",
     "reference_netlist_closure": [
       {
@@ -331,7 +331,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:d52b2dceaf695a77184ba0ba99a0bb332445f0b3b5a4061ae8b07788e9d66435",
+      "content_hash": "sha256:09df94bac7ba9332b79af2680951d4f946042dcf3da1692abee09baaf1cadaa6",
       "role": "layout"
     },
     "klayout_version_mismatch": false

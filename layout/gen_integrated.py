@@ -14,6 +14,7 @@ Needs the `klayout` Python module and the same inputs as gen_top.py / gen_cells.
 
 Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are #36/#37/#41):
   - tank nets VOP/VON (VCO OUTP/OUTN -> prescaler INP/INN): single-layer TopMetal1 (126/0), 2 um wide.
+  - VCTRL: TopVia2 at the loop-filter pin, then TopMetal2 to the VCO tuning pin.
   - other inter-block signal nets: Metal5 horizontal / Metal4 vertical, 1 um wide.
   - supplies (#344): VDD and VSS are stars from a labelled top-level landing pad on the south edge
     (Metal5 horizontal / Metal4 vertical, 1 um wide) reaching every block cell's supply port and the
@@ -68,7 +69,7 @@ PAD_UM = [0.7, 0.7, 0.7, 0.7, 0.7, 2.0, 4.0]
 LEVEL = {m[1]: i for i, m in enumerate(METALS)}
 KEEPOUT_LAYERS = {gen_top.LAYERS[name] for name in gen_top.FORBIDDEN_LAYERS}
 W_TANK, W_SIG = 2.0, 1.0              # TopMetal1 minimum width; Metal4/5 signal width
-W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 VDDV strap
+W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 straps
 CELL_PIN_PAD_UM = 0.42                  # via-tower pad at a routed-cell pin: the cell's own pad size
 CELL_PLANES = (10, 30)                  # the cell planners' routing planes: Metal2 and Metal3
 CELL_PIN_SPACE_UM = common.routing.SPACE_UM   # what a cell planner keeps clear around a pin's pad
@@ -145,23 +146,9 @@ TM2_LANDINGS = ("VDDV", "VSS")
 VSS_TIE_SOUTH_UM = 20.0   # how far below the landings the tie crosses the VDDV landing column
 VCO_GND = "VCO_GND"       # routes key: a second strap of net VSS, recorded apart from its supply star
 
-# VCO ports this generator attaches to by more than one label: port -> layer of the one it takes.
-# The pinned stream names `0` on Metal1 (8/25) and TopMetal2 (134/25), and `VCTRL` on TopMetal2 and
-# Metal3 (30/25); `pins()` keeps the first label per name in layer order, which a re-save or a new
-# pin moves. The ground tie takes the TopMetal2 landing; VCTRL keeps its Metal3 pin, so its route
-# and the keep-out record are unchanged. OUTP/OUTN keep their core pads (#345), the first of their
-# two same-layer labels in the stream; the bbox-edge pins of sg13g2-vco#420 are not adopted here.
-VCO_PIN_LAYER = {"0": 134, "VCTRL": 30}
-
-# VCTRL keeps the path it had before the VCO pin bump (#670): fixed here, not searched. On the bumped
-# stream the least-collision search ties that path with one that runs the Metal5 leg east from the
-# loop filter's VCTRL pin along the pin's own row, over the filter's VSS cap plate on the same
-# layer -- a VCTRL-VSS short the overlap count cannot tell from a same-net pad (three overlapping
-# polygons either way) -- and takes that one. Moving VCTRL onto the VCO's TopMetal2 pin is #37's.
-def vctrl_path(p, q):
-    """p -> one channel east of p -> q's row -> q: the channel one CHAN_STEP east of the loop-filter pin."""
-    x = p[0] + CHAN_STEP
-    return [p, (x, p[1]), (x, q[1]), q]
+# Select the exposed TopMetal2 landings explicitly. Both nets also have lower-metal
+# labels in the VCO. OUTP/OUTN keep the core pads used for the tank routes.
+VCO_PIN_LAYER = {"0": 134, "VCTRL": 134}
 
 # net -> {"mode", "ends"}: ends[0] is the landing anchor; the rest are star endpoints.
 SUPPLY_NETS = {
@@ -654,6 +641,8 @@ class Router:
             return rec
         # label the net on the route
         l0 = 126 if tank else 67
+        if tm2:
+            l0 = base_pin[0]  # VCTRL starts on TopMetal1, VDDV on the Metal5 landing
         p0 = rec["segments"][0]["path_um"][0]
         top.shapes(ly.layer(l0, 25)).insert(db.Text(f"{net}", round(p0[0] / dbu), round(p0[1] / dbu)))
         return rec
@@ -667,8 +656,7 @@ def route_all(r):
         # connect first end to each other end (star from the first pin); UP/DN have three pins
         base_pin = r.gpin(*ends[0])
         resolved = [(c, p, *r.gpin(c, p)) for c, p in ends]
-        r.star(net, base_pin, resolved, W_SIG, tank=tank,
-               path=None if net != "VCTRL" else vctrl_path(base_pin[1], resolved[-1][3]))
+        r.star(net, base_pin, resolved, W_SIG, tank=tank, tm2=(net == "VCTRL"))
 
     # ---- supplies and external pins (#344) ----------------------------------------------
     # One labelled landing tower per pll_top external port on the south edge, 20 um below the

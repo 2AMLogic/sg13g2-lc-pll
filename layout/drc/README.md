@@ -707,3 +707,10 @@ no `--deck-var` on the crosscheck. Both integrated reports pass `klt drc --check
 
 The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
 Both manifest citations use the current stream. Item 3 remains met.
+
+### TopMetal2 VCTRL route (#37, 2026-12-23)
+
+On stream `09df94ba…`, the curated deck reports zero violations across 68 rules. The native
+deck reports zero violations and observes all 590 declared rule categories. Both reports pass
+`klt drc --check`. The builds, deck hashes and commands are those in the #670 section.
+The independent VCO keep-out check now reports zero intrusions.
