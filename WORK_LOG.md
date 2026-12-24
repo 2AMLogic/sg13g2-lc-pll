@@ -10,6 +10,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-23
 
+- **Issue #237** (closed): Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally)
+- **PR #708**: fix(layout): stamp net texts on the metal their route leaves the base pin on
+- **PR #707**: fix(layout): route VCTRL to the VCO TopMetal2 landing
 - **PR #705**: fix: enforce the VCO keep-out during top-level routing
 - **Issue #701** (closed): layout: top router ignores the VCO keep-out and cell-internal nets; retune the divider floorplan
 - **PR #703**: fix(lvs): bind the VCO resistors at their gridded lengths and isolate the remaining top-level mismatch
@@ -672,9 +675,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 ### 2026-10-28
 
 - **PR #50**: docs(measurements): add characterization report skeleton and item 8 inventory
-
-### 2026-10-24
-
-- **PR #6**: ci: grade T1 tier state with klt signoff against a committed verdict
-- **Issue #4** (closed): Commit a T1 block manifest and a klt signoff CI job (T1 item 10)
 
