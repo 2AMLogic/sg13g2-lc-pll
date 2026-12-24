@@ -15,9 +15,8 @@ record.
   Item 6 cites the `klt yield` report of the
   charge-pump Monte Carlo, `sim/cp-mc/records/`, graded `unmet` / `check_failed`:
   the campaign fails the row-7 mismatch target; `spec_rows."6"` declares the two
-  rows' unevidenceable parts as gaps. Item 9's envelope is `met` at the 0.9.1
-  pin, from the Spot batch fleet cold start of 2026-12-19 (see **Current
-  verdict**); every other T1 item is `unmet` / `no_evidence`. Evidence is added
+  rows' unevidenceable parts as gaps. Item 9 grades `unmet` / `stale_evidence` pending a Spot cold start
+  for the expanded testbench inventory (see **Current verdict**); every other T1 item is `unmet` / `no_evidence`. Evidence is added
   one item at a time, each citation pinning the `content_hash` of the artifact
   it cites.
 - **The tier checklist** (T1-T4) is not vendored. The pinned
@@ -29,7 +28,7 @@ record.
   the operator ruling on #223; see DR-008.)
 - **`sg13g2-lc-pll.signoff.json`**: **the verdict of record**, the committed
   output of the command below. Never hand-edit it. Besides the 11 T1 items
-  (items 1, 2, 3, 9 and 10 `met`, the rest `unmet` / `partial_coverage`, `check_failed`
+  (items 1, 2, 3 and 10 `met`, the rest `unmet` / `partial_coverage`, `stale_evidence`, `check_failed`
   or `no_evidence`), `klt` 0.9.1 also lists 3 non-T1 rows
   (`tier_not_supported`); these are part of its output, not a design claim.
 
@@ -73,15 +72,13 @@ run on `push` to `main` and not only on pull requests.
 
 ## Current verdict
 
-**Not-T1, 5 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
+**Not-T1, 4 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
 for covered layers, see [`layout/README.md`](../layout/README.md) for the coverage the verdict
-excludes — item 9 testbenches, item 10 repo hygiene). Item 9 is `met` at the 0.9.1 pin since
-2026-12-19: the cold-start `pass` in `manifests/testbenches.attest.json` is the outcome of the
-real `scripts/run-benches.sh` cold start on the Spot batch fleet (issue #149), so every
-inventoried file matches its pinned hash and the cold start's committed outcome is that run's
-`pass`. The envelope has been re-stamped once since, by `scripts/restamp-attest.sh 9` for an
-inventory `description` edit only (#237): no inventoried file had drifted, so that outcome was
-carried, not re-run. Before that the envelope was stale on `main`: member files such as
+excludes — and item 10 repo hygiene). Item 9 grades `unmet` / `stale_evidence`. The G6
+cost ladder adds a driver, estimator and deck to the inventory. Its 34 testbench files, two
+pins and cold-start command now require 37 checks. The existing 34-check envelope in
+`manifests/testbenches.attest.json` records the 2026-12-19 Spot cold start (#149), carried
+forward for an inventory description edit (#237). The expanded inventory needs a fresh Spot run. Before that the envelope was stale on `main`: member files such as
 `scripts/run-benches.sh` and `scripts/lib-pdk.sh` drifted after an earlier cold start, `klt`
 0.8.0 did not detect member-level drift and graded it `met`, and 0.9.1 graded it `unmet` /
 `stale_evidence`.
