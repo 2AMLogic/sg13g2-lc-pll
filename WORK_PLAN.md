@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-22T23:40:07Z (snapshot; compare against live labels)_
+_Generated: 2026-12-24T01:35:43Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -19,7 +19,7 @@ _None._
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#665**: layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343)
+_None._
 
 ## Important
 
@@ -37,7 +37,7 @@ _None._
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-_None._
+- **#709**: sim/loop-model: the operating point is module constants, so the model cannot run at the spec's fallback and stretch values
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -51,13 +51,12 @@ Issues currently being built (`loom:building`).
 
 - **#88**: G6: measure transient-noise cost versus run length for method T
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
-- **#665**: layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343)
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#700**: feat(layout): route the divider in bands and verify it with native LVS
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -76,14 +75,14 @@ Issues carrying `loom:curated`.
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits *(curated)*
 - **#178**: Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler *(curated)* *(held)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
-- **#665**: layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343) *(curated)*
-- **#701**: layout: top router ignores the VCO keep-out and cell-internal nets; retune the divider floorplan *(curated)* *(held)*
+- **#709**: sim/loop-model: the operating point is module constants, so the model cannot run at the spec's fallback and stretch values *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#143**: Stop tracking 19 regenerable loop-power probe request JSONs (extends #106) *(hermit)* *(held)*
 - **#146**: Consolidate crossing-probe boilerplate across 11 loop-power make_*_97 generators *(hermit)* *(held)*
 - **#435**: Remove archived /4/5 prescaler cells (div45_dm, div2_cml and its two sub-cells): unused since DR-005 *(hermit)* *(held)*
+- **#704**: Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665 *(hermit)* *(held)*
 
 ## Epics
 
@@ -94,14 +93,14 @@ _None._
 | Bucket | Count |
 |------|-------|
 | Operator merge-risk holds | 0 |
-| Very important | 1 |
+| Very important | 0 |
 | Important | 7 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 3 |
-| Held, no other bucket | 3 |
-| PRs awaiting review | 1 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
+| In Progress (`loom:building`) | 2 |
+| Held, no other bucket | 1 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 9 |
-| Architect / Hermit proposals | 3 |
+| Curated | 8 |
+| Architect / Hermit proposals | 4 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
