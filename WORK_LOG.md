@@ -10,7 +10,9 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ### 2026-12-24
 
+- **PR #713**: feat(sim): take the loop model's operating point as an input (--params)
 - **PR #711**: chore(loom): resync installed Loom to v0.20.176
+- **Issue #709** (closed): sim/loop-model: the operating point is module constants, so the model cannot run at the spec's fallback and stretch values
 
 ### 2026-12-23
 
