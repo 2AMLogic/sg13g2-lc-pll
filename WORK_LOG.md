@@ -8,6 +8,10 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-24
+
+- **PR #711**: chore(loom): resync installed Loom to v0.20.176
+
 ### 2026-12-23
 
 - **Issue #237** (closed): Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally)
