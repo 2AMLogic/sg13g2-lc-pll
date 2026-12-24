@@ -17,8 +17,25 @@ The three in-band terms (reference x N^2, PFD/CP x N^2, divider/prescaler) are
 (JSON null and a name in missing_terms), never as 0.0, so a partial result cannot
 be summed as if it were complete. The VCO input is a target (spec section 4), not
 measured.
+
+The operating point is an input too: --params takes a JSON file with one entry per
+field of PARAM_FIELDS, and with no file it is this model's default (DEFAULT_PARAMS,
+the ratified spec values). The two are read through the same check, so the output's
+method.inputs always carries the values that were used and the source given for
+each. A parameters file is complete or refused (ParamsError, naming the field):
+every field is required, each with a non-empty source, and each value a finite
+positive number. Format:
+
+    {"N": {"value": 50, "source": "spec section 2 row 2 fallback, at 5.0 GHz"},
+     "f_ref_hz": {"value": 100e6, "source": "spec section 2 row 2 fallback"},
+     ... one entry for every field of PARAM_FIELDS, except f_out_hz, which is
+         optional and must equal N * f_ref when given}
+
+The estimator settings (the jitter band, the VCO target line, the temperature) are
+not operating-point parameters: they stay the constants declared below.
 """
 import argparse
+import hashlib
 import json
 import math
 import sys
@@ -29,19 +46,32 @@ import numpy as np
 HERE = Path(__file__).resolve().parent
 FILTER_JSON = HERE / "loop-filter.json"
 
-# Spec section 2 rows 1-3, 5, 6 and section 3 / section 4.
-N_DIV = 100
-F_REF_HZ = 50e6
-F_OUT_HZ = N_DIV * F_REF_HZ
-FC_TARGET_HZ = 1e6
-FC_BAND_HZ = (0.5e6, 2.0e6)
-PM_MIN_DEG = 45.0
-ICP_DESIGN_A = 200e-6
-KVCO_DESIGN_HZ_PER_V = 480e6
-KVCO_RANGE_HZ_PER_V = (381e6, 606e6)
-ICP_RANGE_A = (100e-6, 400e-6)
-KVCO_GRID = [381e6, 430e6, 480e6, 540e6, 606e6]
-ICP_GRID = [100e-6, 150e-6, 200e-6, 300e-6, 400e-6]
+# The operating-point fields, in the order method.inputs states them. f_out_hz is
+# derived (N * f_ref): a file may state it, and the model checks it, but need not.
+PARAM_FIELDS = ("N", "f_ref_hz", "f_out_hz", "f_c_target_hz", "f_c_band_hz", "pm_min_deg",
+                "icp_design_a", "icp_range_a", "kvco_design_hz_per_v", "kvco_range_hz_per_v",
+                "kvco_grid_hz_per_v", "icp_grid_a")
+# [lo, hi] fields; every other list field is a grid.
+PAIR_FIELDS = ("f_c_band_hz", "icp_range_a", "kvco_range_hz_per_v")
+
+# The default operating point: spec section 2 rows 1-3, 5, 6 and section 3, as the
+# document --params takes (the value the model runs at, and the source of that value).
+DEFAULT_PARAMS = {
+    "N": {"value": 100, "source": "spec section 2 row 3"},
+    "f_ref_hz": {"value": 50e6, "source": "spec section 2 row 2"},
+    "f_out_hz": {"value": 5e9, "source": "spec section 2 row 1"},
+    "f_c_target_hz": {"value": 1e6, "source": "spec section 2 row 5"},
+    "f_c_band_hz": {"value": [0.5e6, 2.0e6], "source": "spec section 2 row 5"},
+    "pm_min_deg": {"value": 45.0, "source": "spec section 2 row 5"},
+    "icp_design_a": {"value": 200e-6, "source": "spec section 2 row 6"},
+    "icp_range_a": {"value": [100e-6, 400e-6], "source": "spec section 2 row 6"},
+    "kvco_design_hz_per_v": {"value": 480e6, "source": "spec section 3 (geometric mid)"},
+    "kvco_range_hz_per_v": {"value": [381e6, 606e6], "source": "spec section 3"},
+    "kvco_grid_hz_per_v": {"value": [381e6, 430e6, 480e6, 540e6, 606e6],
+                           "source": "this model: grid across spec section 3 range"},
+    "icp_grid_a": {"value": [100e-6, 150e-6, 200e-6, 300e-6, 400e-6],
+                   "source": "this model: grid across spec section 2 row 6 range"},
+}
 
 # Sizing recipe (design choices, not spec values): zero a factor 4 below f_c,
 # second pole a factor 4 above, extra RC pole a factor 8 above, R3 = R1.
@@ -63,6 +93,176 @@ NOISE_INPUT_TERMS = ("reference_x_N2", "pfd_cp_x_N2", "divider_prescaler")
 
 class NoiseInputError(ValueError):
     """An unusable --noise-inputs file: unknown term, no source, or a bad table."""
+
+
+class ParamsError(ValueError):
+    """An unusable --params file: an unknown or missing field, no source, or a bad value."""
+
+
+def _is_number(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+
+
+def _positive(where, field, x):
+    if not _is_number(x) or x <= 0:
+        raise ParamsError("%s%s: must be a finite positive number, got %r" % (where, field, x))
+    return float(x)
+
+
+def _check_pair(where, field, v):
+    if not isinstance(v, list) or len(v) != 2:
+        raise ParamsError("%s%s: must be a list [lo, hi] of two finite positive numbers, got %r" % (where, field, v))
+    lo, hi = (_positive(where, field, x) for x in v)
+    if not lo < hi:
+        raise ParamsError("%s%s: must be [lo, hi] with lo < hi, got %r" % (where, field, v))
+    return [lo, hi]
+
+
+def _check_grid(where, field, v):
+    if not isinstance(v, list) or not v:
+        raise ParamsError("%s%s: must be a non-empty list of finite positive numbers, got %r" % (where, field, v))
+    return [_positive(where, field, x) for x in v]
+
+
+def validate_params(doc, where=""):
+    """Check one operating-point document; returns its method.inputs entries, copied.
+
+    `doc` maps each field of PARAM_FIELDS to {"value": ..., "source": ...}. Every field but
+    f_out_hz is required; each source is a non-empty string (spec section 4: every input states
+    its source); each value is a finite positive number, and each element of a list is too. N is
+    a positive integer, a [lo, hi] field is two increasing numbers, and each design value is on
+    its grid (the design I_cp is the gated point). Raises ParamsError naming the field.
+    """
+    where = "%s: " % where if where else ""
+    if not isinstance(doc, dict):
+        raise ParamsError("%smust be an object keyed by field name" % where)
+    unknown = sorted(k for k in doc if k not in PARAM_FIELDS)
+    if unknown:
+        raise ParamsError("%sunknown field %s (known: %s)" % (
+            where, ", ".join(repr(k) for k in unknown), ", ".join(PARAM_FIELDS)))
+    out = {}
+    for field in PARAM_FIELDS:
+        if field not in doc:
+            if field == "f_out_hz":
+                continue
+            raise ParamsError("%s%s: missing; a parameters file states every field but f_out_hz" % (where, field))
+        spec = doc[field]
+        if not isinstance(spec, dict):
+            raise ParamsError("%s%s: must be an object with value and source, got %r" % (where, field, spec))
+        if "value" not in spec:
+            raise ParamsError("%s%s: missing 'value'" % (where, field))
+        source = spec.get("source")
+        if not isinstance(source, str) or not source.strip():
+            raise ParamsError(
+                "%s%s: a non-empty 'source' string is mandatory (every input states its source)" % (where, field))
+        value = spec["value"]
+        if field == "N":
+            value = int(_positive(where, field, value))
+            if value != spec["value"]:
+                raise ParamsError("%s%s: must be a positive integer (the division ratio), got %r" % (where, field, spec["value"]))
+        elif field in PAIR_FIELDS:
+            value = _check_pair(where, field, value)
+        elif isinstance(value, list):
+            value = _check_grid(where, field, value)
+        else:
+            value = _positive(where, field, value)
+        out[field] = {"value": value, "source": source}
+    v = {k: e["value"] for k, e in out.items()}
+    for design, grid in (("icp_design_a", "icp_grid_a"), ("kvco_design_hz_per_v", "kvco_grid_hz_per_v")):
+        if v[design] not in v[grid]:
+            raise ParamsError("%s%s: must be one of the %s values %r, since it is the design point the gate reads; got %r"
+                              % (where, design, grid, v[grid], v[design]))
+    f_out = v["N"] * v["f_ref_hz"]
+    source = "N * f_ref"
+    if "f_out_hz" in out:
+        given = out["f_out_hz"]["value"]
+        if not math.isclose(given, f_out, rel_tol=1e-12, abs_tol=0.0):
+            raise ParamsError("%sf_out_hz: must equal N * f_ref = %r, got %r" % (where, f_out, given))
+        source += "; " + out["f_out_hz"]["source"]
+    out["f_out_hz"] = {"value": f_out, "source": source}
+    return {k: out[k] for k in PARAM_FIELDS}
+
+
+class OperatingPoint:
+    """The values the model runs at and the source given for each.
+
+    `inputs` is the method.inputs entries for PARAM_FIELDS; `path` and `sha256` name the
+    parameters file, and are None for the default.
+    """
+
+    def __init__(self, inputs, path=None, sha256=None):
+        v = {k: e["value"] for k, e in inputs.items()}
+        self.inputs = inputs
+        self.path = path
+        self.sha256 = sha256
+        self.n_div = v["N"]
+        self.f_ref_hz = v["f_ref_hz"]
+        self.f_out_hz = v["f_out_hz"]
+        self.f_c_target_hz = v["f_c_target_hz"]
+        self.f_c_band_hz = tuple(v["f_c_band_hz"])
+        self.pm_min_deg = v["pm_min_deg"]
+        self.icp_design_a = v["icp_design_a"]
+        self.icp_range_a = tuple(v["icp_range_a"])
+        self.kvco_design_hz_per_v = v["kvco_design_hz_per_v"]
+        self.kvco_range_hz_per_v = tuple(v["kvco_range_hz_per_v"])
+        self.kvco_grid = list(v["kvco_grid_hz_per_v"])
+        self.icp_grid = list(v["icp_grid_a"])
+
+    @classmethod
+    def default(cls):
+        return cls(validate_params(DEFAULT_PARAMS))
+
+    @classmethod
+    def from_file(cls, path):
+        try:
+            raw = Path(path).read_bytes()
+            doc = json.loads(raw)
+        except (OSError, ValueError) as exc:
+            raise ParamsError("%s: %s" % (path, exc))
+        return cls(validate_params(doc, path), path, hashlib.sha256(raw).hexdigest())
+
+    def cite(self):
+        """Every value with its source, one line: for a record made at this operating point."""
+        i = self.inputs
+
+        def nums(field, scale, sep):
+            return sep.join("%g" % (x / scale) for x in i[field]["value"])
+
+        return "; ".join([
+            "N = %d (%s)" % (self.n_div, i["N"]["source"]),
+            "f_ref = %g MHz (%s)" % (self.f_ref_hz / 1e6, i["f_ref_hz"]["source"]),
+            "f_out = %g GHz (%s)" % (self.f_out_hz / 1e9, i["f_out_hz"]["source"]),
+            "f_c target %g MHz (%s)" % (self.f_c_target_hz / 1e6, i["f_c_target_hz"]["source"]),
+            "f_c band %s MHz (%s)" % (nums("f_c_band_hz", 1e6, "-"), i["f_c_band_hz"]["source"]),
+            "PM >= %g deg (%s)" % (self.pm_min_deg, i["pm_min_deg"]["source"]),
+            "I_cp design %g uA (%s)" % (self.icp_design_a * 1e6, i["icp_design_a"]["source"]),
+            "I_cp range %s uA (%s)" % (nums("icp_range_a", 1e-6, "-"), i["icp_range_a"]["source"]),
+            "Kvco design %g MHz/V (%s)" % (self.kvco_design_hz_per_v / 1e6, i["kvco_design_hz_per_v"]["source"]),
+            "Kvco range %s MHz/V (%s)" % (nums("kvco_range_hz_per_v", 1e6, "-"), i["kvco_range_hz_per_v"]["source"]),
+            "Kvco grid %s MHz/V (%s)" % (nums("kvco_grid_hz_per_v", 1e6, "/"), i["kvco_grid_hz_per_v"]["source"]),
+            "I_cp grid %s uA (%s)" % (nums("icp_grid_a", 1e-6, "/"), i["icp_grid_a"]["source"]),
+        ])
+
+
+DEFAULT_OP = OperatingPoint.default()
+
+# The default operating point's values, as the module constants the model and its callers read.
+N_DIV = DEFAULT_OP.n_div
+F_REF_HZ = DEFAULT_OP.f_ref_hz
+F_OUT_HZ = DEFAULT_OP.f_out_hz
+FC_TARGET_HZ = DEFAULT_OP.f_c_target_hz
+FC_BAND_HZ = DEFAULT_OP.f_c_band_hz
+PM_MIN_DEG = DEFAULT_OP.pm_min_deg
+ICP_DESIGN_A = DEFAULT_OP.icp_design_a
+ICP_RANGE_A = DEFAULT_OP.icp_range_a
+KVCO_DESIGN_HZ_PER_V = DEFAULT_OP.kvco_design_hz_per_v
+KVCO_RANGE_HZ_PER_V = DEFAULT_OP.kvco_range_hz_per_v
+KVCO_GRID = DEFAULT_OP.kvco_grid
+ICP_GRID = DEFAULT_OP.icp_grid
+
+
+def _op(op):
+    return DEFAULT_OP if op is None else op
 
 
 def load_noise_inputs(path):
@@ -143,13 +343,14 @@ def jitter_label(missing_terms):
     return "method L, all five section 4 terms supplied; %s" % tail
 
 
-def open_loop(f_hz, flt, icp_a, kvco_hz_per_v):
-    """Complex open-loop gain L(j 2 pi f)."""
+def open_loop(f_hz, flt, icp_a, kvco_hz_per_v, op=None):
+    """Complex open-loop gain L(j 2 pi f) at the operating point's N."""
+    op = _op(op)
     s = 2j * math.pi * np.asarray(f_hz, dtype=float)
     r1, c1, c2, r3, c3 = (flt[k] for k in ("r1_ohm", "c1_f", "c2_f", "r3_ohm", "c3_f"))
     ceq = c1 * c2 / (c1 + c2)
     z1 = (1 + s * r1 * c1) / (s * (c1 + c2) * (1 + s * r1 * ceq))
-    return icp_a * kvco_hz_per_v * z1 / (1 + s * r3 * c3) / (N_DIV * s)
+    return icp_a * kvco_hz_per_v * z1 / (1 + s * r3 * c3) / (op.n_div * s)
 
 
 def phase_margin_deg(f_hz, flt):
@@ -162,10 +363,10 @@ def phase_margin_deg(f_hz, flt):
     )
 
 
-def unity_gain_hz(flt, icp_a, kvco_hz_per_v, lo=1e3, hi=1e9):
+def unity_gain_hz(flt, icp_a, kvco_hz_per_v, op=None, lo=1e3, hi=1e9):
     """Unity-gain crossing of |L| by bisection on log f (|L| falls monotonically)."""
     def mag(f):
-        return abs(open_loop(f, flt, icp_a, kvco_hz_per_v))
+        return abs(open_loop(f, flt, icp_a, kvco_hz_per_v, op))
     if mag(lo) < 1 or mag(hi) > 1:
         return float("nan")
     llo, lhi = math.log(lo), math.log(hi)
@@ -178,9 +379,9 @@ def unity_gain_hz(flt, icp_a, kvco_hz_per_v, lo=1e3, hi=1e9):
     return math.exp(0.5 * (llo + lhi))
 
 
-def _shape(r1):
+def _shape(r1, op):
     """Filter with the zero/pole frequencies pinned relative to f_c, given R1."""
-    wc = 2 * math.pi * FC_TARGET_HZ
+    wc = 2 * math.pi * op.f_c_target_hz
     c1 = ZERO_RATIO / (wc * r1)
     ceq = 1 / (POLE2_RATIO * wc * r1)
     c2 = ceq * c1 / (c1 - ceq)
@@ -189,10 +390,13 @@ def _shape(r1):
     return {"r1_ohm": r1, "c1_f": c1, "c2_f": c2, "r3_ohm": r3, "c3_f": c3}
 
 
-def size_filter(icp_a=ICP_DESIGN_A, kvco_hz_per_v=KVCO_DESIGN_HZ_PER_V):
-    """Type-II recipe at f_c = FC_TARGET_HZ; R1 solved so the exact |L| = 1 there."""
+def size_filter(op=None):
+    """Type-II recipe at f_c = the operating point's f_c target; R1 solved so the exact |L| = 1 there."""
+    op = _op(op)
+    fc, icp_a, kvco_hz_per_v = op.f_c_target_hz, op.icp_design_a, op.kvco_design_hz_per_v
+
     def mag(r1):
-        return abs(open_loop(FC_TARGET_HZ, _shape(r1), icp_a, kvco_hz_per_v))
+        return abs(open_loop(fc, _shape(r1, op), icp_a, kvco_hz_per_v, op))
     lo, hi = 100.0, 1e6  # ohm; |L| rises with R1
     for _ in range(200):
         mid = math.sqrt(lo * hi)
@@ -200,16 +404,18 @@ def size_filter(icp_a=ICP_DESIGN_A, kvco_hz_per_v=KVCO_DESIGN_HZ_PER_V):
             lo = mid
         else:
             hi = mid
-    return _shape(math.sqrt(lo * hi))
+    return _shape(math.sqrt(lo * hi), op)
 
 
-def check_point(f_c_hz, pm_deg):
-    """Spec row 5 gate; returns the list of violated bounds (empty = pass)."""
+def check_point(f_c_hz, pm_deg, op=None):
+    """Spec row 5 gate at the operating point's band and PM bound; returns the violated bounds (empty = pass)."""
+    op = _op(op)
     bad = []
-    if not (FC_BAND_HZ[0] <= f_c_hz <= FC_BAND_HZ[1]):  # NaN fails too
-        bad.append("f_c outside [%.1f, %.1f] MHz" % (FC_BAND_HZ[0] / 1e6, FC_BAND_HZ[1] / 1e6))
-    if not pm_deg >= PM_MIN_DEG:
-        bad.append("PM < %.0f deg" % PM_MIN_DEG)
+    lo, hi = op.f_c_band_hz
+    if not (lo <= f_c_hz <= hi):  # NaN fails too
+        bad.append("f_c outside [%.1f, %.1f] MHz" % (lo / 1e6, hi / 1e6))
+    if not pm_deg >= op.pm_min_deg:
+        bad.append("PM < %.0f deg" % op.pm_min_deg)
     return bad
 
 
@@ -219,13 +425,14 @@ def _trapz_logf(f, y):
     return float(np.sum(0.5 * (g[1:] + g[:-1]) * np.diff(np.log(f))))
 
 
-def jitter(flt, icp_a, kvco_hz_per_v, noise_inputs=None):
+def jitter(flt, icp_a, kvco_hz_per_v, noise_inputs=None, op=None):
     """Method-L rms jitter: VCO target line + R1 noise + any supplied in-band term.
 
     L(f) = S_phi/2 (single-sideband, dBc/Hz linear). sigma_phi^2 = 2 int L df.
     A term of NOISE_INPUT_TERMS with no entry in noise_inputs is reported as None
     in sigma_phi_sq_rad2_by_term and named in missing_terms; it is never 0.0.
     """
+    op = _op(op)
     noise_inputs = noise_inputs or {}
     decades = math.log10(JITTER_BAND_HZ[1] / JITTER_BAND_HZ[0])
     f = np.logspace(
@@ -233,7 +440,7 @@ def jitter(flt, icp_a, kvco_hz_per_v, noise_inputs=None):
         int(round(decades * JITTER_PTS_PER_DECADE)) + 1,
     )
     s = 2j * math.pi * f
-    loop = open_loop(f, flt, icp_a, kvco_hz_per_v)
+    loop = open_loop(f, flt, icp_a, kvco_hz_per_v, op)
     err = np.abs(1 / (1 + loop)) ** 2  # high-pass seen by the VCO
 
     l_vco = 10 ** (VCO_PN_DBC_HZ_AT_1MHZ / 10) * (1e6 / f) ** 2 * err
@@ -252,29 +459,30 @@ def jitter(flt, icp_a, kvco_hz_per_v, noise_inputs=None):
         spec = noise_inputs.get(name)
         if spec is not None:
             l_in = 10 ** (_interp_ssb_dbc(spec["ssb_dbc_per_hz"], f) / 10)
-            terms[name] = l_in * N_DIV ** 2 * cl
+            terms[name] = l_in * op.n_div ** 2 * cl
     var = {k: 2 * _trapz_logf(f, v) for k, v in terms.items()}
     sigma_phi = math.sqrt(sum(var.values()))
     by_term = {"vco_target_line": var["vco_target_line"], "r1_thermal": var["r1_thermal"]}
     for name in NOISE_INPUT_TERMS:
         by_term[name] = var.get(name)  # None -> JSON null: no input, NOT zero noise
     return {
-        "jitter_rms_s": sigma_phi / (2 * math.pi * F_OUT_HZ),
+        "jitter_rms_s": sigma_phi / (2 * math.pi * op.f_out_hz),
         "sigma_phi_rad": sigma_phi,
         "sigma_phi_sq_rad2_by_term": by_term,
         "missing_terms": [k for k in NOISE_INPUT_TERMS if k not in terms],
     }
 
 
-def sweep(flt, noise_inputs=None):
-    """f_c, PM and jitter at every (Kvco, I_cp) grid point."""
+def sweep(flt, noise_inputs=None, op=None):
+    """f_c, PM and jitter at every (Kvco, I_cp) grid point of the operating point."""
+    op = _op(op)
     noise_inputs = noise_inputs or {}
     points = []
-    for icp in ICP_GRID:
-        for kvco in KVCO_GRID:
-            f_c = unity_gain_hz(flt, icp, kvco)
+    for icp in op.icp_grid:
+        for kvco in op.kvco_grid:
+            f_c = unity_gain_hz(flt, icp, kvco, op)
             pm = phase_margin_deg(f_c, flt)
-            j = jitter(flt, icp, kvco, noise_inputs)
+            j = jitter(flt, icp, kvco, noise_inputs, op)
             points.append({
                 "kvco_hz_per_v": kvco,
                 "icp_a": icp,
@@ -285,16 +493,19 @@ def sweep(flt, noise_inputs=None):
                 "sigma_phi_sq_rad2_by_term": j["sigma_phi_sq_rad2_by_term"],
                 "missing_terms": j["missing_terms"],
                 "jitter_label": jitter_label(j["missing_terms"]),
-                "gated": icp == ICP_DESIGN_A,
-                "violations": check_point(f_c, pm),
+                "gated": icp == op.icp_design_a,
+                "violations": check_point(f_c, pm, op),
             })
     return points
 
 
-def method_block(noise_inputs=None):
+def method_block(noise_inputs=None, op=None):
+    """The method record: every input with its value and the source it was given."""
+    op = _op(op)
     noise_inputs = noise_inputs or {}
     missing = [k for k in NOISE_INPUT_TERMS if k not in noise_inputs]
-    return {
+    lo, hi = op.f_c_band_hz
+    method = {
         "method": "L (linear phase-domain model), spec/target-spec.md section 4",
         "jitter_label": jitter_label(missing),
         "missing_terms": missing,
@@ -310,18 +521,7 @@ def method_block(noise_inputs=None):
             "a term with no input is missing, not zero: its true contribution is unknown",
         ],
         "inputs": {
-            "N": {"value": N_DIV, "source": "spec section 2 row 3"},
-            "f_ref_hz": {"value": F_REF_HZ, "source": "spec section 2 row 2"},
-            "f_out_hz": {"value": F_OUT_HZ, "source": "N * f_ref; spec section 2 row 1"},
-            "f_c_target_hz": {"value": FC_TARGET_HZ, "source": "spec section 2 row 5"},
-            "f_c_band_hz": {"value": list(FC_BAND_HZ), "source": "spec section 2 row 5"},
-            "pm_min_deg": {"value": PM_MIN_DEG, "source": "spec section 2 row 5"},
-            "icp_design_a": {"value": ICP_DESIGN_A, "source": "spec section 2 row 6"},
-            "icp_range_a": {"value": list(ICP_RANGE_A), "source": "spec section 2 row 6"},
-            "kvco_design_hz_per_v": {"value": KVCO_DESIGN_HZ_PER_V, "source": "spec section 3 (geometric mid)"},
-            "kvco_range_hz_per_v": {"value": list(KVCO_RANGE_HZ_PER_V), "source": "spec section 3"},
-            "kvco_grid_hz_per_v": {"value": KVCO_GRID, "source": "this model: grid across spec section 3 range"},
-            "icp_grid_a": {"value": ICP_GRID, "source": "this model: grid across spec section 2 row 6 range"},
+            **{k: op.inputs[k] for k in PARAM_FIELDS},
             "vco_phase_noise": {
                 "value": "1/f^2 line through %.0f dBc/Hz @ 1 MHz" % VCO_PN_DBC_HZ_AT_1MHZ,
                 "source": "spec section 4 / sg13g2-vco row 4 TARGET; target, not measured",
@@ -343,22 +543,29 @@ def method_block(noise_inputs=None):
             "sigma_phi_sq": "2 * integral L(f) df",
             "sigma_t": "sigma_phi / (2 pi f_out)",
         },
-        "gate": "exit non-zero if any Kvco in the design range at I_cp = 200 uA has f_c outside [0.5, 2.0] MHz or PM < 45 deg; other grid points are reported and flagged, not gated",
+        "gate": "exit non-zero if any Kvco in the design range at I_cp = %g uA has f_c outside %s MHz"
+                " or PM < %g deg; other grid points are reported and flagged, not gated"
+                % (op.icp_design_a * 1e6, json.dumps([lo / 1e6, hi / 1e6]), op.pm_min_deg),
     }
+    if op.path is not None:
+        method["params"] = {"path": op.path, "sha256": op.sha256}
+    return method
 
 
-def run(flt, noise_inputs=None):
+def run(flt, noise_inputs=None, op=None):
+    op = _op(op)
     noise_inputs = noise_inputs or {}
-    points = sweep(flt, noise_inputs)
+    points = sweep(flt, noise_inputs, op)
     gated = [p for p in points if p["gated"]]
+    f_c = unity_gain_hz(flt, op.icp_design_a, op.kvco_design_hz_per_v, op)
     return {
-        "method": method_block(noise_inputs),
+        "method": method_block(noise_inputs, op),
         "loop_filter": flt,
         "design_point": {
-            "kvco_hz_per_v": KVCO_DESIGN_HZ_PER_V,
-            "icp_a": ICP_DESIGN_A,
-            "f_c_hz": unity_gain_hz(flt, ICP_DESIGN_A, KVCO_DESIGN_HZ_PER_V),
-            "pm_deg": phase_margin_deg(unity_gain_hz(flt, ICP_DESIGN_A, KVCO_DESIGN_HZ_PER_V), flt),
+            "kvco_hz_per_v": op.kvco_design_hz_per_v,
+            "icp_a": op.icp_design_a,
+            "f_c_hz": f_c,
+            "pm_deg": phase_margin_deg(f_c, flt),
         },
         "points": points,
         "flagged_outside_spec_not_gated": [
@@ -376,12 +583,27 @@ def run(flt, noise_inputs=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", help="write results JSON here")
-    ap.add_argument("--filter", default=str(FILTER_JSON), help="loop-filter JSON (default: committed design)")
-    ap.add_argument("--write-filter", action="store_true", help="re-derive the design filter and write it to --filter")
+    ap.add_argument("--filter", help="loop-filter JSON (default: the committed design, %s)" % FILTER_JSON)
+    ap.add_argument("--write-filter", action="store_true",
+                    help="re-derive the design filter and write it to --filter; with --params, --filter must be"
+                         " given: the committed design is not overwritten for another operating point")
+    ap.add_argument("--params", help="operating-point JSON: every field of %s (f_out_hz optional) as"
+                                     " {value, source}; default: this model's constants" % ", ".join(PARAM_FIELDS))
     ap.add_argument("--noise-inputs", help="JSON file of in-band SSB phase-noise tables referred to the PFD "
-                                           "input (%s), each with a mandatory source; a term with no entry is "
-                                           "reported as missing, never as 0.0" % ", ".join(NOISE_INPUT_TERMS))
+                                            "input (%s), each with a mandatory source; a term with no entry is "
+                                            "reported as missing, never as a 0.0" % ", ".join(NOISE_INPUT_TERMS))
     args = ap.parse_args(argv)
+
+    if args.write_filter and args.params and not args.filter:
+        print("loop_model: --write-filter with --params needs --filter: it will not overwrite the committed %s"
+              " for another operating point" % FILTER_JSON, file=sys.stderr)
+        return 2
+
+    try:
+        op = OperatingPoint.from_file(args.params) if args.params else DEFAULT_OP
+    except ParamsError as exc:
+        print("loop_model: --params: %s" % exc, file=sys.stderr)
+        return 2
 
     try:
         noise_inputs = load_noise_inputs(args.noise_inputs)
@@ -389,20 +611,21 @@ def main(argv=None):
         print("loop_model: --noise-inputs: %s" % exc, file=sys.stderr)
         return 2
 
+    filter_path = Path(args.filter) if args.filter else FILTER_JSON
     if args.write_filter:
-        flt = size_filter()
+        flt = size_filter(op)
         doc = {
-            "design_point": {"n": N_DIV, "f_ref_hz": F_REF_HZ, "f_c_hz": FC_TARGET_HZ,
-                             "kvco_hz_per_v": KVCO_DESIGN_HZ_PER_V, "icp_a": ICP_DESIGN_A},
+            "design_point": {"n": op.n_div, "f_ref_hz": op.f_ref_hz, "f_c_hz": op.f_c_target_hz,
+                             "kvco_hz_per_v": op.kvco_design_hz_per_v, "icp_a": op.icp_design_a},
             "topology": "series R1-C1, shunt C2, unloaded R3-C3 pole; spec section 2 row 5",
             "sizing": {"zero_ratio": ZERO_RATIO, "pole2_ratio": POLE2_RATIO, "pole3_ratio": POLE3_RATIO, "r3": "R1"},
             **flt,
         }
-        Path(args.filter).write_text(json.dumps(doc, indent=2) + "\n")
-    flt = {k: v for k, v in json.loads(Path(args.filter).read_text()).items()
+        filter_path.write_text(json.dumps(doc, indent=2) + "\n")
+    flt = {k: v for k, v in json.loads(filter_path.read_text()).items()
            if k in ("r1_ohm", "c1_f", "c2_f", "r3_ohm", "c3_f")}
 
-    res = run(flt, noise_inputs)
+    res = run(flt, noise_inputs, op)
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(res, indent=2, allow_nan=True) + "\n")
@@ -413,7 +636,8 @@ def main(argv=None):
         print("Kvco %3.0f MHz/V  Icp %3.0f uA  f_c %.3f MHz  PM %5.1f deg  jitter %.3f ps (%s)%s" % (
             p["kvco_hz_per_v"] / 1e6, p["icp_a"] * 1e6, p["f_c_hz"] / 1e6, p["pm_deg"], p["jitter_rms_s"] * 1e12, tag, mark))
     if not res["gate_pass"]:
-        print("GATE FAIL: design-range point(s) at I_cp = 200 uA violate spec row 5", file=sys.stderr)
+        print("GATE FAIL: design-range point(s) at I_cp = %g uA violate spec row 5" % (op.icp_design_a * 1e6),
+              file=sys.stderr)
         return 1
     return 0
 
