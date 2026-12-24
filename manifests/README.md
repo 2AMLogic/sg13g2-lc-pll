@@ -88,6 +88,12 @@ carried, not re-run. Before that the envelope was stale on `main`: member files 
 `scripts/restamp-attest.sh 9` refuses by design: the next drift in an inventoried file needs
 another real cold start, never a carried one.
 
+2026-12-24: that next drift came with #709 (PR #713: `sim/loop-model/loop_model.py`,
+`sim/loop-model/test_loop_model.py`, `scripts/run-jitter.sh`, `scripts/test-jitter-negative.sh`),
+and the envelope is the outcome of a second real cold start, submitted on the same Spot
+`repo-script` lane (group `rs-20261224T111455Z-871a8d7`, pinned klt 0.9.1, on the PR's tree
+`871a8d7` plus an uncommitted job wrapper) and committed unedited.
+
 ## Attest envelopes (T1 items 1, 2, 9 and 10)
 
 Four T1 items are evidenced by a `klt signoff --attest` envelope, and all four

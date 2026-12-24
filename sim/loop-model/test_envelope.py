@@ -1,5 +1,7 @@
 """Envelope tests, incl. the negative controls: an out-of-range Kvco or I_cp must be flagged."""
+import hashlib
 import json
+import re
 import subprocess
 import sys
 
@@ -225,3 +227,82 @@ def test_inputs_row_derives_the_corner_count_from_a_widened_request(tmp_path, mo
     md = (out / "t-row5-envelope.md").read_text()
     assert "the 48 currents (I_up and I_dn at each of the 24 supply sub-corners" in md
     assert "the 18 supply sub-corners" not in md
+
+
+# --- The operating point is an input (#709): --params, and with none loop_model's constants. ---
+
+FALLBACK_N_SRC = "spec section 2 row 2 fallback: a 100 MHz reference at the same 5.0 GHz output"
+FALLBACK_FREF_SRC = "spec section 2 row 2 fallback"
+
+
+def _params(tmp_path, name="params.json", **fields):
+    """A complete parameters file at the row 2 fallback, gated at the row 5 PM >= 60 deg stretch."""
+    doc = json.loads(json.dumps(lm.DEFAULT_PARAMS))
+    doc.update(N={"value": 50, "source": FALLBACK_N_SRC}, f_ref_hz={"value": 100e6, "source": FALLBACK_FREF_SRC},
+               pm_min_deg={"value": 60.0, "source": "spec section 2 row 5 stretch"})
+    doc.update(fields)
+    path = tmp_path / name
+    path.write_text(json.dumps(doc))
+    return str(path)
+
+
+def test_envelope_takes_its_operating_point_from_op(tmp_path):
+    """No op given is the default op; N = 50 at the design point is f_c 1.808 MHz, short of PM >= 60 deg."""
+    flt = env._flt()
+    assert env.envelope(flt, _icp(lm.ICP_DESIGN_A)) == env.envelope(flt, _icp(lm.ICP_DESIGN_A), op=lm.DEFAULT_OP)
+    op = lm.OperatingPoint.from_file(_params(tmp_path))
+    (r,) = env.envelope(flt, _icp(lm.ICP_DESIGN_A), [480e6], op)
+    assert round(r["f_c_hz"] / 1e6, 3) == 1.808 and round(r["pm_deg"], 1) == 45.1
+    assert r["violations"] == ["PM < 60 deg"]
+
+
+def test_cli_takes_a_params_file_and_states_it(tmp_path):
+    """A non-default run to a scratch --out-dir: the record text shows the supplied values and sources."""
+    params = _params(tmp_path)
+    out = tmp_path / "out"
+    r = _cli("--icp-report", str(ARCHIVE), "--out-dir", str(out), "--id", "t", "--params", params)
+    assert r.returncode == 1, r.stdout + r.stderr  # the committed filter was sized for N = 100: row 5 fails
+    md = (out / "t-row5-envelope.md").read_text()
+    doc = json.loads((out / "t-row5-envelope.json").read_text())
+    assert "N = 50, f_ref = 100 MHz." in md
+    assert "MHz against [0.5, 2.0]; PM minimum" in md and re.search(r"deg against >= 60\.\*\*", md), md.splitlines()[2]
+    assert FALLBACK_N_SRC in md and FALLBACK_FREF_SRC in md and "PM >= 60 deg (spec section 2 row 5 stretch)" in md
+    assert "(sha256 %s)" % hashlib.sha256(open(params, "rb").read()).hexdigest() in md
+    assert doc["verdict"] == "FAIL" and doc["status"] == "fail"
+    assert {m["name"]: m for m in doc["measurements"]}["pm_deg"]["limits"] == {"min": 60.0}
+    assert {m["name"]: m for m in doc["measurements"]}["f_c_mhz"]["limits"] == {"min": 0.5, "max": 2.0}
+    assert "N = 50, f_ref = 100 MHz)" in doc["method"] and FALLBACK_N_SRC in doc["method"]
+
+
+def test_cli_default_record_text_is_unchanged_at_the_default_operating_point(tmp_path):
+    """No --params: the Method line still reads N = 100, f_ref = 50 MHz and carries no parameters-file note."""
+    out = tmp_path / "out"
+    r = _cli("--icp-report", str(ARCHIVE), "--out-dir", str(out), "--id", "t")
+    assert r.returncode == 0, r.stdout + r.stderr
+    md = (out / "t-row5-envelope.md").read_text()
+    assert "N = 100, f_ref = 50 MHz." in md and "MHz against [0.5, 2.0]; PM minimum" in md
+    # the result line of the committed records, e.g. sim/loop-model/records/20261115-101634-6a08197-row5-envelope.md
+    assert re.search(r"PM minimum 52\.48 deg against >= 45\.\*\*", md), md.splitlines()[2]
+    assert "parameters file" not in md and "Operating point" not in md
+
+
+def test_cli_refuses_an_incomplete_params_file_before_writing(tmp_path):
+    params = _params(tmp_path)
+    doc = json.loads(open(params).read())
+    del doc["pm_min_deg"]
+    bad = tmp_path / "incomplete.json"
+    bad.write_text(json.dumps(doc))
+    out = tmp_path / "out"
+    r = _cli("--icp-report", str(ARCHIVE), "--out-dir", str(out), "--id", "t", "--params", str(bad))
+    assert r.returncode != 0, r.stdout + r.stderr
+    assert "pm_min_deg" in r.stderr
+    assert not out.exists()
+
+
+def test_cli_refuses_a_non_positive_params_value_before_writing(tmp_path):
+    params = _params(tmp_path, name="zero.json", kvco_design_hz_per_v={"value": 0, "source": "x"})
+    out = tmp_path / "out"
+    r = _cli("--icp-report", str(ARCHIVE), "--out-dir", str(out), "--id", "t", "--params", params)
+    assert r.returncode != 0, r.stdout + r.stderr
+    assert "kvco_design_hz_per_v" in r.stderr
+    assert not out.exists()

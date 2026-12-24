@@ -20,6 +20,13 @@
 #   promise of a listing below, and still names all three in-band terms as missing. Checks are ordered so a
 #   failed run cannot be scored as a pass: exit status, then record and copy existence, then positive
 #   checks, and the refute last.
+# Case 5 (another operating point, #709): with LOOP_PARAMS set to a scratch file naming N = 50 and a 100 MHz
+#   reference (the row 2 fallback at 5.0 GHz), the record must state those values and the source the file was
+#   given where it used to type N = 100 and 50 MHz, state the file's sha256 and link the copy written next to
+#   it, and still carry the row 5 gate failure (the committed filter was sized for N = 100). The default's
+#   typed values must be gone from it.
+# Case 6 (a refused operating point): a LOOP_PARAMS file with a field missing, or one that is not a finite
+#   positive number, must stop the bench before any record is written and name the field.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "${T}"' EXIT
@@ -130,3 +137,62 @@ if [ "${fails}" = 0 ]; then
 else
   echo "FAIL: ${fails} check(s) failed in case 4; record was:"; cat "${REC_UT}"; exit 1
 fi
+
+# Case 5: the row 2 fallback operating point (N = 50, 100 MHz reference) from a scratch LOOP_PARAMS file.
+SRC_FALLBACK='scratch negative-control value, not a spec citation: the 100 MHz reference at 5.0 GHz'
+jq -n --arg s "${SRC_FALLBACK}" --arg x "scratch negative-control placeholder source" '{
+  N: {value: 50, source: $s},
+  f_ref_hz: {value: 100000000, source: $s},
+  f_out_hz: {value: 5000000000, source: $s},
+  f_c_target_hz: {value: 1000000, source: $x},
+  f_c_band_hz: {value: [500000, 2000000], source: $x},
+  pm_min_deg: {value: 45, source: $x},
+  icp_design_a: {value: 0.0002, source: $x},
+  icp_range_a: {value: [0.0001, 0.0004], source: $x},
+  kvco_design_hz_per_v: {value: 480000000, source: $x},
+  kvco_range_hz_per_v: {value: [381000000, 606000000], source: $x},
+  kvco_grid_hz_per_v: {value: [381000000, 430000000, 480000000, 540000000, 606000000], source: $x},
+  icp_grid_a: {value: [0.0001, 0.00015, 0.0002, 0.0003, 0.0004], source: $x}
+}' > "${T}/params-fallback.json"
+LOOP_PARAMS="${T}/params-fallback.json" RECORD_DIR="${T}/rec5" "${ROOT}/scripts/run-jitter.sh" >"${T}/log5" 2>&1; rc=$?
+[ "${rc}" = 0 ] || { echo "FAIL: bench did not run with a LOOP_PARAMS file (rc=${rc})"; cat "${T}/log5"; exit 1; }
+REC_UT="$(ls "${T}"/rec5/*.md | head -1)"
+ID5="$(basename "${REC_UT}" .md)"
+if sed -n 3p "${REC_UT}" | grep -q 'MODEL GATE FAILED'; then
+  echo "PASS: at N = 50 the record carries the row 5 gate failure of the filter sized for N = 100"
+else
+  echo "FAIL: the record does not carry the gate failure at N = 50"; sed -n 3p "${REC_UT}" | cut -c1-300; exit 1
+fi
+fails=0
+check "N = 50 as supplied" 'N = 50 ('
+check "the 100 MHz reference as supplied" 'f_ref = 100 MHz ('
+check "f_out at the fallback" 'f_out = 5 GHz ('
+check "the source the fallback file was given" "${SRC_FALLBACK}"
+check "the design point of the result line" 'I_cp 200 uA, N = 50); sigma_phi'
+check "the design-point row of the table, evaluated at N = 50" '| 480 | 200 | 1.808 | 45.1 |'
+check "the sha256 of the params file" "$(sha256sum "${T}/params-fallback.json" | cut -d' ' -f1)"
+check "a link to the copied params file" "(${ID5}-loop-params.json)"
+refute "the default's N = 100" 'N = 100'
+refute "the default's 50 MHz reference" 'f_ref = 50 MHz'
+copy_check "${T}/params-fallback.json" "${T}/rec5/${ID5}-loop-params.json"
+if [ "${fails}" = 0 ]; then
+  echo "PASS: a LOOP_PARAMS record states the operating point it was given, with its sources, not the default's"
+else
+  echo "FAIL: ${fails} check(s) failed in case 5; record was:"; cat "${REC_UT}"; exit 1
+fi
+
+# Case 6: a LOOP_PARAMS file the model refuses (a field missing; a value that is not a finite positive number).
+jq 'del(.pm_min_deg)' "${T}/params-fallback.json" > "${T}/params-incomplete.json"
+jq '.kvco_design_hz_per_v.value = 0' "${T}/params-fallback.json" > "${T}/params-zero.json"
+for bad in incomplete:pm_min_deg zero:kvco_design_hz_per_v; do
+  f="${bad%%:*}"; field="${bad##*:}"
+  LOOP_PARAMS="${T}/params-${f}.json" RECORD_DIR="${T}/rec6-${f}" "${ROOT}/scripts/run-jitter.sh" >"${T}/log6-${f}" 2>&1; rc=$?
+  [ "${rc}" != 0 ] || { echo "FAIL: the bench ran with a ${f} LOOP_PARAMS file"; cat "${T}/log6-${f}"; exit 1; }
+  grep -q -- "${field}: " "${T}/log6-${f}" || { echo "FAIL: the refusal of the ${f} file does not name ${field}"; cat "${T}/log6-${f}"; exit 1; }
+  # rec_dir has made the directory by then (before the model runs); it must hold no record.
+  if [ -n "$(ls -A "${T}/rec6-${f}" 2>/dev/null)" ]; then
+    echo "FAIL: files were written for a refused operating point (${f})"; ls -A "${T}/rec6-${f}"; exit 1
+  fi
+  article="a"; [ "${f}" = incomplete ] && article="an"
+  echo "PASS: ${article} ${f} LOOP_PARAMS file is refused naming ${field}, before any record is written"
+done
