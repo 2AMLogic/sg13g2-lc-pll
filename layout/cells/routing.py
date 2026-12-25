@@ -1189,6 +1189,8 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     for net, plane, rect in stubs:
         metal.add(plane, net, [rect])
         metal.seed.add(id(rect))
+    # Each leg left undrawn is returned as (net, None). Returning only the drawn legs hides
+    # the open: every pin still sits on some in-block leg, so nothing else reports it.
     undrawn = []
 
     def place(L, removed=()):
@@ -1241,14 +1243,6 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
         metal.rects[(plane, net)] = [r for r in metal.rects[(plane, net)] if r is not rect]
     metal.restore(metal.rects)
     return [(M["net"], M["leg"]) for M in live.values()] + undrawn
-
-
-def _with_undrawn(drawn, failed):
-    """The drawn legs, each followed by a (net, None) entry per leg this call could not draw.
-    Returning only the drawn legs hid the open: every pin still sat on some in-block leg, so
-    `_cover` stayed silent, gen-compose reported each leg it was asked for as routed, and the
-    net shipped as two disconnected islands."""
-    return drawn + [(L["net"], None) for L in failed]
 
 
 def _pin_model(blocks):
