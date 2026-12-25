@@ -10,7 +10,8 @@ issue #158, `spec/decision-records/DR-005-prescaler-p89-div23-first-stage.md`). 
 | `div89_async.cir` + `div89_async_{2p97,3p63}.request.json` | `klt sim` requests: MC is one 8 ns pulse at 16 phases (100 ps steps) of the output period, 5.5 GHz, 9 PVT x 2 supplies each = 288 units |
 | `gen_requests.py` | writes the three request files (`--check` is in `scripts/ci-harness.sh`); `corners.params` arrays are zipped, so the cross product is expanded here |
 | `div89_record.py`, `test_div89_record.py` | grades the klt reports and writes `records/<id>.md`; negative controls (wrong ratio, collapsed swing, /10 or /17 glitch, a unit that did not run) |
-| `cin_probe.spice.tmpl` | first-stage input admittance by AC small signal (nominal, one local `ngspice -b`) |
+| `cin_probe.cir`, `cin_probe.request.json` | first-stage input admittance by AC small signal (gate G1, issue #715): SLOW/TYP/FAST x -40/27/125 C x 2.970/3.300/3.630 V at 5.0 and 5.5 GHz, each with and without a 1 fF positive-control capacitor |
+| `cin_probe.py`, `test_cin_probe.py` | writes the request (`request --check` is in `scripts/ci-harness.sh`), submits it (`run`, only for the pinned netlist sha256) and writes `records/<id>.md` (`record`) |
 | `records/` | dated and append-only |
 
 ## Reproduce
@@ -40,3 +41,13 @@ The grid goes to the Spot batch fleet; do not loop `ngspice` locally. Single-cor
   ramped start would show as a wrong ratio.
 - **Not covered**: noise and jitter; layout parasitics; the VCO driving the input (see DR-005 "Not done");
   Monte Carlo; stimulus amplitudes below 0.4 Vpp; MC edges that are not the CMOS-level pulse of `div89_async.cir`.
+
+## Reproduce the input-load probe
+
+```bash
+export PDK_ROOT=<parent of ihp-sg13g2>
+cd sim/prescaler-div89
+python3 cin_probe.py run -o <scratch>/cin          # batch fleet; stops unless the netlist is the pinned one
+python3 cin_probe.py record --report <scratch>/cin/report.json --out-dir records \
+  --id <YYYYMMDD-HHMMSS>-<sha>-cin --commit <sha>
+```
