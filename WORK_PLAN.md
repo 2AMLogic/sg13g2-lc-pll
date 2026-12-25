@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-24T14:16:56Z (snapshot; compare against live labels)_
+_Generated: 2026-12-25T05:02:08Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -32,12 +32,14 @@ _None._
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
+- **#715**: Probe the current prescaler's input capacitance against the gate G1 tank-load budget over corners
 
 ## Ready
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-_None._
+- **#704**: Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665
+- **#715**: Probe the current prescaler's input capacitance against the gate G1 tank-load budget over corners
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -75,13 +77,15 @@ Issues carrying `loom:curated`.
 - **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits *(curated)*
 - **#178**: Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler *(curated)* *(held)*
 - **#461**: Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host *(curated)* *(held)*
+- **#715**: Probe the current prescaler's input capacitance against the gate G1 tank-load budget over corners *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#143**: Stop tracking 19 regenerable loop-power probe request JSONs (extends #106) *(hermit)* *(held)*
 - **#146**: Consolidate crossing-probe boilerplate across 11 loop-power make_*_97 generators *(hermit)* *(held)*
 - **#435**: Remove archived /4/5 prescaler cells (div45_dm, div2_cml and its two sub-cells): unused since DR-005 *(hermit)* *(held)*
-- **#704**: Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665 *(hermit)* *(held)*
+- **#704**: Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665 *(hermit)*
+- **#716**: Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder *(hermit)*
 
 ## Epics
 
@@ -93,13 +97,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 7 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
+| Important | 8 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 2 |
 | In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 2 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 7 |
-| Architect / Hermit proposals | 4 |
+| Curated | 8 |
+| Architect / Hermit proposals | 5 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
