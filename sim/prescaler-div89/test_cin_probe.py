@@ -34,6 +34,25 @@ def test_committed_netlist_and_request_are_current():
     assert cp.REQUEST.read_text() == cp.request_text()
 
 
+def test_serial_bound_fits_one_job():
+    req = cp.request()
+    assert req["batch"]["max_units_per_job"] * req["options"]["timeout_s"] + 120 <= req["batch"]["job_timeout_s"]
+    assert req["options"]["timeout_s"] >= 300  # the nominal unit alone takes 87 s
+
+
+def test_inductive_reading_is_named():
+    r = report(c=-1e-15)
+    rows, v = cp.grade(r)
+    assert v["budget"]["ac5p0"] == "INCOMPLETE" and "not capacitive" in rows[0]["unit"]["reason"]
+    assert "not capacitive" in cp.render(r, "id", "c", "r.gz", "h", "h")
+
+
+def test_unit_without_params_is_a_missing_corner():
+    r = report()
+    r["corners"][0]["params"] = None
+    assert sum(not x["ok"] for x in cp.grade(r)[0]) == 1
+
+
 def test_grade_pass_and_control():
     rows, v = cp.grade(report())
     assert len(rows) == 27 and v["budget"] == {"ac5p0": "PASS", "ac5p5": "PASS"} and v["control"] == "PASS"

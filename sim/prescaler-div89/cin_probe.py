@@ -29,6 +29,12 @@ FREQS = (("ac5p0", 5.0e9), ("ac5p5", 5.5e9))
 SUPPLIES = (2.97, 3.3, 3.63)
 CONTROL_F = 1e-15          # positive control: differential capacitor across INP/INN
 CONTROL_TOL_F = 0.01e-15   # the reading must rise by CONTROL_F within this
+# The DC point converges only by dynamic gmin stepping: the nominal unit takes 87 s on an idle host. One job runs its
+# units serially, so UNITS_PER_JOB * UNIT_TIMEOUT_S plus boot overhead must stay under JOB_TIMEOUT_S.
+UNIT_TIMEOUT_S = 600
+UNITS_PER_JOB = 4
+CONCURRENT_JOBS = 14
+JOB_TIMEOUT_S = 3600
 BUDGET_F = 2.1e-15         # spec/target-spec.md section 1; graded at 5.0 GHz, 5.5 GHz reported alongside
 # Nominal (TYP, 27 C, 3.3 V) readings of earlier netlists, fF at (5.0, 5.5) GHz, with their resistor models.
 EARLIER = (("`334d242e` (ideal resistors)", 1.837, 1.950),
@@ -58,7 +64,9 @@ def request():
             "temperature_c": list(corner_set.TEMPS),
             "params": {"vddv": [v for v, _ in rows], "cctl": [c for _, c in rows]},
         },
-        "options": {"timeout_s": 60,  # keeps 54 units inside one job's 3600 s ceiling
+        "batch": {"max_units_per_job": UNITS_PER_JOB, "max_concurrent_jobs": CONCURRENT_JOBS,
+                  "job_timeout_s": JOB_TIMEOUT_S},
+        "options": {"timeout_s": UNIT_TIMEOUT_S,
                     "stage_model_inputs": True, "ngspice_init": ["set ngbehavior=hsa", "set numdgt=12"],
                     "osdi_preload": ["$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"]},
     }
@@ -91,17 +99,22 @@ def read_corner(c):
     """One report unit: capacitance (F) and conductance (S) at each frequency from each pin, or `ok` False."""
     v = _values(c)
     r = {"process": c.get("process"), "temperature_c": c.get("temperature_c"),
-         "vddv": c["params"]["vddv"], "cctl": c["params"]["cctl"], "status": c.get("status"),
+         "vddv": ru.num((c.get("params") or {}).get("vddv")), "cctl": ru.num((c.get("params") or {}).get("cctl")),
+         "status": c.get("status"),
          "i_vdd": v.get("op.i_vdd"),
          "diagnostics": [d.get("code") for d in c.get("diagnostics") or []]}
     ok = c.get("status") == "pass" and r["i_vdd"] is not None and r["i_vdd"] > 0
+    inductive = []
     for name, f in FREQS:
         for side in "pn":
             b, g = v.get("%s.b%s" % (name, side)), v.get("%s.g%s" % (name, side))
-            ok = ok and b is not None and g is not None and b > 0
+            ok = ok and b is not None and g is not None
+            if b is not None and b <= 0:
+                inductive.append("%s %s pin" % (name, side))
             r[name + "_c" + side] = None if b is None else b / (2 * math.pi * f)
             r[name + "_g" + side] = g
-    r["ok"] = ok
+    r["reason"] = "susceptance not positive (input not capacitive) at %s" % ", ".join(inductive) if inductive else ""
+    r["ok"] = ok and not inductive
     return r
 
 
@@ -111,6 +124,8 @@ def grade(report):
     units = {}
     for c in report.get("corners") or []:
         r = read_corner(c)
+        if r["vddv"] is None or r["cctl"] is None:
+            continue  # a null fleet slot names no corner, so that corner stays missing
         units[(r["process"], r["temperature_c"], r["vddv"], r["cctl"] > 0)] = r
     rows = []
     for p in corner_set.BUNDLES:
@@ -182,7 +197,7 @@ def render(report, rec_id, commit, report_name, report_sha, request_sha, control
         head = "| %s | %g | %.3f " % (r["process"], r["temperature_c"], r["vddv"])
         if not r["ok"]:
             u = r["unit"]
-            why = "no unit in the report" if u is None else "status %s %s" % (u["status"], ",".join(filter(None, u["diagnostics"])))
+            why = "no unit in the report" if u is None else "status %s %s" % (u["status"], u["reason"] or ",".join(filter(None, u["diagnostics"])))
             out.append(head + "|" + " n/a |" * 10 + " UNGRADED: %s |" % why)
             continue
         u = r["unit"]
