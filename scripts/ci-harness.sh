@@ -28,6 +28,7 @@ bash scripts/test-lock-detector-report.sh
 bash scripts/test-run-lock-detector-resume.sh
 bash scripts/test-lib-pdk.sh
 python3 sim/prescaler-div89/gen_requests.py --check
+python3 -I sim/prescaler-div89/cin_probe.py request --check
 python3 -I sim/pump-noise/gen_requests.py --check
 python3 -I sim/pfd/gen_pfd_corner_request.py --check
 python3 -I sim/divider-elab/gen_corner_requests.py --check

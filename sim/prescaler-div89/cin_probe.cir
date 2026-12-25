@@ -1,0 +1,16 @@
+* sg13g2-lc-pll :: sim/prescaler-div89 (cin) -- prescaler differential input admittance, spec section 1 load budget (gate G1).
+* Circuit body only, for `klt sim` (cin_probe.request.json, written by cin_probe.py; klt owns the .lib/.temp/.control cards).
+* AC 1 V differential (0.5 V each side) at the tank-node pins INP/INN about the DC operating point of the unclocked
+* prescaler, MC low, ideal IREF = 50 uA, input DC level = supply (the tank inductors return to VDD).
+* Y = -i(vip) / 1 V; C = Im(Y) / (2 pi f); G = Re(Y).
+* Axes (corners.params, zipped): vddv supply; cctl positive-control capacitor across INP/INN (0 = the graded probe,
+* 1 fF = the control, which must raise C by 1 fF).
+.param vddv=3.3 cctl=0
+VDD vdd 0 {vddv}
+IRF vdd iref dc 50u
+VMC mc 0 dc 0
+X1 inp inn mc iref outp outn vdd 0 prescaler
+CCTL inp inn {cctl}
+VIP inp 0 dc {vddv} ac 0.5
+VIN inn 0 dc {vddv} ac -0.5
+.include ../../design/netlist/prescaler.spice
