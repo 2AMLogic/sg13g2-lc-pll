@@ -38,7 +38,7 @@ bad=0
 "${PY}" -I "${ROOT}/scripts/layout_cells_check.py" emitters "${ROOT}" "${T}/emitters" || bad=$((bad+1))
 
 # Routing evidence (#350): gen_cells.py --check must refuse a partial fresh routing record even when
-# every compared field matches, and build_block must fail a placement-only compose that exits 3. Both
+# every compared field matches, and build_block must record a compose exit 3 as partial. Both
 # run against a stubbed klt (klayout only, no PDK), before the real regeneration below.
 "${PY}" -I "${ROOT}/scripts/layout_cells_check.py" fresh "${ROOT}" "${T}/fresh" || bad=$((bad+1))
 

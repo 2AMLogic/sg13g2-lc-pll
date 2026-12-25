@@ -74,8 +74,9 @@ Design findings that are open:
 
 ## Now
 
-1. **Route the remaining loop cells and LVS each against its own subcircuit** (#665, very important).
-   PR #678 channel-routed the PFD and lock detector; the divider and prescaler are still placement-only.
+1. **Route the remaining loop cells and LVS each against its own subcircuit** (#665, closed).
+   All six loop cells are routed, and each has a per-cell LVS `match`
+   ([cell table](layout/README.md)).
 2. **Resolve the lock detector's pull-up resistor body connection** (#677): the adopted netlist puts
    it on `sub!`, the layout on `VSS`, which is the one device the lock detector's LVS does not pair.
 3. **Divide by 100 at every stage-2 corner** (#97). PR #676 shortens the modulus-control path and
