@@ -8,6 +8,15 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-25
+
+- **PR #720**: sim: corner deck for the prescaler input-load probe (#715)
+- **PR #719**: Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
+- **PR #718**: refactor(layout): remove the placement-only mode of the loop-cell builder
+- **Issue #461** (closed): Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host
+- **Issue #716** (closed): Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
+- **Issue #704** (closed): Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665
+
 ### 2026-12-24
 
 - **PR #713**: feat(sim): take the loop model's operating point as an input (--params)
