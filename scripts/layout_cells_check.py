@@ -19,8 +19,8 @@ Subcommands (each prints PASS / FAIL / KNOWN-GAP lines and exits 1 on any FAIL):
   endpoints <root> <scratch>            render turned endpoints with gen-compose and check metal clearance
   emitters  <root> <scratch>            join two emitters on a PDK-generated npn13G2v array
   fresh     <root> <scratch>            gen_cells.py --check and common.build_block on a stubbed klt (#350):
-                                        a partial fresh routing record is refused, a placement-only
-                                        compose exit 3 fails; needs klayout, no PDK or klt
+                                        a partial fresh routing record is refused, any compose failure
+                                        other than partial success raises; needs klayout, no PDK or klt
 
 Run as `python -I scripts/layout_cells_check.py <subcommand> ...`; every subcommand but `routing`
 and `legs`/`hbt`/`bands` needs `klayout` (layout/cells/common.py imports it).
@@ -82,7 +82,7 @@ def cmd_plan(root):
 
     # Banded cells (#665): array_units draws a MOS group as single-row arrays of at most that
     # many units in netlist order and a resistor group as one array per unit; without it the
-    # groups are the ones the placement-only cells are drawn from.
+    # groups are whole.
     def mos(i, model):
         return {"path": f"xg{i}.{model[-4]}", "model": model, "nets": [f"o{i}", f"i{i}", "VSS", "VSS"],
                 "params": {"w": "2u", "l": "0.5u", "ng": "1", "m": "1"}}
@@ -163,10 +163,6 @@ def cmd_routing(root):
     for cell in routed:
         routing = by_cell[cell]["routing"]
         print(f"PASS routing (committed) {cell}: status {routing['status']}, unrouted_nets {routing['unrouted_nets']}")
-    placement_only = [cell for cell, _, _, route in contract.DECLARED if not route]
-    carrying = [c for c in placement_only if c in by_cell and "routing" in by_cell[c]]
-    print(f"PASS routing placement-only: {len(placement_only)} declared placement-only cells need no routing "
-          f"record ({len(carrying)} carry one{': ' + ', '.join(carrying) if carrying else ''})")
 
     # Negative controls on doctored copies of the committed file, each through the call the committed
     # check makes: the status alone dropping to partial with the list left empty, a `routed` record
@@ -373,8 +369,8 @@ def cmd_labels(root, cells, neg):
 def cmd_fresh(root, scratch):
     """The fresh-evidence half of #350 on a stubbed klt (klayout only, no PDK): gen_cells.py --check
     must refuse a partial fresh routing record even when every compared field matches the recorded
-    file, and common.build_block must fail a placement-only compose that exits 3 while still
-    recording a requested partial route."""
+    file, and common.build_block must record a compose exit 3 as a partial route while failing
+    any other non-zero exit or error report."""
     import contextlib
     import copy
     import io
@@ -392,7 +388,6 @@ def cmd_fresh(root, scratch):
         print("FAIL fresh: no cell is declared routed, so the check would be vacuous")
         return 1
     cell = routed[0]
-    placement_only = "fixture_placement_only"
 
     def run(recs, mode):
         """gen_cells.main() with the generator table swapped for `recs`: (exit code, output)."""
@@ -435,10 +430,9 @@ def cmd_fresh(root, scratch):
                               {"net": "B", "status": "routed" if b_routed else "unrouted", "routed": b_routed}],
                     "unrouted_nets": [] if b_routed else ["B"]}
 
-    def build(route, canned):
+    def build(canned):
         """Run build_block on the stub resistor group and return its record or RuntimeError."""
-        name = cell if route else placement_only
-        nl = os.path.join(scratch, name + ".spice")
+        nl = os.path.join(scratch, cell + ".spice")
         with open(nl, "w") as f:
             f.write(".subckt blk A B INPUT\n.ends\n")
         with mock.patch.object(cc, "klt", stub_klt(*canned)), \
@@ -446,22 +440,16 @@ def cmd_fresh(root, scratch):
                 mock.patch.object(cc, "flatten", lambda *a, **k: []), \
                 mock.patch.object(cc, "plan", lambda *a, **k: [copy.deepcopy(group)]):
             try:
-                return cc.build_block(name, "blk", nl, scratch, route=route)
+                return cc.build_block(cell, "blk", nl, scratch)
             except RuntimeError as e:
                 return e
 
-    plain_declaration = (placement_only, "blk", placement_only + ".spice", False)
-    with mock.patch.object(contract, "DECLARED", (*contract.DECLARED, plain_declaration)), \
-            mock.patch.object(gc, "PROV", os.path.join(scratch, "fresh.provenance.json")), \
+    with mock.patch.object(gc, "PROV", os.path.join(scratch, "fresh.provenance.json")), \
             mock.patch.object(gc, "klt_version", lambda: "klt stub"), \
             mock.patch.object(gc, "pdk_identity", lambda: "pdk stub"):
-        base = build(True, compose(0, True))
-        plain = build(False, compose(0, True))
+        base = build(compose(0, True))
         if not isinstance(base, dict) or contract.record_problems(cell, base):
-            print(f"FAIL fresh compose exit 0 on a requested route: got {base}")
-            return 1
-        if not isinstance(plain, dict) or "routing" in plain:
-            print(f"FAIL fresh compose exit 0 on a placement-only request: got {plain}")
+            print(f"FAIL fresh compose exit 0: got {base}")
             return 1
         with open(os.path.join(scratch, cell + ".compose.json")) as f:
             requested = [n["net"] for n in json.load(f)["connectivity"]]
@@ -469,11 +457,11 @@ def cmd_fresh(root, scratch):
                 or "INPUT" not in base["port_labels"]):
             print("FAIL fresh single-pin port must be labelled, recorded and omitted from connectivity")
             return 1
-        if (base["port_labels"]["A"]["x_um"], plain["port_labels"]["A"]["x_um"]) != (5.5, 0.5):
-            print("FAIL fresh port A must use the clearest routed site and first placement-only site")
+        if base["port_labels"]["A"]["x_um"] != 5.5:
+            print("FAIL fresh port A must use the clearest site")
             return 1
-        print("PASS fresh single-pin port and routed label clearance")
-        code, out = run({cell: base, placement_only: plain}, "--write")
+        print("PASS fresh single-pin port and label clearance")
+        code, out = run({cell: base}, "--write")
         if code != 0:
             print(f"FAIL fresh baseline --write exited {code}: {out.strip()}")
             return 1
@@ -510,17 +498,12 @@ def cmd_fresh(root, scratch):
             else:
                 print(f"FAIL NEG fresh {label}: exit {code}, output: {out.strip()}")
                 fail += 1
-        code, out = run({placement_only: plain}, "--check")
-        if code == 0:
-            print(f"PASS fresh {placement_only}: a placement-only fresh record without routing exits 0")
-        else:
-            print(f"FAIL fresh {placement_only}: exit {code}, output: {out.strip()}"); fail += 1
 
         for rc, omit_unrouted in ((3, False), (0, True), (3, True)):
             _, report = compose(rc, True)
             if omit_unrouted:
                 del report["unrouted_nets"]
-            r = build(True, (rc, report))
+            r = build((rc, report))
             code, out = run({cell: r}, "--check")
             routing = r.get("routing", {}) if isinstance(r, dict) else {}
             label = f"compose exit {rc}, unrouted_nets {'missing' if omit_unrouted else 'empty'}"
@@ -531,25 +514,18 @@ def cmd_fresh(root, scratch):
                 print(f"FAIL NEG fresh {label}: got {routing}, exit {code}: {out.strip()}")
                 fail += 1
 
-    r = build(False, compose(3, False))
-    if isinstance(r, RuntimeError) and placement_only in str(r) and "gen-compose" in str(r):
-        print("PASS fresh compose exit 3 on a placement-only request fails, naming the cell")
-    else:
-        print(f"FAIL fresh compose exit 3 on a placement-only request did not fail: {r}"); fail += 1
-    r = build(True, compose(3, False))
+    r = build(compose(3, False))
     if isinstance(r, dict) and r.get("routing", {}).get("status") == "partial" \
             and r["routing"].get("unrouted_nets") == ["B"] and contract.record_problems(cell, r):
-        print("PASS fresh compose exit 3 on a requested route is recorded partial, and the record rule refuses it")
+        print("PASS fresh compose exit 3 is recorded partial, and the record rule refuses it")
     else:
-        print(f"FAIL fresh compose exit 3 on a requested route: got {r}"); fail += 1
+        print(f"FAIL fresh compose exit 3: got {r}"); fail += 1
     for label, canned in (("exit 2", compose(2, False)), ("error report", (0, {"error": {"message": "stub refusal"}}))):
-        for route in (False, True):
-            r = build(route, canned)
-            kind = "requested route" if route else "placement-only request"
-            if isinstance(r, RuntimeError):
-                print(f"PASS fresh compose {label} on a {kind} fails (unchanged)")
-            else:
-                print(f"FAIL fresh compose {label} on a {kind} did not fail: {r}"); fail += 1
+        r = build(canned)
+        if isinstance(r, RuntimeError) and cell in str(r) and "gen-compose" in str(r):
+            print(f"PASS fresh compose {label} fails, naming the cell")
+        else:
+            print(f"FAIL fresh compose {label} did not fail: {r}"); fail += 1
     return 1 if fail else 0
 
 
@@ -1427,7 +1403,7 @@ def cmd_emitters(root, scratch):
                 "XQ1 C1 B1 EE VSS npn13G2v Nx=1\n"
                 "XQ2 C2 B2 EE VSS npn13G2v Nx=1\n"
                 ".ends pair\n")
-    rec = common.build_block("pair", "pair", netlist, scratch, route=True)
+    rec = common.build_block("pair", "pair", netlist, scratch)
     route = rec["routing"]
     layout = db.Layout()
     layout.read(os.path.join(scratch, "pair.gds"))

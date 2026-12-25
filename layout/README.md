@@ -102,7 +102,7 @@ drawing-purpose (`/0`) negative controls (a set-based name compare let the route
 through in #349, and stamping on `*/0` hid port pins from `sg13g2.lvs` in #416). It is not in
 `scripts/ci-harness.sh` (needs `klayout`, a PDK and klt).
 
-**Routing record check (#350).** A cell declared `ROUTE=True` (`layout/cells/routing_contract.py`, the table
+**Routing record check (#350).** Every declared cell (`layout/cells/routing_contract.py`, the table
 `gen_cells.py` builds from) must carry complete routing evidence: `routing.status == "routed"` and
 `unrouted_nets == []`. One predicate backs both checks. `scripts/layout_cells_check.py routing` reads the
 committed `layout/cells.provenance.json` against the declaration in `scripts/ci-harness.sh` (PDK-free): a
@@ -110,9 +110,8 @@ declared cell whose record or `routing` field is missing, whose status is not `r
 is missing or non-empty fails naming the cell, and a doctored copy of each defect is a negative control.
 `gen_cells.py --check` applies the same rule to the fresh records of the selected `--blocks`, so a recorded pass
 cannot mask a partial fresh route whose geometry digest still matches. `build_block` tolerates `gen-compose`'s
-partial-success exit (3) only for a requested route, which it records as `partial`; on a placement-only cell,
-which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
-(klayout, no PDK) in `scripts/test-layout-cells.sh`. Placement-only cells carry no routing record.
+partial-success exit (3), which it records as `partial`; any other non-zero exit is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
+(klayout, no PDK) in `scripts/test-layout-cells.sh`.
 
 **Planner groundwork for the HBT cells (#665).** `layout/cells/routing.py` routes a `bjt_array` block on a track grid (`hbt_grid`):
 the PDK `npn13G2V` stacks B, E and C on one column, so a pin leaves along its stub-end row to a Metal3 column beside its unit and

@@ -13,7 +13,7 @@ import os
 from . import common
 from .routing_contract import PRESCALER
 
-CELL, SUBCKT, NETLIST, ROUTE = PRESCALER
+CELL, SUBCKT, NETLIST = PRESCALER
 INPUT_FIRST = ("INP", "INN")
 # Label-to-label span of the split pair: each singleton's base terminal sits
 # 3.87 um into its 7.74 um array, so a 240.0 um origin gap is a 240.0 um
@@ -31,4 +31,4 @@ def generate(out_dir):
                                   f"{CELL}_hbt_npn13g2v_base_inp": (0.0, 0.0),
                                   f"{CELL}_hbt_npn13g2v_base_inn": (INPUT_PAIR_SPAN_UM, 0.0),
                               },
-                              route=ROUTE, res_rows=1)
+                              res_rows=1)

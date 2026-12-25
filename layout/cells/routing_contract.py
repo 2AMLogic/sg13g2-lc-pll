@@ -1,4 +1,4 @@
-"""The per-cell routing contract (#350): which generated cells are declared routed, and the one
+"""The per-cell routing contract (#350): which cells are generated, all of them routed, and the one
 rule a cell's routing record must satisfy to count as complete routing evidence.
 
 Two consumers, one predicate. scripts/layout_cells_check.py `routing` reads the committed
@@ -9,7 +9,7 @@ fresh route whose geometry digest still matches. Dependency-free on purpose (no 
 `common`): the CI runner has neither.
 """
 
-# Blocks that differ only in cell name, .subckt and netlist file: (CELL, SUBCKT, NETLIST, ROUTE).
+# Blocks that differ only in cell name, .subckt and netlist file: (CELL, SUBCKT, NETLIST).
 # pfd and lock_detector are the sg13g2-pll subckts as carried in design/netlist/pll_top.spice
 # (adopted at the netlist level, pinned sg13g2-pll@e71ff61, see reuse.lock.json and layout/README.md).
 # CP and loop filter use the block planner. The PFD and lock detector use a single
@@ -22,17 +22,17 @@ CHANNEL_CELLS = {"lcpll_pfd", "lcpll_lockdet"}
 BANDED_CELLS = {"lcpll_divider"}
 
 TABLE = (
-    ("lcpll_divider", "divider", "design/netlist/divider.spice", True),
-    ("lcpll_cp", "cp", "design/netlist/cp.spice", True),
-    ("lcpll_loopfilter", "loopfilter", "design/netlist/loopfilter.spice", True),
-    ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice", True),
-    ("lcpll_lockdet", "lock_detector", "design/netlist/pll_top.spice", True),
+    ("lcpll_divider", "divider", "design/netlist/divider.spice"),
+    ("lcpll_cp", "cp", "design/netlist/cp.spice"),
+    ("lcpll_loopfilter", "loopfilter", "design/netlist/loopfilter.spice"),
+    ("lcpll_pfd", "pfd", "design/netlist/pll_top.spice"),
+    ("lcpll_lockdet", "lock_detector", "design/netlist/pll_top.spice"),
 )
 
 # The prescaler keeps its own generator module (layout/cells/prescaler.py: input_first placement of
 # the tank-loading INP/INN group, so it imports klayout). Its row is declared here so the contract
-# covers every generated cell, and prescaler.py takes its identity and ROUTE from it.
-PRESCALER = ("lcpll_prescaler", "prescaler", "design/netlist/prescaler.spice", True)
+# covers every generated cell, and prescaler.py takes its identity from it.
+PRESCALER = ("lcpll_prescaler", "prescaler", "design/netlist/prescaler.spice")
 
 # Every generated cell, in layout/cells.provenance.json order.
 DECLARED = (PRESCALER,) + TABLE
@@ -41,8 +41,8 @@ ROUTED = "routed"
 
 
 def declared_routed():
-    """Names of the cells declared ROUTE=True, in declaration order."""
-    return [cell for cell, _, _, route in DECLARED if route]
+    """Names of the cells that need routing evidence -- every declared cell -- in declaration order."""
+    return [cell for cell, _, _ in DECLARED]
 
 
 def record_problems(cell, rec):

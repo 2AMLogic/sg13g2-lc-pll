@@ -3,17 +3,15 @@
 Each block generator turns one `.subckt` of `design/netlist/*.spice` into a cell: flatten
 the subckt to leaf devices, group identical (class, W, L) devices, draw each group with
 `klt gen mos_array|res_array|cap_array`, place the groups with `klt gen-compose`, and stamp
-one text label per `.subckt` port on a drawn terminal of that net. Blocks built with
-``route=True`` (#343) additionally wire the cell: `layout/cells/routing.py` plans one
-explicit leg per connection (column chains, strip links, ring ties, between-block trunks)
+one text label per `.subckt` port on a drawn terminal of that net. Every block is also wired
+(#343): `layout/cells/routing.py` plans one explicit leg per connection (column chains, strip links, ring ties, between-block trunks)
 for `klt gen-compose` to draw -- Metal3 for the vertical runs, Metal2 for the horizontal
 ones, changing plane at a via ladder -- so no two nets can interlock, and a rectangle
 model of every drawn leg keeps Metal2/Metal3 spacing to other nets before the router
 sees the request. A cell with no MOS group whose ring would tie the substrate (the loop
 filter: `rppd` bodies on VSS, no transistors) gets a `guard_ring` substrate-tie island on
-that net instead. Blocks built without ``route`` are placement-only (block-to-block
-routing is #35); all six declared cells are routed since #665. A cell in BANDED_CELLS (the
-divider) is drawn as single-row arrays of at most BAND_ARRAY_UNITS units, stacked in bands
+that net instead. Block-to-block routing is the integrated top's (#35). A cell in BANDED_CELLS
+(the divider) is drawn as single-row arrays of at most BAND_ARRAY_UNITS units, stacked in bands
 BAND_WIDTH_UM wide in netlist order, and planned by routing.banded_plan.
 
 Method adapted from 2AMLogic/sg13g2-pll layout/bin/pll_layout.py @ e71ff61 (netlist reader,
@@ -69,12 +67,10 @@ MOS_BULK_INDEX = 3
 # `mos_array add_guard_ring` draws that ring itself on ihp-sg13g2 from klayout-tools#5231
 # (klt >= 0.9.2.dev887+gec7400b7d8e5); older builds drew an n-well tie with off-grid Cont
 # instead, which is why the tie was not drawn before (layout/drc/README.md "LU.b substrate taps").
-TAP_RING_FLAVORS = ("nfet",)
-# Routed cells (#343) also ring the pfet groups: a `mos_array flavor="pfet"` group with
+# The pfet groups are ringed too (#343): a `mos_array flavor="pfet"` group with
 # `add_guard_ring` draws its tap ring inside the group's own n-well (the ring's well tie
 # merges with the array well), and its TAP_* ports tie that well to the cards' 4th node.
-# Placement-only cells keep pfet groups ringless so their committed geometry is unchanged.
-ROUTE_TAP_RING_FLAVORS = ("nfet", "pfet")
+TAP_RING_FLAVORS = ("nfet", "pfet")
 # SG13G2 metal pin/net text purpose (#416): both the PDK LVS runset (`sg13g2.lvs`:
 # `rule_decks/layers_definitions.lvs` + `general_connections.lvs:57-63`) and klt's curated
 # `sg13g2` `EXTRACTION_DECK.metal_labels` (`klayout_tools/decks/sg13g2.py`) attach metal labels
@@ -89,7 +85,7 @@ METAL_TEXT_LAYERS = {
     126: METAL_TEXT_DATATYPE,  # TopMetal1.text
     134: METAL_TEXT_DATATYPE,  # TopMetal2.text
 }
-# Routed cells widen the gap between groups (corridor lines for the between-block legs,
+# Cells widen the gap between groups (corridor lines for the between-block legs,
 # one per routing.CORRIDOR_PITCH_UM) and give mos_array an interior channel: the D(i) ->
 # S(i+1) pitch must clear a stub and a landing pad on both sides (2 x 1.5 x leg width +
 # Metal2 spacing = 1.47 um), which the generator's default 0.82 um pitch cannot.
@@ -174,13 +170,13 @@ def _slug(v):
     return f"{v:g}".replace(".", "p").replace("-", "m")
 
 
-def _tap_net(block, flav, w, l, mem, flavors=TAP_RING_FLAVORS):
+def _tap_net(block, flav, w, l, mem):
     """The bulk net a `flav` group's tap ring carries, or None if that flavor gets no ring.
 
     The net is read from the device cards' 4th node, never invented. One ring is one body
     potential, so a group whose units disagree on it is refused rather than tied together.
     """
-    if flav not in flavors:
+    if flav not in TAP_RING_FLAVORS:
         return None
     who = f"{block} {flav} w={w:g} l={l:g}"
     short = [m for m in mem if len(m["nets"]) <= MOS_BULK_INDEX]
@@ -199,7 +195,7 @@ def _chunks(mem, size):
     return [mem[i:i + size] for i in range(0, len(mem), size)] if size else [mem]
 
 
-def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_rows=1, interior_channel=0.0,
+def plan(block, devices, hbt_split_bases=(), res_rows=1, interior_channel=0.0,
          array_units=0):
     """Group leaf devices into klt gen requests. Each unit gets the device's nets.
 
@@ -207,9 +203,9 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
     of the one-per-flavour array into singleton arrays, so the integrator can place each under
     its own pin (#345). The vacated slots are refilled with dummy devices (params dummy=N), real
     geometry with no nets, so the remaining array keeps a factorable shape (129 = 3x43 stays
-    3x43 as 127 units + 2 dummies instead of collapsing to 1x127). Routed HBT groups keep these slots empty in
+    3x43 as 127 units + 2 dummies instead of collapsing to 1x127). HBT groups keep these slots empty in
     the composed cell (_vacate_split_slots).
-    interior_channel (routed cells) reserves a metal-free channel inside mos arrays.
+    interior_channel reserves a metal-free channel inside mos arrays.
     array_units (banded cells) draws a MOS group as single-row arrays of at most that many
     units and a resistor group as one array per unit: every terminal then has an escape
     column of its own (two resistors side by side put a B and an A column 0.08 um apart).
@@ -239,7 +235,7 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
         parts = _chunks(group, array_units)
         for part, mem in enumerate(parts):
             rows = 1 if array_units else max(r for r in range(1, math.isqrt(len(mem)) + 1) if len(mem) % r == 0)
-            tap_net = _tap_net(block, flav, w, l, mem, tap_flavors)
+            tap_net = _tap_net(block, flav, w, l, mem)
             groups.append({
                 "id": f"{block}_{flav}_w{_slug(w)}_l{_slug(l)}" + (f"_ng{ng}" if ng > 1 else "")
                       + (f"_a{part:02d}" if len(parts) > 1 else ""),
@@ -288,8 +284,7 @@ def plan(block, devices, hbt_split_bases=(), tap_flavors=TAP_RING_FLAVORS, res_r
                 "generator": "res_array", "klass": flav, "count": len(mem),
                 # res_rows=2 folds a multi-unit group boustrophedon (R1 mirrored above R0), so
                 # one net's A/B pads never sit on the same row as a neighbour's: a Manhattan
-                # escape from one row then cannot run along a foreign pad (routed cells only;
-                # placement-only cells keep the committed single-row geometry).
+                # escape from one row then cannot run along a foreign pad.
                 "params": {"length_um": l, "width_um": w, "num": len(mem), "dummy": 0, "rows": res_rows,
                            "flavor": flav},
                 "terminals": [{"port": f"R{i}_{t}", "net": m["nets"][k], "unit": m["path"]}
@@ -385,10 +380,9 @@ def _text_purpose(gid, port, net, drawing):
     return la, dt
 
 
-def port_net_label_sites(groups, reports, origins, ports=None, clear=False, metal=None, tap_port="TAP_N"):
+def port_net_label_sites(groups, reports, origins, ports=None, metal=None, tap_port="TAP_N"):
     """{net: (x_um, y_um, layer, datatype)}: a drawn terminal of each wanted port net, block
-    frame, on the SG13G2 metal text purpose (<layer>/25, #416) -- the first one, or (`clear`,
-    routed cells) the one with the most room to the nearest terminal of another net and to the
+    frame, on the SG13G2 metal text purpose (<layer>/25, #416) -- the one with the most room to the nearest terminal of another net and to the
     routed metal of other nets: the top-level generator lands a via tower and a 1 um wire on
     the labelled pin, so a label squeezed between neighbouring pads notches against them
     (#343). A bulk net takes the selected access port on its tap ring."""
@@ -409,10 +403,7 @@ def port_net_label_sites(groups, reports, origins, ports=None, clear=False, meta
                                  f"{p['layer']['layer']}/{p['layer']['datatype']}", (g["id"], tap_port)))
     site = {}
     for net, x, y, drawing, who in terms:
-        if (want is not None and net not in want) or (not clear and net in site):
-            continue
-        if not clear:
-            site[net] = (x, y, drawing, who)
+        if want is not None and net not in want:
             continue
         # the top level lands a via tower on the labelled pin: room to the routed metal of
         # other nets decides, then the distance to their pins
@@ -423,18 +414,16 @@ def port_net_label_sites(groups, reports, origins, ports=None, clear=False, meta
         cur = site.get(net)
         if cur is None or far > cur[0]:
             site[net] = (far, x, y, drawing, who)
-    if clear:
-        picked = {n: v[1:] for n, v in site.items()}
-        for net, x, y, drawing, who in taps:      # the routed access port of a closed ring
-            if net in picked:
-                picked[net] = (x, y, drawing, who)
-        site = picked
+    site = {n: v[1:] for n, v in site.items()}
+    for net, x, y, drawing, who in taps:      # the routed access port of a closed ring
+        if net in site:
+            site[net] = (x, y, drawing, who)
     return {net: (x, y) + _text_purpose(who[0], who[1], net, drawing)
             for net, (x, y, drawing, who) in site.items()}
 
 
 def _substrate_tie(block, devices, ring_nets):
-    """A `guard_ring` substrate-tie island group for a routed cell whose p-substrate no MOS
+    """A `guard_ring` substrate-tie island group for a cell whose p-substrate no MOS
     ring ties (the loop filter: rppd bodies on VSS, no transistors). The ring is one closed
     conductor, so one island carries the net for the whole cell; drawn as a P-substrate tap
     (`add_well: false`, klayout-tools #5231), which the curated deck does not extract as a
@@ -577,7 +566,7 @@ def pin_table(groups, reports, origins, channel=False, out_dir=None):
 
 
 def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=(), explicit_origins=None,
-                route=False, res_rows=None):
+                res_rows=None):
     """Generate `cell` (a placed-device cell with port labels) for `subckt` in `netlist`.
 
     input_first: port names whose gate-connected device group is placed first (at the origin),
@@ -585,10 +574,10 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     hbt_split_bases / explicit_origins: see plan(); explicit_origins maps group id -> (x, y) and
     overrides the shelf-pack origin of that group (the split input pair is placed by the pin
     span, not by shelf order).
-    res_rows: rows of a multi-unit resistor group (default: 2 when routed, else 1). A cell
+    res_rows: rows of a multi-unit resistor group (default: 2, or 1 in a banded cell). A cell
     whose resistor arrays carry many between-block legs keeps one row: every terminal then
     leaves straight up on Metal3, where in a folded array only the two end terminals can.
-    route: also wire the cell intra-cell (#343). `layout/cells/routing.py` plans every leg
+    The cell is wired intra-cell (#343): `layout/cells/routing.py` plans every leg
     `klt gen-compose` draws (pfet groups ringed, their wells tied, a substrate-tie island where
     no MOS ring covers the resistor bodies); the compose report then settles the routing
     record. Returns the provenance record for the cell. Raises PlanError / RuntimeError on any
@@ -598,25 +587,23 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     subckts = read_subckts(netlist)
     ports = subckts[subckt]["ports"]
     devices = flatten(subckts, subckt)
-    banded = route and cell in BANDED_CELLS
+    banded = cell in BANDED_CELLS
     groups = plan(cell, devices, hbt_split_bases,
-                  tap_flavors=ROUTE_TAP_RING_FLAVORS if route else TAP_RING_FLAVORS,
-                  res_rows=(2 if route and not banded else 1) if res_rows is None else res_rows,
-                  interior_channel=ROUTE_INTERIOR_CHANNEL_UM if route else 0.0,
+                  res_rows=(1 if banded else 2) if res_rows is None else res_rows,
+                  interior_channel=ROUTE_INTERIOR_CHANNEL_UM,
                   array_units=BAND_ARRAY_UNITS if banded else 0)
-    channel = route and cell in CHANNEL_CELLS
+    channel = cell in CHANNEL_CELLS
     single_row = channel or banded      # every MOS terminal has its own escape column
     if channel:
         # Give each MOS terminal its own escape column.
         for g in groups:
             if g["generator"] == "mos_array":
                 g["params"].update(rows=1, cols=g["count"])
-    if route:
-        tie = _substrate_tie(cell, devices, {g.get("tap_net") for g in groups})
-        if tie is not None:
-            if banded:
-                raise PlanError(f"{cell}: a banded cell has no place for a substrate-tie island on {tie['tap_net']}")
-            groups.append(tie)
+    tie = _substrate_tie(cell, devices, {g.get("tap_net") for g in groups})
+    if tie is not None:
+        if banded:
+            raise PlanError(f"{cell}: a banded cell has no place for a substrate-tie island on {tie['tap_net']}")
+        groups.append(tie)
     undrawn = [{"device": d["path"], "model": d["model"], "nets": d["nets"],
                 "params": d["params"], "reason": UNDRAWN_MODELS[d["model"]]}
                for d in devices if d["model"] in UNDRAWN_MODELS]
@@ -656,7 +643,7 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
         if rep.get("device_count", g["count"]) != g["count"] + g["params"].get("dummy", 0) \
                 and g["generator"] not in ("cap_array", "guard_ring"):
             raise RuntimeError(f"{g['id']}: drew {rep.get('device_count')} devices, planned {g['count']}")
-        if route and g["generator"] == "bjt_array":
+        if g["generator"] == "bjt_array":
             rep = _hbt_routing_cell(g, rep)
             cell_view = _vacate_split_slots(g, rep, out_dir) if g["params"]["dummy"] else rep
             compose_blocks.append({"id": g["id"], "cell": cell_view})
@@ -684,13 +671,13 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
                 origins[gid] = {"x": ROUTE_GROUP_SPACING_UM, "y": round(row_y, 3)}
                 row_y += height + ROUTE_GROUP_SPACING_UM
     else:
-        origins = shelf_pack(sizes, BLOCK_TARGET_WIDTH_UM, ROUTE_GROUP_SPACING_UM if route else GROUP_SPACING_UM)
+        origins = shelf_pack(sizes, BLOCK_TARGET_WIDTH_UM, ROUTE_GROUP_SPACING_UM)
     if explicit_origins:
         for gid, o in explicit_origins.items():
             if gid not in origins:
                 raise RuntimeError(f"{cell}: explicit origin for unknown group {gid!r}")
             origins[gid] = {"x": round(float(o[0]), 3), "y": round(float(o[1]), 3)}
-    if route and any(g["generator"] == "guard_ring" for g in groups):
+    if any(g["generator"] == "guard_ring" for g in groups):
         # A substrate-tie island shelf-packs to a fresh row at the cell's west, where the
         # top-level supply star must cross the whole cell to reach it (#343: it grazed the
         # capacitor ladders). It is one closed ring: put it east of every group, south row.
@@ -703,88 +690,82 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
            "blocks": compose_blocks,
            "placement": {"strategy": "explicit", "order": [g["id"] for g in groups], "origins_um": origins},
            "options": {"cell_name": cell, "output": f"{cell}.raw.gds"}}
-    routing_rec, metal = None, None
-    if route:
-        blocks = pin_table(groups, reports, origins, channel=single_row, out_dir=out_dir)
-        order = sorted(blocks, key=lambda b: blocks[b].x0)
-        rails = {g["tap_net"] for g in groups if "tap_net" in g}
-        y_top = max(b.y1 for b in blocks.values())
-        if banded:
-            conn, rejected, metal, lift = routing.banded_plan([[blocks[gid] for gid in row] for row in rows])
-            for row, base in zip(rows, lift):
-                for gid in row:
-                    origins[gid]["y"] = round(base, 3)
-        elif channel:
-            conn, rejected, metal = routing.channel_plan(blocks, y_top)
-        else:
-            conn, rejected, metal = routing.plan(blocks, order, rails, y_top)
-        if rejected:
-            # finish() gave up on a between-block leg of each of these nets. Nothing is drawn:
-            # the router's own nearest-first completion would detour outside the modelled
-            # plane pair (invisible to the spacing model), and a net with several pins per
-            # block still has every pin on some in-block leg, so neither gen-compose's
-            # unrouted_nets nor the routing record below could see the open.
-            raise RuntimeError(f"{cell}: routing plan could not draw a between-block leg of {sorted(set(rejected))}")
-        connectivity = []
-        for n, e in sorted(conn.items(), key=lambda kv: (kv[0] in rails, -len(kv[1]["pins"]), kv[0])):
-            if len(e["pins"]) >= 2:
-                connectivity.append({"net": n, **e})
-        req["connectivity"] = connectivity
-        req["routing"] = {"layer_role": routing.H_ROLE, "width_um": routing.W_PAD_UM,
-                          "cross_block_layer_role": routing.V_ROLE}
-        routing_rec = {"requested": True, "planner": "layout/cells/routing.py",
-                       "planes": {"vertical": routing.V_ROLE, "horizontal": routing.H_ROLE},
-                       "interior_channel_um": ROUTE_INTERIOR_CHANNEL_UM,
-                       "group_gap_um": GROUP_SPACING_UM if banded else ROUTE_GROUP_SPACING_UM,
-                       **({"bands": len(rows), "array_units": BAND_ARRAY_UNITS} if banded else {}),
-                       "rails": sorted(rails),
-                       "legs": {n: len(e["legs"]) for n, e in sorted(conn.items())},
-                       "single_pin_nets": sorted(n for n, e in conn.items() if len(e["pins"]) < 2),
-                       "unrouted_nets": [], "status": "routed"}
+    blocks = pin_table(groups, reports, origins, channel=single_row, out_dir=out_dir)
+    order = sorted(blocks, key=lambda b: blocks[b].x0)
+    rails = {g["tap_net"] for g in groups if "tap_net" in g}
+    y_top = max(b.y1 for b in blocks.values())
+    if banded:
+        conn, rejected, metal, lift = routing.banded_plan([[blocks[gid] for gid in row] for row in rows])
+        for row, base in zip(rows, lift):
+            for gid in row:
+                origins[gid]["y"] = round(base, 3)
+    elif channel:
+        conn, rejected, metal = routing.channel_plan(blocks, y_top)
+    else:
+        conn, rejected, metal = routing.plan(blocks, order, rails, y_top)
+    if rejected:
+        # finish() gave up on a between-block leg of each of these nets. Nothing is drawn:
+        # the router's own nearest-first completion would detour outside the modelled
+        # plane pair (invisible to the spacing model), and a net with several pins per
+        # block still has every pin on some in-block leg, so neither gen-compose's
+        # unrouted_nets nor the routing record below could see the open.
+        raise RuntimeError(f"{cell}: routing plan could not draw a between-block leg of {sorted(set(rejected))}")
+    connectivity = []
+    for n, e in sorted(conn.items(), key=lambda kv: (kv[0] in rails, -len(kv[1]["pins"]), kv[0])):
+        if len(e["pins"]) >= 2:
+            connectivity.append({"net": n, **e})
+    req["connectivity"] = connectivity
+    req["routing"] = {"layer_role": routing.H_ROLE, "width_um": routing.W_PAD_UM,
+                      "cross_block_layer_role": routing.V_ROLE}
+    routing_rec = {"requested": True, "planner": "layout/cells/routing.py",
+                   "planes": {"vertical": routing.V_ROLE, "horizontal": routing.H_ROLE},
+                   "interior_channel_um": ROUTE_INTERIOR_CHANNEL_UM,
+                   "group_gap_um": GROUP_SPACING_UM if banded else ROUTE_GROUP_SPACING_UM,
+                   **({"bands": len(rows), "array_units": BAND_ARRAY_UNITS} if banded else {}),
+                   "rails": sorted(rails),
+                   "legs": {n: len(e["legs"]) for n, e in sorted(conn.items())},
+                   "single_pin_nets": sorted(n for n, e in conn.items() if len(e["pins"]) < 2),
+                   "unrouted_nets": [], "status": "routed"}
     with open(os.path.join(out_dir, f"{cell}.compose.json"), "w") as f:
         json.dump(req, f, indent=1, sort_keys=True)
     rc, rep = klt(["gen-compose", f"{cell}.compose.json", "--format", "json"], out_dir)
-    # exit 3 is gen-compose's partial success (nets in unrouted_nets[]). Only a requested route
-    # may return it: the outcome is recorded below as routing status "partial", which
-    # gen_cells.py --check and the committed-record check refuse (#350). A placement-only request
-    # carries no connectivity[], so it has nothing to leave unrouted: exit 3 is a failure there,
-    # as are every other non-zero exit and an error report.
-    if (rc != 0 and not (rc == 3 and route)) or "error" in rep:
+    # exit 3 is gen-compose's partial success (nets in unrouted_nets[]). The outcome is recorded
+    # below as routing status "partial", which gen_cells.py --check and the committed-record check
+    # refuse (#350). Every other non-zero exit and an error report is a failure.
+    if rc not in (0, 3) or "error" in rep:
         raise RuntimeError(f"klt gen-compose failed for {cell}: {rep}")
-    if route:
-        nets_rep = rep.get("nets", [])
-        unrouted = rep.get("unrouted_nets")
-        requested = {entry["net"] for entry in connectivity}
-        routed = {entry.get("net") for entry in nets_rep if entry.get("routed") is True}
-        complete = rc == 0 and unrouted == [] and routed == requested and len(nets_rep) == len(requested)
-        routing_rec.update({
-            "nets": [{"net": n.get("net"), "status": n.get("status"), "routed": n.get("routed"),
-                      "landed_on_block": n.get("landed_on_block"),
-                      "length_um": n.get("route_length_um")} for n in nets_rep],
-            "unrouted_nets": unrouted,
-            "status": "routed" if complete else "partial",
-        })
+    nets_rep = rep.get("nets", [])
+    unrouted = rep.get("unrouted_nets")
+    requested = {entry["net"] for entry in connectivity}
+    routed = {entry.get("net") for entry in nets_rep if entry.get("routed") is True}
+    complete = rc == 0 and unrouted == [] and routed == requested and len(nets_rep) == len(requested)
+    routing_rec.update({
+        "nets": [{"net": n.get("net"), "status": n.get("status"), "routed": n.get("routed"),
+                  "landed_on_block": n.get("landed_on_block"),
+                  "length_um": n.get("route_length_um")} for n in nets_rep],
+        "unrouted_nets": unrouted,
+        "status": "routed" if complete else "partial",
+    })
 
     # Stamp port labels on a drawn terminal of each port net (SG13G2 metal text purpose /25).
-    # A routed cell takes the terminal with the most clear ground (#343).
-    sites = port_net_label_sites(groups, reports, origins, ports, clear=route,
-                                 metal=metal if route else None, tap_port="TAP_W" if single_row else "TAP_N")
+    # Each port takes the terminal with the most clear ground (#343).
+    sites = port_net_label_sites(groups, reports, origins, ports, metal=metal,
+                                 tap_port="TAP_W" if single_row else "TAP_N")
     missing = [p for p in ports if p not in sites]
     ly = db.Layout()
     ly.read(os.path.join(out_dir, f"{cell}.raw.gds"))
     top = ly.cell(cell)
     if top is None:
         raise RuntimeError(f"{cell}.raw.gds has no cell {cell!r}")
-    if route:
-        # gen-compose labels every net it routes, the `.subckt` port nets included, so sparing
-        # router texts whose string is a port name double-labels those ports against the stamp
-        # below (#349: the routed loop filter shipped two labels per port that way). Erase all
-        # of the composed cell's own texts -- direct shapes only; PDK child-cell text (the
-        # sg13g2 HBT's B/C/E) sits below instances and is untouched -- and let the stamp loop
-        # place exactly one label per port at the site `port_labels` records.
-        for li in ly.layer_indexes():
-            for sh in list(top.shapes(li).each(db.Shapes.STexts)):
-                top.shapes(li).erase(sh)
+    # gen-compose labels every net it routes, the `.subckt` port nets included, so sparing
+    # router texts whose string is a port name double-labels those ports against the stamp
+    # below (#349: the routed loop filter shipped two labels per port that way). Erase all
+    # of the composed cell's own texts -- direct shapes only; PDK child-cell text (the
+    # sg13g2 HBT's B/C/E) sits below instances and is untouched -- and let the stamp loop
+    # place exactly one label per port at the site `port_labels` records.
+    for li in ly.layer_indexes():
+        for sh in list(top.shapes(li).each(db.Shapes.STexts)):
+            top.shapes(li).erase(sh)
     placed = {}
     for p in ports:
         if p in sites:
@@ -811,21 +792,17 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
                     **({"tap_net": g["tap_net"]} if "tap_net" in g else {}),
                     "bbox_um": [reports[g["id"]]["bbox_um"][k] for k in ("x0", "y0", "x1", "y1")]}
                    for g in groups],
-        **({"routing": routing_rec} if routing_rec is not None else {}),
+        "routing": routing_rec,
         "commands": cmds + [f"klt gen-compose {cell}.compose.json --format json"],
     }
     if hbt_split_bases:
         slots = sum(g["params"].get("dummy", 0) for g in groups)
         rec["input_pair_split"] = {
             "bases": list(hbt_split_bases),
-            "dummy_refill": 0 if route else slots,
-            **({"vacant_slots": slots} if route else {}),
+            "dummy_refill": 0,
+            "vacant_slots": slots,
             "explicit_origins": {k: dict(x=origins[k]["x"], y=origins[k]["y"])
                                  for k in (explicit_origins or {}) if k in origins},
-            "note": ("the named base-net units are singleton arrays at explicit origins so the "
-                     "integrated top can drop one tank route on each (#345); the vacated flavour-"
-                     "array slots are refilled with portless dummy devices (real geometry, no "
-                     "nets; LVS #37 must exclude them)") if not route else
-                    "The tank inputs occupy singleton arrays. Their original array slots are empty.",
+            "note": "The tank inputs occupy singleton arrays. Their original array slots are empty.",
         }
     return rec
