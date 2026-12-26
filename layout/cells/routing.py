@@ -773,7 +773,7 @@ def _draw_chain(metal, block, net, a, b, order, drawn):
     return leg
 
 
-def intra(metal, block, rails, device_nets=frozenset()):
+def intra(metal, block, device_nets=frozenset()):
     """Legs inside one block as (net, leg): every column chain on the vertical plane, the
     links that make each net one tree, and the ring ties -- every ring port a device pin
     can still reach, at least one where the net has device pins in the block.
@@ -1411,7 +1411,7 @@ def plan(blocks, order, rails, y_top):
         blocks[bid].dense = dense
         if blocks[bid].grid is not None:
             blocks[bid].top_y = y_top + TRUNK_MARGIN_UM + TRACK_UM * DETOUR_START_LEVEL
-        for net, leg in intra(metal, blocks[bid], rails, device_nets):
+        for net, leg in intra(metal, blocks[bid], device_nets):
             conn[net]["legs"].append(leg)
     rejected = []
     for net, leg in finish(metal, blocks, order, inter(metal, blocks, order, pins_of, rails), y_top):
@@ -1419,11 +1419,11 @@ def plan(blocks, order, rails, y_top):
             rejected.append(net)
         else:
             conn[net]["legs"].append(leg)
-    _cover(metal, blocks, order, rails, conn, pins_of, y_top)
+    _cover(metal, blocks, conn, pins_of, y_top)
     return conn, rejected, metal
 
 
-def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
+def _cover(metal, blocks, conn, pins_of, y_top):
     """Every pin sits on at least one leg. A pin the plan leaves out is fair game for the
     router's own nearest-first completion, which happily detours outside the metal2/metal3
     pair -- geometry the rectangle model never sees. An uncovered pin is wired to the

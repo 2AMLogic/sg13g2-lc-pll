@@ -595,7 +595,7 @@ def cmd_legs(root):
 
     # plan() calls _cover() after finish(); with nothing drawn it would raise first, so it is
     # silenced here to observe the rejected list build_block acts on.
-    with mock.patch.object(R, "_leg", undrawn), mock.patch.object(R, "_cover", lambda *a, **k: None):
+    with mock.patch.object(R, "_leg", undrawn), mock.patch.object(R, "_cover", lambda metal, blocks, conn, pins_of, y_top: None):
         conn, rejected, _ = R.plan(blocks, order, set(), y_top)
     ok = rejected == ["M", "N"]
     print(("PASS" if ok else "FAIL") + f" NEG legs: plan() names the nets of the undrawn legs: {rejected}")
@@ -805,9 +805,9 @@ def cmd_legs(root):
     #    ring whose net has a device pin somewhere is left to the tie and _cover as before.
     isle = [pin("isle", "TAP_N", "sub!", 1.5) | {"y": 2.5}, pin("isle", "TAP_W", "sub!", 0.21) | {"dir": 180}]
     block = R.Block("isle", (0.0, 0.0, 3.84, 2.84), isle)
-    legs = R.intra(seeded(isle), block, {"sub!"}, set())
+    legs = R.intra(seeded(isle), block, set())
     ok = (len(legs) == 1 and legs[0][0] == "sub!" and ends(legs[0][1], "TAP_N", "TAP_W")
-          and R.intra(seeded(isle), block, {"sub!"}, {"sub!"}) == [])
+          and R.intra(seeded(isle), block, {"sub!"}) == [])
     print(("PASS" if ok else "FAIL") + " legs: an island net with no device pin gets one leg; a ring net with one gets none here")
     fail += 0 if ok else 1
 
@@ -977,7 +977,7 @@ def cmd_hbt(root):
     # 3. intra() on the grid: every multi-pin net is one tree of legal legs -- no two
     #    rectangles of different nets on one plane closer than the spacing.
     metal = seeded(blk)
-    legs = R.intra(metal, blk, set(), set(blk.nets()))
+    legs = R.intra(metal, blk, set(blk.nets()))
     on = {l[k]["port"] for _, l in legs for k in ("from_pin", "to_pin")}
     multi = {p["port"] for n in blk.nets() if len(blk.of(n)) > 1 for p in blk.of(n)}
     check(multi <= on and all(id(l) in metal.own for _, l in legs),
@@ -995,7 +995,7 @@ def cmd_hbt(root):
     blind = R.Block("arr", (blk.x0, blk.y0, blk.x1, blk.y1), blk.pins)
     blind.grid, blind.obstacles = blk.grid, []
     blind_metal = seeded(blind)
-    legs = R.intra(blind_metal, blind, set(), set(blk.nets()))
+    legs = R.intra(blind_metal, blind, set(blk.nets()))
     crossing = sum(1 for _, l in legs for pl, n, rs in blind_metal.own.get(id(l), ()) if pl == R.H_ROLE
                    for r in rs for _, pn, prs in blk.obstacles if pn != n and pn is not None
                    for o in prs if r[2] > o[0] and o[2] > r[0] and r[3] > o[1] and o[3] > r[1])
