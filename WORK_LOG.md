@@ -8,11 +8,23 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-26
+
+- **PR #728**: refactor(layout): drop the unused rails/order parameters from the block router
+- **PR #726**: chore(loom): resync installed Loom to v0.20.187
+- **PR #725**: test: run the LVS freshness fixtures from the shared PR harness
+- **PR #723**: chore(loom): resync installed Loom to v0.20.186
+- **Issue #727** (closed): Remove unused parameters from the block router
+- **Issue #724** (closed): Run LVS freshness fixtures from the shared PR harness
+- **Issue #178** (closed): Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler
+
 ### 2026-12-25
 
+- **PR #722**: chore(loom): resync installed Loom to v0.20.184
 - **PR #720**: sim: corner deck for the prescaler input-load probe (#715)
 - **PR #719**: Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
 - **PR #718**: refactor(layout): remove the placement-only mode of the loop-cell builder
+- **Issue #715** (closed): Probe the current prescaler's input capacitance against the gate G1 tank-load budget over corners
 - **Issue #461** (closed): Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host
 - **Issue #716** (closed): Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
 - **Issue #704** (closed): Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665
