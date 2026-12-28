@@ -105,9 +105,9 @@ capacitance of each resistor; it was not separately extracted per resistor, only
 | 1500 | `div2_latch_hs` RL (not instantiated) | `rppd` | 1 | 5.57 | 5.6 | not run (model fit ~1500) |
 | 2400 (2.4k) | CML loads RL, followers RF, RREF, RTC, `mc_conv` RL | `rppd` | 1 | 9.05 | 9.1 | 2398 (9.07 um: 2400.3) |
 | 4k | `cml_ef` / `div2_ef_hs` RDF | `rppd` | 1 | 15.3 | 15.3 | 4001 |
-| 12k, 28k | `mc_conv` RD1, RD2 | `rppd` | 1 | 46.4, 108.8 | 46 / 109 | 11991 / 28023 |
-| 10k | `mc_conv` RIN (issue #165; was 20k, L = 77.7) | `rppd` | 1 | 38.65 | 39 | 9999 (fit, not re-simulated) |
-| 31k | `mc_conv` RB, `bm` to VSS (issue #165) | `rppd` | 1 | 120.65 | 121 | 31063 (fit, not re-simulated) |
+| 12k, 22k | `mc_conv` RD1, RD2 (RD2 was 28k, L = 108.8, before issue #97) | `rppd` | 1 | 46.4, 85.7 | 46 / 85 | 11991 / 22086 |
+| 5k | `mc_conv` RIN (issue #97; 10k, L = 38.65, before it; 20k, L = 77.7, before #165) | `rppd` | 1 | 19.3 | 19 | 5028 (fit) |
+| 15.6k | `mc_conv` RB, `bm` to VSS (issue #97; 31k, L = 120.65, before it) | `rppd` | 1 | 60.3 | 60 | 15561 (fit) |
 | 50k | `cml2cmos` RB1, RB2, RV1, RV2 | `rhigh` | 0.5 | 15.35 | 31 | 50025 |
 | 100k | `cml2cmos` RF1 | `rhigh` | 0.5 | 30.8 | 62 | 100054 |
 
@@ -225,3 +225,14 @@ This is arithmetic on the linear model fit, not a simulated `bm` probe; the evid
 failure is the known 5.5 GHz SLOW / 125 C limit, none at 5.0 GHz). The `div89_chain` MC level is now a fraction of the supply
 (`mcv` 0 or 1, `MC = mcv x vddv`), so the 3.63 V units get MC = 3.63 V and divide by 9. Records dated 20261109 for #165 were
 taken on the pre-#164 circuit (ideal resistors, `6fbbf0e-dirty`) and are superseded by the two above.
+
+**`mc_conv` reference and input RC (issue #97, simulated).** The 0.056 VDD margin above was the limit at 125 C: on the
+stage-2 bench the `bm` node crossed `vr` 0.52-0.57 ns after the MC pin's mid-crossing at SLOW/125 C/3.630 V and
+TYP/125 C/2.970 V, because the crossing fell at the end of the exponential (0.99 of the final value), and the prescaler
+samples its swallow decision about 0.5 ns after its output rise, so those two corners divided by 99. RIN 10k -> 5k and
+RB 31k -> 15.6k keep the `bm` ratio and halve the input RC; RD2 28k -> 22k lowers `vr` to 0.65 VDD, so `bm` crosses it at
+0.93 of its final value (0.2 ns after MC; 0.107 VDD of margin). The reference is not lower: at 0.625 VDD the off-side pair
+transistor's Vce reached 2.22 V with MC low at 3.630 V, over BVCEO 2.2 V; at 0.65 VDD it is 2.129 V at worst
+(`sim/prescaler-g1/records/20261228-101850-3c59672-vce.md`, PASS 36 of 36). The MC driver now sources 177 uA instead of
+88 uA when MC is high (about 0.1 mW more averaged over the swallow duty cycle). Evidence:
+`sim/corner-verification/loop-power/records/20261228-3c59672-mc-path-probe.md` and the stage-2 grid record beside it.

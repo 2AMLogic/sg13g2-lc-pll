@@ -23,7 +23,7 @@ import record_util as ru  # noqa: E402
 
 ROOT = HERE.parents[1]
 NETLIST = ROOT / "design/netlist/prescaler.spice"
-PINNED_SHA256 = "add4d3b39706242e478f9c4f23a7d7352a63ec877af45d953eb68eba0d78e6ca"
+PINNED_SHA256 = "0df864b9aaf745fb31226e645bb1fe47f688fca037968953dbc98f7ab7f9af80"
 REQUEST = HERE / "cin_probe.request.json"
 FREQS = (("ac5p0", 5.0e9), ("ac5p5", 5.5e9))
 SUPPLIES = (2.97, 3.3, 3.63)
