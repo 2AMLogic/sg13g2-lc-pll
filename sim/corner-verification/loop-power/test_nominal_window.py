@@ -31,4 +31,4 @@ def test_bad_window_is_refused(window):
 def test_window_after_ramp_passes_the_guard(window):
     proc = run(**window)
     assert proc.returncode != 0  # stops later, at the missing PDK
-    assert not any(text in proc.stderr for text in REFUSALS), proc.stderr
+    assert "not the pinned PDK" in proc.stderr, proc.stderr

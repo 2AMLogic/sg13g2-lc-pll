@@ -53,9 +53,17 @@ M() { awk -v k="$1" '$1==k {print $3}' "${WORK}/ngspice.log" | head -1; }
 IP="$(M ipavg)"; ID_="$(M idavg)"
 [ -n "${IP}" ] && [ -n "${ID_}" ] || die "could not read the averaged currents"
 # FB: rising 1.65 V crossings in [W0, TSTOP]
-W0S="$(awk -v x="${W0}" 'BEGIN{ s=x; m=1; if (s ~ /n$/) {m=1e-9; sub(/n$/,"",s)} printf "%.6g", s*m }')"
-FB="$(awk -v w0="${W0S}" 'NR>1 && p<1.65 && $2>=1.65 && $1>=w0 { n++; te=pt+(1.65-p)*($1-pt)/($2-p); if (n>1) { s+=te-last; k++ } last=te; if(n==1) first=te } { p=$2; pt=$1 } END { printf "%d %.4g %.4g", n, (k?s/k:0), first }' "${WORK}/fb.data")"
-read -r FB_N FB_T FB_FIRST <<<"${FB}"
+read -r FB_N FB_T < <(awk -v from_ns="${W0%n}" '
+  NR > 1 && prev_v < 1.65 && $2 >= 1.65 {
+    crossing = prev_t + (1.65 - prev_v) * ($1 - prev_t) / ($2 - prev_v)
+    if (crossing >= from_ns * 1e-9) {
+      if (++edges == 1) first = crossing
+      last = crossing
+    }
+  }
+  { prev_v = $2; prev_t = $1 }
+  END { printf "%d %.17g\n", edges, (edges > 1 ? (last - first) / (edges - 1) : 0) }
+' "${WORK}/fb.data")
 FB_MHZ="$(awk -v t="${FB_T}" 'BEGIN{ if (t>0) printf "%.2f", 1e-6/t; else print "NA" }')"
 IPUA="$(awk -v i="${IP}" 'BEGIN{printf "%.1f", -i*1e6}')"; IDUA="$(awk -v i="${ID_}" 'BEGIN{printf "%.1f", -i*1e6}')"
 DIV_OK="$(awk -v t="${FB_T}" -v n="${FB_N}" 'BEGIN{ print (n>=3 && t>=19.95e-9 && t<=20.05e-9) ? "yes" : "no" }')"

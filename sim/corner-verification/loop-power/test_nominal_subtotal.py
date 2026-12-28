@@ -40,9 +40,10 @@ def replay(tmp_path):
 
 
 @pytest.mark.parametrize("ip, idiv, period_ns, expected", [
-    (-1.92953e-3, -6.13281e-3, 20.0, "28.32 mW"),  # 1eb2590
-    (-1.94381e-3, -6.15672e-3, 20.0, "28.45 mW"),  # 3c59672
-    (-1.94381e-3, -6.15672e-3, 19.8, "did NOT reach FB = 50 MHz"),  # /99 control
+    (-1.92953e-3, -6.13281e-3, 20.0, ("28.32 mW", "50.00 MHz")),  # 1eb2590
+    (-1.94381e-3, -6.15672e-3, 20.0038, ("28.45 mW", "49.99 MHz")),  # 3c59672
+    (-1.94381e-3, -6.15672e-3, 19.949, ("did NOT reach FB = 50 MHz",)),  # below 19.95 ns
+    (-1.94381e-3, -6.15672e-3, 19.8, ("did NOT reach FB = 50 MHz",)),  # /99 control
 ])
 def test_nominal_record(replay, ip, idiv, period_ns, expected):
     (replay / "rail-currents").write_text(f"ipavg = {ip}\nidavg = {idiv}\n")
@@ -56,4 +57,6 @@ def test_nominal_record(replay, ip, idiv, period_ns, expected):
                RECORD_DIR=str(records), W0="40n", TSTOP="120n", OMP_NUM_THREADS="1")
     subprocess.run(["bash", replay / "scripts/run-loop-power.sh"], env=env, check=True)
     record, = records.glob("*.md")
-    assert expected in record.read_text().splitlines()[2]
+    result = record.read_text().splitlines()[2]
+    for field in expected:
+        assert field in result
