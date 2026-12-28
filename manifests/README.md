@@ -28,7 +28,7 @@ record.
   the operator ruling on #223; see DR-008.)
 - **`sg13g2-lc-pll.signoff.json`**: **the verdict of record**, the committed
   output of the command below. Never hand-edit it. Besides the 11 T1 items
-  (items 1, 2, 3 and 10 `met`, the rest `unmet` / `partial_coverage`, `stale_evidence`, `check_failed`
+  (items 1, 2, 3, 9 and 10 `met`, the rest `unmet` / `partial_coverage`, `check_failed`
   or `no_evidence`), `klt` 0.9.1 also lists 3 non-T1 rows
   (`tier_not_supported`); these are part of its output, not a design claim.
 
