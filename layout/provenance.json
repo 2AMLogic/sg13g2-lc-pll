@@ -1,7 +1,7 @@
 {
  "block": "sg13g2-lc-pll",
- "collisions_total": 75,
- "fill_squares_removed_under_routes": 952,
+ "collisions_total": 138,
+ "fill_squares_removed_under_routes": 1195,
  "generator": "python layout/gen_integrated.py --write",
  "generator_chain": [
   "scripts/fetch-vco.sh",
@@ -12,11 +12,11 @@
  "inputs": {
   "cells_provenance": {
    "path": "layout/cells.provenance.json",
-   "sha256": "7b541e36daffd0402f4b43cbb2a36087e5a0e970774d15d991d4187192db2edc"
+   "sha256": "aa349081f619bf32a07e007d1b2e52a5a75a3b1ae9ef629160f9ebb5c3f037b9"
   },
   "gen_integrated": {
    "path": "layout/gen_integrated.py",
-   "sha256": "26544cd60883f36e51d33787a87d74e5ebaabcbbf08d5365bf3e977c2342da45"
+   "sha256": "ee5d5f206a7968eb755b3413ecffd385439628e8cc3018e90a9567e04076ea73"
   },
   "gen_top": {
    "path": "layout/gen_top.py",
@@ -29,49 +29,49 @@
   }
  },
  "item": "T1 item 2 (Layout)",
- "klayout_module": "0.30.13",
+ "klayout_module": "0.30.12",
  "landings_um": {
   "IREFCP": {
    "label_layer": "67/25",
    "tower": "Metal1..Metal5",
    "x": -320.0,
-   "y": -450.0
+   "y": -515.0
   },
   "LOCK": {
    "label_layer": "67/25",
    "tower": "Metal1..Metal5",
    "x": 120.0,
-   "y": -450.0
+   "y": -515.0
   },
   "REF": {
    "label_layer": "67/25",
    "tower": "Metal1..Metal5",
    "x": -420.0,
-   "y": -450.0
+   "y": -515.0
   },
   "VDD": {
    "label_layer": "67/25",
    "tower": "Metal1..Metal5",
    "x": -120.0,
-   "y": -450.0
+   "y": -515.0
   },
   "VDDV": {
    "label_layer": "67/25",
    "tower": "Metal1..TopMetal2",
    "x": 0.0,
-   "y": -450.0
+   "y": -515.0
   },
   "VSS": {
    "label_layer": "67/25",
    "tower": "Metal1..TopMetal2",
    "x": -220.0,
-   "y": -450.0
+   "y": -515.0
   }
  },
  "metal1_pad_trim": {
   "below_via": [],
   "method": "Each Metal1 pad is trimmed 0.18 um from non-touching Metal1. The actual Via1 cut is compared with the retained pad. via_cover_margin_um is the worst-case trim margin for standard square pads only.",
-  "notch_fill_polygons": 10,
+  "notch_fill_polygons": 2,
   "pads_total": 47,
   "pads_trimmed": 0,
   "pads_trimmed_below_via": 0,
@@ -79,9 +79,9 @@
  },
  "not_routed": {},
  "output": {
-  "geometry_sha256": "fa8eaa6200d6bfb324008b2c129bc62c81f3195867e2a809981dfe6bb1c80fbb",
+  "geometry_sha256": "6a1fce7490f3dd1c6398c913cb202c581df2555a62d843463646edcbd6066660",
   "path": "layout/top.gds",
-  "sha256": "313a9f3f3f5aacf3912f375473ece81deb72420c186ef0fffa16df5fdca4bfba",
+  "sha256": "847801e8d913ece957868fd51f2143a713ea473da2164bc3838784d2462613fe",
   "top_cell": "lc_pll_top"
  },
  "placement_um": {
@@ -94,22 +94,22 @@
   },
   "lcpll_divider": {
    "origin": [
-    445.0,
-    -310.0
+    455.0,
+    -560.0
    ],
    "transform": "R0"
   },
   "lcpll_lockdet": {
    "origin": [
     -185.0,
-    -550.0
+    -615.0
    ],
    "transform": "R0"
   },
   "lcpll_loopfilter": {
    "origin": [
     -440.0,
-    -430.0
+    -495.0
    ],
    "transform": "R0"
   },
@@ -140,8 +140,9 @@
      "to": "lcpll_lockdet.DN"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 775.26,
+   "length_um": 840.26,
    "pins": [
     {
      "cell": "lcpll_pfd",
@@ -162,7 +163,7 @@
      "layer": 8,
      "port": "DN",
      "x_um": -52.15,
-     "y_um": -547.29
+     "y_um": -612.29
     }
    ],
    "segments": [
@@ -187,7 +188,7 @@
     },
     {
      "from": "lcpll_pfd.DN",
-     "length_um": 670.25,
+     "length_um": 735.25,
      "path_um": [
       [
        -349.11,
@@ -199,7 +200,7 @@
       ],
       [
        -52.15,
-       -547.29
+       -612.29
       ]
      ],
      "to": "lcpll_lockdet.DN"
@@ -209,19 +210,20 @@
   "FB": {
    "collisions": [
     {
-     "overlapping_polygons": 4,
+     "overlapping_polygons": 8,
      "to": "lcpll_pfd.FB"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 1130.01,
+   "length_um": 1030.79,
    "pins": [
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "FB",
-     "x_um": 630.57,
-     "y_um": -281.02
+     "x_um": 624.64,
+     "y_um": -156.85
     },
     {
      "cell": "lcpll_pfd",
@@ -234,14 +236,14 @@
    "segments": [
     {
      "from": "lcpll_divider.FB",
-     "length_um": 1130.01,
+     "length_um": 1030.79,
      "path_um": [
       [
-       630.57,
-       -281.02
+       624.64,
+       -156.85
       ],
       [
-       630.57,
+       624.64,
        -172.29
       ],
       [
@@ -260,15 +262,16 @@
      "to": "lcpll_cp.IREF"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 251.97,
+   "length_um": 316.97,
    "pins": [
     {
      "cell": "(landing)",
      "layer": 67,
      "port": "IREFCP",
      "x_um": -320.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "lcpll_cp",
@@ -281,15 +284,15 @@
    "segments": [
     {
      "from": "(landing).IREFCP",
-     "length_um": 251.97,
+     "length_um": 316.97,
      "path_um": [
       [
        -320.0,
-       -450.0
+       -515.0
       ],
       [
        -307.38,
-       -450.0
+       -515.0
       ],
       [
        -307.38,
@@ -301,41 +304,47 @@
    ]
   },
   "IREFPS": {
-   "collisions": [],
+   "collisions": [
+    {
+     "overlapping_polygons": 6,
+     "to": "lcpll_divider.IREF"
+    }
+   ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 775.57,
+   "length_um": 954.11,
    "pins": [
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "IREF",
-     "x_um": -120.0,
-     "y_um": -149.625
+     "x_um": -90.78,
+     "y_um": -151.975
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "IREF",
-     "x_um": 496.97,
-     "y_um": -308.225
+     "x_um": 458.87,
+     "y_um": -556.435
     }
    ],
    "segments": [
     {
      "from": "lcpll_prescaler.IREF",
-     "length_um": 775.57,
+     "length_um": 954.11,
      "path_um": [
       [
-       -120.0,
-       -149.625
+       -90.78,
+       -151.975
       ],
       [
-       496.97,
-       -149.625
+       458.87,
+       -151.975
       ],
       [
-       496.97,
-       -308.225
+       458.87,
+       -556.435
       ]
      ],
      "to": "lcpll_divider.IREF"
@@ -349,6 +358,7 @@
      "to": "lcpll_lockdet.LOCK"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
    "length_um": 106.89,
    "pins": [
@@ -357,14 +367,14 @@
      "layer": 67,
      "port": "LOCK",
      "x_um": 120.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "lcpll_lockdet",
      "layer": 8,
      "port": "LOCK",
      "x_um": 110.61,
-     "y_um": -547.5
+     "y_um": -612.5
     }
    ],
    "segments": [
@@ -374,15 +384,15 @@
      "path_um": [
       [
        120.0,
-       -450.0
+       -515.0
       ],
       [
        110.61,
-       -450.0
+       -515.0
       ],
       [
        110.61,
-       -547.5
+       -612.5
       ]
      ],
      "to": "lcpll_lockdet.LOCK"
@@ -390,87 +400,107 @@
    ]
   },
   "MC": {
-   "collisions": [],
+   "collisions": [
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_prescaler.MC"
+    }
+   ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 797.07,
+   "length_um": 709.42,
    "pins": [
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "MC",
-     "x_um": 578.37,
-     "y_um": -284.34
+     "x_um": 518.66,
+     "y_um": -286.4
     },
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "MC",
      "x_um": -123.66,
-     "y_um": -189.3
+     "y_um": -219.3
     }
    ],
    "segments": [
     {
      "from": "lcpll_divider.MC",
-     "length_um": 797.07,
+     "length_um": 709.42,
      "path_um": [
       [
-       578.37,
-       -284.34
-      ],
-      [
-       578.37,
-       -189.3
+       518.66,
+       -286.4
       ],
       [
        -123.66,
-       -189.3
+       -286.4
+      ],
+      [
+       -123.66,
+       -219.3
       ]
      ],
      "to": "lcpll_prescaler.MC"
     }
+   ],
+   "square_pin_pads": [
+    {
+     "layers": [
+      10
+     ],
+     "pin": "lcpll_prescaler.MC"
+    }
    ]
   },
   "PSN": {
-   "collisions": [],
+   "collisions": [
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.INN"
+    }
+   ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 574.525,
+   "length_um": 534.69,
    "pins": [
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "OUTN",
-     "x_um": 55.32,
-     "y_um": -145.975
+     "x_um": 311.8,
+     "y_um": -230.3
     },
     {
      "cell": "lcpll_divider",
      "layer": 126,
      "port": "INN",
-     "x_um": 468.3,
-     "y_um": -293.48
+     "x_um": 528.5,
+     "y_um": -541.69
     }
    ],
    "segments": [
     {
      "from": "lcpll_prescaler.OUTN",
-     "length_um": 574.525,
+     "length_um": 534.69,
      "path_um": [
       [
-       55.32,
-       -145.975
+       311.8,
+       -230.3
       ],
       [
-       475.32,
-       -145.975
+       531.8,
+       -230.3
       ],
       [
-       475.32,
-       -293.48
+       531.8,
+       -541.69
       ],
       [
-       468.3,
-       -293.48
+       528.5,
+       -541.69
       ]
      ],
      "to": "lcpll_divider.INN"
@@ -478,45 +508,51 @@
    ]
   },
   "PSP": {
-   "collisions": [],
+   "collisions": [
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.INP"
+    }
+   ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 554.525,
+   "length_um": 522.78,
    "pins": [
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "OUTP",
-     "x_um": 45.58,
-     "y_um": -145.975
+     "x_um": 301.41,
+     "y_um": -230.3
     },
     {
      "cell": "lcpll_divider",
      "layer": 126,
      "port": "INP",
-     "x_um": 452.6,
-     "y_um": -293.48
+     "x_um": 512.8,
+     "y_um": -541.69
     }
    ],
    "segments": [
     {
      "from": "lcpll_prescaler.OUTP",
-     "length_um": 554.525,
+     "length_um": 522.78,
      "path_um": [
       [
-       45.58,
-       -145.975
+       301.41,
+       -230.3
       ],
       [
-       45.58,
-       -273.48
+       301.41,
+       -281.69000000000005
       ],
       [
-       452.6,
-       -273.48
+       512.8,
+       -281.69000000000005
       ],
       [
-       452.6,
-       -293.48
+       512.8,
+       -541.69
       ]
      ],
      "to": "lcpll_divider.INP"
@@ -530,15 +566,16 @@
      "to": "lcpll_pfd.REF"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 297.04,
+   "length_um": 362.04,
    "pins": [
     {
      "cell": "(landing)",
      "layer": 67,
      "port": "REF",
      "x_um": -420.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "lcpll_pfd",
@@ -551,11 +588,11 @@
    "segments": [
     {
      "from": "(landing).REF",
-     "length_um": 297.04,
+     "length_um": 362.04,
      "path_um": [
       [
        -420.0,
-       -450.0
+       -515.0
       ],
       [
        -420.0,
@@ -581,8 +618,9 @@
      "to": "lcpll_lockdet.UP"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 757.5,
+   "length_um": 822.5,
    "pins": [
     {
      "cell": "lcpll_pfd",
@@ -603,7 +641,7 @@
      "layer": 8,
      "port": "UP",
      "x_um": -48.41,
-     "y_um": -547.29
+     "y_um": -612.29
     }
    ],
    "segments": [
@@ -628,7 +666,7 @@
     },
     {
      "from": "lcpll_pfd.UP",
-     "length_um": 696.43,
+     "length_um": 761.43,
      "path_um": [
       [
        -371.55,
@@ -636,15 +674,15 @@
       ],
       [
        -371.55,
-       -487.28999999999996
+       -552.29
       ],
       [
        -48.41,
-       -487.28999999999996
+       -552.29
       ],
       [
        -48.41,
-       -547.29
+       -612.29
       ]
      ],
      "to": "lcpll_lockdet.UP"
@@ -654,7 +692,7 @@
   "VCO_GND": {
    "collisions": [],
    "layers": "TopMetal2 (134/0), width 4.0 um",
-   "length_um": 672.0,
+   "length_um": 737.0,
    "net": "VSS",
    "pins": [
     {
@@ -662,7 +700,7 @@
      "layer": 67,
      "port": "VSS",
      "x_um": -220.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "vco",
@@ -675,19 +713,19 @@
    "segments": [
     {
      "from": "(landing).VSS",
-     "length_um": 672.0,
+     "length_um": 737.0,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -470.0
+       -535.0
       ],
       [
        66.0,
-       -470.0
+       -535.0
       ],
       [
        66.0,
@@ -705,8 +743,9 @@
      "to": "lcpll_loopfilter.VIN"
     }
    ],
+   "label_layer": "50/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 217.78,
+   "length_um": 282.78,
    "pins": [
     {
      "cell": "lcpll_cp",
@@ -720,13 +759,13 @@
      "layer": 126,
      "port": "VIN",
      "x_um": -353.1,
-     "y_um": -364.08
+     "y_um": -429.08
     }
    ],
    "segments": [
     {
      "from": "lcpll_cp.VOUT",
-     "length_um": 217.78,
+     "length_um": 282.78,
      "path_um": [
       [
        -276.11,
@@ -734,11 +773,11 @@
       ],
       [
        -276.11,
-       -364.0799999999999
+       -429.08
       ],
       [
        -353.1,
-       -364.0799999999999
+       -429.08
       ]
      ],
      "to": "lcpll_loopfilter.VIN"
@@ -746,50 +785,42 @@
    ]
   },
   "VCTRL": {
-   "collisions": [
-    {
-     "overlapping_polygons": 3,
-     "to": "vco.VCTRL"
-    }
-   ],
-   "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 744.78,
+   "collisions": [],
+   "label_layer": "126/25",
+   "layers": "TopMetal2 (134/0), width 4.0 um",
+   "length_um": 696.78,
    "pins": [
     {
      "cell": "lcpll_loopfilter",
      "layer": 126,
      "port": "VCTRL",
      "x_um": -417.7,
-     "y_um": -384.08
+     "y_um": -449.08
     },
     {
      "cell": "vco",
-     "layer": 30,
+     "layer": 134,
      "port": "VCTRL",
-     "x_um": 0.0,
-     "y_um": -57.0
+     "x_um": -66.0,
+     "y_um": -104.0
     }
    ],
    "segments": [
     {
      "from": "lcpll_loopfilter.VCTRL",
-     "length_um": 744.78,
+     "length_um": 696.78,
      "path_um": [
       [
        -417.7,
-       -384.08
+       -449.08
       ],
       [
-       -397.7,
-       -384.08
+       -66.0,
+       -449.08
       ],
       [
-       -397.7,
-       -57.0
-      ],
-      [
-       0.0,
-       -57.0
+       -66.0,
+       -104.0
       ]
      ],
      "to": "vco.VCTRL"
@@ -798,6 +829,26 @@
   },
   "VDD": {
    "collisions": [
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.A2"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.M2"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.M3"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.VDD"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_prescaler.VDD"
+    },
     {
      "overlapping_polygons": 4,
      "to": "lcpll_pfd.VDD"
@@ -811,50 +862,51 @@
      "to": "lcpll_lockdet.VDD"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 4951.835,
+   "length_um": 5338.555,
    "pins": [
     {
      "cell": "(landing)",
      "layer": 67,
      "port": "VDD",
      "x_um": -120.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "A2",
-     "x_um": 511.79,
-     "y_um": -279.31
+     "x_um": 506.98,
+     "y_um": -208.52
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "M2",
-     "x_um": 510.05,
-     "y_um": -282.63
+     "x_um": 556.5,
+     "y_um": -338.19
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "M3",
-     "x_um": 520.49,
-     "y_um": -282.63
+     "x_um": 578.94,
+     "y_um": -338.19
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "VDD",
-     "x_um": 648.81,
-     "y_um": -283.66
+     "x_um": 592.26,
+     "y_um": -156.39
     },
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "VDD",
-     "x_um": 120.0,
-     "y_um": -138.425
+     "x_um": -61.56,
+     "y_um": -155.625
     },
     {
      "cell": "lcpll_pfd",
@@ -875,140 +927,120 @@
      "layer": 8,
      "port": "VDD",
      "x_um": 101.41,
-     "y_um": -547.04
+     "y_um": -612.04
     }
    ],
    "segments": [
     {
      "from": "(landing).VDD",
-     "length_um": 802.48,
+     "length_um": 933.46,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -430.0
+       -208.52
       ],
       [
-       511.79,
-       -430.0
-      ],
-      [
-       511.79,
-       -279.31
+       506.98,
+       -208.52
       ]
      ],
      "to": "lcpll_divider.A2"
     },
     {
      "from": "(landing).VDD",
-     "length_um": 797.42,
+     "length_um": 853.31,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -430.0
+       -338.19
       ],
       [
-       510.05,
-       -430.0
-      ],
-      [
-       510.05,
-       -282.63
+       556.5,
+       -338.19
       ]
      ],
      "to": "lcpll_divider.M2"
     },
     {
      "from": "(landing).VDD",
-     "length_um": 807.86,
+     "length_um": 875.75,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -430.0
+       -338.19
       ],
       [
-       520.49,
-       -430.0
-      ],
-      [
-       520.49,
-       -282.63
+       578.94,
+       -338.19
       ]
      ],
      "to": "lcpll_divider.M3"
     },
     {
      "from": "(landing).VDD",
-     "length_um": 935.15,
+     "length_um": 1070.87,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -430.0
+       -156.39
       ],
       [
-       648.81,
-       -430.0
-      ],
-      [
-       648.81,
-       -283.66
+       592.26,
+       -156.39
       ]
      ],
      "to": "lcpll_divider.VDD"
     },
     {
      "from": "(landing).VDD",
-     "length_um": 551.575,
+     "length_um": 417.815,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
-       -100.0,
-       -450.0
+       -61.56,
+       -515.0
       ],
       [
-       -100.0,
-       -138.425
-      ],
-      [
-       120.0,
-       -138.425
+       -61.56,
+       -155.625
       ]
      ],
      "to": "lcpll_prescaler.VDD"
     },
     {
      "from": "(landing).VDD",
-     "length_um": 440.75,
+     "length_um": 505.75,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -410.0
+       -335.0
       ],
       [
        -282.79,
-       -410.0
+       -335.0
       ],
       [
        -282.79,
@@ -1019,15 +1051,15 @@
     },
     {
      "from": "(landing).VDD",
-     "length_um": 298.15,
+     "length_um": 363.15,
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -189.9,
-       -450.0
+       -515.0
       ],
       [
        -189.9,
@@ -1042,19 +1074,19 @@
      "path_um": [
       [
        -120.0,
-       -450.0
+       -515.0
       ],
       [
        -120.0,
-       -467.03999999999996
+       -532.04
       ],
       [
        101.41,
-       -467.03999999999996
+       -532.04
       ],
       [
        101.41,
-       -547.04
+       -612.04
       ]
      ],
      "to": "lcpll_lockdet.VDD"
@@ -1063,15 +1095,16 @@
   },
   "VDDV": {
    "collisions": [],
+   "label_layer": "67/25",
    "layers": "TopMetal2 (134/0), width 4.0 um",
-   "length_um": 442.5,
+   "length_um": 507.5,
    "pins": [
     {
      "cell": "(landing)",
      "layer": 67,
      "port": "VDDV",
      "x_um": 0.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "vco",
@@ -1084,11 +1117,11 @@
    "segments": [
     {
      "from": "(landing).VDDV",
-     "length_um": 442.5,
+     "length_um": 507.5,
      "path_um": [
       [
        0.0,
-       -450.0
+       -515.0
       ],
       [
        0.0,
@@ -1101,6 +1134,7 @@
   },
   "VON": {
    "collisions": [],
+   "label_layer": "126/25",
    "layers": "TopMetal1 (126/0), width 2.0 um",
    "length_um": 102.775,
    "pins": [
@@ -1139,6 +1173,7 @@
   },
   "VOP": {
    "collisions": [],
+   "label_layer": "126/25",
    "layers": "TopMetal1 (126/0), width 2.0 um",
    "length_um": 110.775,
    "pins": [
@@ -1179,6 +1214,30 @@
    "collisions": [
     {
      "overlapping_polygons": 4,
+     "to": "lcpll_divider.A0"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.A1"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.M0"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.M1"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_divider.VSS"
+    },
+    {
+     "overlapping_polygons": 4,
+     "to": "lcpll_prescaler.VSS"
+    },
+    {
+     "overlapping_polygons": 4,
      "to": "lcpll_pfd.VSS"
     },
     {
@@ -1194,57 +1253,58 @@
      "to": "lcpll_loopfilter.VSS"
     }
    ],
+   "label_layer": "67/25",
    "layers": "Metal5 horizontal / Metal4 vertical, width 1.0 um",
-   "length_um": 6913.28,
+   "length_um": 8250.93,
    "pins": [
     {
      "cell": "(landing)",
      "layer": 67,
      "port": "VSS",
      "x_um": -220.0,
-     "y_um": -450.0
+     "y_um": -515.0
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "A0",
-     "x_um": 508.31,
-     "y_um": -279.31
+     "x_um": 548.12,
+     "y_um": -208.52
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "A1",
-     "x_um": 510.05,
-     "y_um": -279.31
+     "x_um": 494.86,
+     "y_um": -205.52
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "M0",
-     "x_um": 468.29,
-     "y_um": -282.63
+     "x_um": 556.5,
+     "y_um": -366.44
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "M1",
-     "x_um": 499.61,
-     "y_um": -282.63
+     "x_um": 529.42,
+     "y_um": -341.19
     },
     {
      "cell": "lcpll_divider",
      "layer": 8,
      "port": "VSS",
-     "x_um": 445.21,
-     "y_um": -287.66
+     "x_um": 554.43,
+     "y_um": -157.89
     },
     {
      "cell": "lcpll_prescaler",
      "layer": 8,
      "port": "VSS",
-     "x_um": -14.44,
-     "y_um": -174.3
+     "x_um": 334.32,
+     "y_um": -135.63
     },
     {
      "cell": "lcpll_pfd",
@@ -1265,14 +1325,14 @@
      "layer": 8,
      "port": "VSS",
      "x_um": 8.78,
-     "y_um": -548.54
+     "y_um": -613.54
     },
     {
      "cell": "lcpll_loopfilter",
      "layer": 8,
      "port": "VSS",
      "x_um": 442.62,
-     "y_um": -427.37
+     "y_um": -492.37
     },
     {
      "cell": "(guard_ring)",
@@ -1285,157 +1345,149 @@
    "segments": [
     {
      "from": "(landing).VSS",
-     "length_um": 899.0,
+     "length_um": 1074.6,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -495.0
       ],
       [
-       508.31,
-       -390.0
+       548.12,
+       -495.0
       ],
       [
-       508.31,
-       -279.31
+       548.12,
+       -208.52
       ]
      ],
      "to": "lcpll_divider.A0"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 919.36,
+     "length_um": 1024.34,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -270.0
+       -455.0
       ],
       [
-       510.05,
-       -270.0
+       494.86,
+       -455.0
       ],
       [
-       510.05,
-       -279.31
+       494.86,
+       -205.52
       ]
      ],
      "to": "lcpll_divider.A1"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 855.66,
+     "length_um": 925.06,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -495.0
       ],
       [
-       468.29,
-       -390.0
+       556.5,
+       -495.0
       ],
       [
-       468.29,
-       -282.63
+       556.5,
+       -366.44
       ]
      ],
      "to": "lcpll_divider.M0"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 886.98,
+     "length_um": 923.23,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -341.19
       ],
       [
-       499.61,
-       -390.0
-      ],
-      [
-       499.61,
-       -282.63
+       529.42,
+       -341.19
       ]
      ],
      "to": "lcpll_divider.M1"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 827.55,
+     "length_um": 1131.54,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -157.89
       ],
       [
-       445.21,
-       -390.0
-      ],
-      [
-       445.21,
-       -287.66
+       554.43,
+       -157.89
       ]
      ],
      "to": "lcpll_divider.VSS"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 481.26,
+     "length_um": 933.69,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -495.0
       ],
       [
-       -14.44,
-       -390.0
+       334.32,
+       -495.0
       ],
       [
-       -14.44,
-       -174.3
+       334.32,
+       -135.63
       ]
      ],
      "to": "lcpll_prescaler.VSS"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 368.54,
+     "length_um": 433.54,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -390.0
+       -315.0
       ],
       [
        -311.08,
-       -390.0
+       -315.0
       ],
       [
        -311.08,
@@ -1446,11 +1498,11 @@
     },
     {
      "from": "(landing).VSS",
-     "length_um": 283.89,
+     "length_um": 348.89,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
@@ -1469,19 +1521,19 @@
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -488.53999999999996
+       -553.54
       ],
       [
        8.78,
-       -488.53999999999996
+       -553.54
       ],
       [
        8.78,
-       -548.54
+       -613.54
       ]
      ],
      "to": "lcpll_lockdet.VSS"
@@ -1492,26 +1544,26 @@
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,
-       -427.37
+       -492.37
       ],
       [
        442.62,
-       -427.37
+       -492.37
       ]
      ],
      "to": "lcpll_loopfilter.VSS"
     },
     {
      "from": "(landing).VSS",
-     "length_um": 378.47,
+     "length_um": 443.47,
      "path_um": [
       [
        -220.0,
-       -450.0
+       -515.0
       ],
       [
        -220.0,

@@ -5,17 +5,15 @@ INP/INN load the VCO tank: the two input devices (the `XCK` emitter followers of
 into singleton arrays, one per tank pin, so the integrated top can drop a tank
 route on each instead of routing both to one spot (#345). The 240 um
 label-to-label span matches vco OUTP/OUTN at x = -120/+120
-(`layout/provenance.json`); the vacated array slots are refilled with two dummy
-devices so the 129-position 3x43 array keeps its shape (see
-`common.plan hbt_split_bases`). The tank-load capacitance is NOT extracted here
-(placement only, no routing); that is PEX work on the integrated loop.
+(`layout/provenance.json`). The 3x43 placement grid keeps two vacant slots.
+The tank-load capacitance awaits PEX on the integrated loop.
 """
 import os
 
 from . import common
 from .routing_contract import PRESCALER
 
-CELL, SUBCKT, NETLIST, ROUTE = PRESCALER
+CELL, SUBCKT, NETLIST = PRESCALER
 INPUT_FIRST = ("INP", "INN")
 # Label-to-label span of the split pair: each singleton's base terminal sits
 # 3.87 um into its 7.74 um array, so a 240.0 um origin gap is a 240.0 um
@@ -33,4 +31,4 @@ def generate(out_dir):
                                   f"{CELL}_hbt_npn13g2v_base_inp": (0.0, 0.0),
                                   f"{CELL}_hbt_npn13g2v_base_inn": (INPUT_PAIR_SPAN_UM, 0.0),
                               },
-                              route=ROUTE, res_rows=1)
+                              res_rows=1)

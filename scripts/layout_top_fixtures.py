@@ -3,9 +3,9 @@
 
 usage: layout_top_fixtures.py [--vco-scaffold] <top.gds> <out_dir>
 
-Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vco_gnd_cut,
-translated_ground, translated_ground_cut, ind_intr, ind_touch, ind_shift, ind_missing, ind_dup,
-ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
+Default mode (scripts/test-layout-top.sh) writes edited, intr, vctrl_vss, vctrl_cut, vco_gnd_cut,
+translated_ground, translated_ground_cut, mc_tower_short, fb_label_floating, psp_label_edge, psp_label_off,
+ind_intr, ind_touch, ind_shift, ind_missing, ind_dup, ind_array, ind_rot, ind_mirror, ind_nested and ind_away (.gds) into
 <out_dir>. Every fixture is read back and the property it exists to exercise is asserted; a
 fixture that cannot discriminate exits non-zero with a message, which the caller scores as a
 harness failure rather than a passing control.
@@ -114,9 +114,8 @@ def translated_ground_label(source, path):
 
 
 def conductor_faults(g, t):
-    """#670: VCTRL joined to the VCO ground, and the VCO ground tie cut. scripts/check-top-connectivity.py
-    must refuse both; each is guarded by proof that its edit landed on the conductor it targets."""
-    # 1: run a vertical TopMetal2 bridge from the VCTRL landing south to the VSS tie.
+    """Open the tuning and ground connections independently, and short VCTRL to VSS."""
+    # Run a vertical TopMetal2 bridge from the VCTRL landing south to the VSS tie.
     # This remains west of the VDDV strap instead of crossing it along the VCO's bottom edge.
     ly = load_layout(g)
     top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
@@ -136,7 +135,21 @@ def conductor_faults(g, t):
         sys.exit("vctrl-vss: no top-level TopMetal2 at the VSS tie; fixture cannot discriminate")
     top.shapes(li).insert(db.Box(a.x - 500, south - 500, a.x + 500, a.y + 500))
     ly.write(t + "/vctrl_vss.gds")
-    # 2: the top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
+
+    # Break only the top-level contact to the VCO's VCTRL landing. The pinned
+    # cell keeps its own metal and both of its electrically connected VCTRL labels.
+    contact = db.Region(db.Box(a.x - 1, a.y - 1, a.x + 1, a.y + 1))
+    landing = vco_tm2.merged().interacting(contact)
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
+    drawn = db.Region(top.shapes(li))
+    if (drawn & landing).is_empty():
+        sys.exit("vctrl-cut: no top-level TopMetal2 on VCTRL; fixture cannot discriminate")
+    top.shapes(li).clear()
+    top.shapes(li).insert(drawn - landing.sized(1))
+    ly.write(t + "/vctrl_cut.gds")
+
+    # The top cell's own TopMetal2 removed from a window on the tie's vertical run, 190-200 um
     # below the `0` landing: the VCO ground no longer reaches the VSS landing.
     ly = load_layout(g)
     top, li = ly.cell("lc_pll_top"), ly.layer(134, 0)
@@ -153,6 +166,103 @@ def conductor_faults(g, t):
     translated_ground_label(cut_path, t + "/translated_ground_cut.gds")
 
 
+def floating_label(g, t):
+    """#37: the top cell's FB text moved off the metal it names. Every drawn shape stays, so the
+    pin probes still pass and only the text check can refuse it: a `<metal>/25` text attaches to
+    `<metal>/0` shapes at its point, and over none it names no net."""
+    ly = load_layout(g)
+    top = ly.cell("lc_pll_top")
+    found = [(i, s) for i in ly.layer_indexes() for s in top.shapes(i).each(db.Shapes.STexts)
+             if s.text_string == "FB"]
+    if len(found) != 1:
+        sys.exit("floating-label: %d FB texts in the top cell, wanted one; fixture cannot discriminate" % len(found))
+    index, shape = found[0]
+    info = ly.get_info(index)
+    metal = db.Region(top.begin_shapes_rec(ly.layer(info.layer, 0)))
+    p = shape.text_trans.disp
+
+    def under(q):
+        return not metal.interacting(db.Region(db.Box(q.x - 1500, q.y - 1500, q.x + 1500, q.y + 1500))).is_empty()
+
+    if not under(p):
+        sys.exit("floating-label: the FB text does not sit on %d/0; fixture cannot discriminate" % info.layer)
+    q = next((db.Point(p.x, p.y + 1000 * step) for step in range(1, 400)
+              if not under(db.Point(p.x, p.y + 1000 * step))), None)
+    if q is None:
+        sys.exit("floating-label: no clear %d/0 within 400 um north of the FB text; fixture cannot discriminate" % info.layer)
+    top.shapes(index).erase(shape)
+    top.shapes(index).insert(db.Text("FB", db.Trans(q.x, q.y)))
+    ly.write(t + "/fb_label_floating.gds")
+
+    moved = load_layout(t + "/fb_label_floating.gds")
+    top = moved.cell("lc_pll_top")
+    if [(moved.get_info(i).layer, s.text_trans.disp.x, s.text_trans.disp.y)
+            for i in moved.layer_indexes() for s in top.shapes(i).each(db.Shapes.STexts)
+            if s.text_string == "FB"] != [(info.layer, q.x, q.y)]:
+        sys.exit("floating-label: the FB text did not read back where it was moved; fixture cannot discriminate")
+    metal = db.Region(top.begin_shapes_rec(moved.layer(info.layer, 0)))
+    if not metal.interacting(db.Region(db.Box(q.x - 1500, q.y - 1500, q.x + 1500, q.y + 1500))).is_empty():
+        sys.exit("floating-label: the moved FB text still sits on %d/0; fixture cannot discriminate" % info.layer)
+    original = load_layout(g)
+    for i in original.layer_indexes():
+        info = original.get_info(i)
+        before = db.Region(original.cell("lc_pll_top").begin_shapes_rec(i))
+        after = db.Region(moved.cell("lc_pll_top").begin_shapes_rec(moved.layer(info)))
+        if not (before ^ after).is_empty():
+            sys.exit(f"floating-label: drawing geometry changed on {info}; fixture cannot discriminate")
+
+
+def edge_labels(g, t):
+    """#37: the top cell's PSP text on the edge of its conductor (psp_label_edge, attached) and one
+    database unit past it (psp_label_off, names no net). A probe that searches a box around the
+    point, as LayoutToNetlist.probe_net does, accepts both."""
+    for name, past in (("psp_label_edge", 0), ("psp_label_off", 1)):
+        ly = load_layout(g)
+        top = ly.cell("lc_pll_top")
+        (index, shape), = ((i, s) for i in ly.layer_indexes() for s in top.shapes(i).each(db.Shapes.STexts)
+                           if s.text_string == "PSP")
+        metal = db.Region(top.begin_shapes_rec(ly.layer(ly.get_info(index).layer, 0))).merged()
+        p = db.Point(shape.text_trans.disp)
+        pad, = (poly for poly in metal.each() if poly.inside(p))
+        edge = next(x for x in range(p.x, pad.bbox().right + 1) if not pad.inside(db.Point(x + 1, p.y)))
+        q = db.Point(edge + past, p.y)
+        top.shapes(index).erase(shape)
+        top.shapes(index).insert(db.Text("PSP", db.Trans(q.x, q.y)))
+        ly.write(f"{t}/{name}.gds")
+
+        moved = load_layout(f"{t}/{name}.gds")
+        got = [db.Point(s.text_trans.disp) for s in moved.cell("lc_pll_top").shapes(
+               moved.layer(ly.get_info(index))).each(db.Shapes.STexts) if s.text_string == "PSP"]
+        if got != [q]:
+            sys.exit(f"{name}: the PSP text read back at {got}, wanted {q}; fixture cannot discriminate")
+        if any(poly.inside(q) for poly in metal.each()) == bool(past):
+            sys.exit(f"{name}: the PSP text at {q} is on the wrong side of the edge; fixture cannot discriminate")
+        if metal.interacting(db.Region(db.Box(q.x - 1, q.y - 1, q.x + 1, q.y + 1))).is_empty():
+            sys.exit(f"{name}: the PSP text at {q} is over one unit off its conductor; fixture cannot discriminate")
+
+
+def pin_tower_short(g, t):
+    """#665: the tall tower pad the router once drew on Metal2 at the prescaler's MC pin. The
+    prescaler is placed mirrored, so the pad's second half points at the cell's -y, where the
+    planner runs another net's track 0.21 um from the pin's own pad. scripts/check-top-connectivity.py
+    must refuse it; the guards prove the pad reaches cell metal that is not the pin's."""
+    ly = load_layout(g)
+    top, li = ly.cell("lc_pll_top"), ly.layer(10, 0)
+    inst, = (i for i in top.each_inst() if i.cell.name == "lcpll_prescaler")
+    pin, = (inst.cplx_trans * db.Point(s.text_trans.disp)
+            for s in inst.cell.shapes(ly.layer(8, 25)).each(db.Shapes.STexts) if s.text_string == "MC")
+    cell_m2 = db.Region(inst.cell.begin_shapes_rec(li)).transformed(inst.cplx_trans)
+    square = db.Region(db.Box(pin.x - 210, pin.y - 210, pin.x + 210, pin.y + 210))
+    tall = db.Box(pin.x - 210, pin.y - 210, pin.x + 210, pin.y + 630)
+    if not (cell_m2 & square).is_empty():
+        sys.exit("mc-tower-short: the prescaler draws its own Metal2 on the MC pin, so Metal2 the pad "
+                 "reaches may be the pin's own; fixture cannot discriminate")
+    if (cell_m2 & db.Region(tall)).is_empty():
+        sys.exit("mc-tower-short: the tall pad reaches no prescaler Metal2; fixture cannot discriminate")
+    top.shapes(li).insert(tall)
+    ly.write(t + "/mc_tower_short.gds")
+
+
 def vco_scaffold(g, t):
     ly = load_layout(g)   # 1: a shape inside the VCO cell
     vco_edit(ly, t + "/vco_edited.gds")
@@ -167,7 +277,10 @@ def main(g, t):
     vco_edit(ly, t + "/edited.gds")
     ly = load_layout(g)
     keepout_intruder(ly, t + "/intr.gds")
-    conductor_faults(g, t)   # #670: VCTRL shorted to VSS; the VCO ground tie cut
+    conductor_faults(g, t)
+    pin_tower_short(g, t)    # #665: a pin tower pad joining a neighbouring prescaler net to MC
+    floating_label(g, t)     # #37: a top-level net text over no conductor of its metal
+    edge_labels(g, t)        # #37: a top-level net text on its conductor's edge, and one unit past it
     # #361: a 5 um TopMetal2 box on a 27/0 marker's own bbox centre, drawn on the top cell the way a
     # rerouted VDDV strap would be. The markers are two octagons with a channel between them (their
     # joint bbox centre falls inside that channel), so the centre of ONE marker is used, and the guard

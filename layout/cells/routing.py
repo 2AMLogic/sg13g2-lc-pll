@@ -24,12 +24,27 @@ metal every accepted leg draws, per plane and per net:
     the block's pin columns and rows, their stub ends and one track pitch (MAZE_PITCH_UM)
     across the block. Links are drawn shortest first, so a net spanning neighbouring units
     takes the strip between them before a longer one can wrap around both of its strips.
+  * a leg's ladders stay a landing pad's width apart, and from an endpoint pin's own via
+    stack: the router draws a Via2 array at every plane change, and two closer than that
+    merge or notch. Two that close are a detour onto the other plane shorter than its via
+    arrays, so the run between them stays on the plane it left; one that starts or ends
+    its run too near a pin moves out to the pitch. Only in a cell with emitter plates
+    (the HBT cells), where the trial showed it; a leg the model refuses spaced is drawn
+    as planned.
   * between blocks a signal is chained block to block over trunks above the cells, one
     height per trunk, stacked so that a trunk whose escape lines pass under another is
     itself below that one. Which side a leg leaves or enters a block on is chosen to
     leave no two trunks interlocked (each with an escape line inside the other's span).
     Bulk nets -- the nets of the tap rings -- are stars on Metal3 from their westmost end,
     a plane no signal trunk uses.
+
+A cell too large for that search (the divider: 658 MOS units, where a link between two pins of
+one array found no free path) is planned in bands instead (`banded_plan`, #665). Its arrays are
+single rows stacked in bands. Every terminal rises on a Metal3 column of its own to its net's
+Metal2 track in the channel above its band; a net takes one track per band it has pins in,
+packed left-edge; a net with pins in several bands joins its tracks on one Metal3 riser east of
+all blocks, and risers with disjoint band spans share a column. Nothing is searched: a column
+or riser the rectangle model refuses is a PlanError.
 """
 import collections
 import heapq
@@ -39,6 +54,7 @@ from .netlist import PlanError
 
 TOL_UM = 0.3                 # ports closer than this share a column
 PAD_UM = 0.42                # side of the via-drop landing pad the router draws on each plane
+MIN_M3_WIDTH_UM = 0.2        # minimum width at the junction of two Metal3 legs (M3.a)
 SPACE_UM = 0.21              # Metal2/Metal3 same-layer minimum spacing (deck metalN.space.1)
 W_PAD_UM = 0.42              # in-block leg width: equal to its landing pads, so a stub never overhangs one
 MAZE_PITCH_UM = W_PAD_UM + SPACE_UM   # maze track pitch: one wire plus its spacing
@@ -56,6 +72,12 @@ RESOLVE_LINES = 10           # corridor lines per block edge _place tries
 RESOLVE_ROUNDS = 4           # candidate batches _resolve tries per placement
 DETOUR_LEVELS = 10           # trunk levels a block detour (routing._detour) scans for a free one
 DETOUR_START_LEVEL = 24      # first level tried for in-block detours and pin coverage
+LADDER_PITCH_UM = W_PAD_UM + SPACE_UM   # least centre spacing of two ladders, or of a ladder and a pin's stack
+GRID_UM = 0.005               # SG13G2 manufacturing grid: a ladder the planner moves lands on it
+BAND_SPACE_UM = 0.24         # spacing of long parallel 0.42 um lines (wider than 0.39 um: rule Mn.e)
+BAND_PITCH_UM = W_PAD_UM + BAND_SPACE_UM   # track and riser pitch of a banded cell
+BAND_GAP_UM = 1.5            # from a band's top track to the block boxes of the band above
+BAND_JOG_UM = 2 * W_PAD_UM   # how far an HBT base (west) or emitter (east) column sits off its pin
 EPS = 1e-6
 H_ROLE, V_ROLE = "metal2", "metal3"   # horizontal / vertical planes (ihp-sg13g2 roles)
 _DIR = {0: (1.0, 0.0), 90: (0.0, 1.0), 180: (-1.0, 0.0), 270: (0.0, -1.0)}
@@ -123,6 +145,7 @@ class _Metal:
         self._extent = None
         self.own = {}                # id(leg) -> [(plane, net, rects)]: what _leg drew, for rip()
         self.seed = set()            # id(rect) of every terminal landing and obstacle: never ripped
+        self.plate = set()           # id(rect) of every obstacle on a named net: marks a cell with emitter plates
 
     def draw(self, leg, owned):
         """Register the leg's rectangles for spacing checks and subsequent rip-up."""
@@ -300,13 +323,105 @@ def hbt_grid(bbox, emitters):
     return sorted(xs), sorted(ys)
 
 
-def _leg(metal, net, a, b, mid, w, plane):
+def _cheb(p, q):
+    return max(abs(p[0] - q[0]), abs(p[1] - q[1]))
+
+
+def _clear_of(p, q, ref, other):
+    """Slide from inside ref's clearance along p -> q to the first grid point clear of both pins."""
+    axis = 0 if abs(q[0] - p[0]) > abs(q[1] - p[1]) else 1
+    direction = 1 if q[axis] > p[axis] else -1
+    snap = math.ceil if direction > 0 else math.floor
+    point = list(p[:2])
+    for pin in (ref, other):
+        if _cheb(point, pin) < LADDER_PITCH_UM - EPS:
+            # Walk past this pin's exclusion square. Each move is in the same
+            # direction, so clearing the second pin cannot undo the first.
+            edge = pin[axis] + direction * LADDER_PITCH_UM
+            point[axis] = round(snap(edge / GRID_UM - direction * EPS) * GRID_UM, 4)
+    return point if direction * (point[axis] - q[axis]) <= EPS else None
+
+
+def _tidy_ladders(path, a, b):
+    """Space the ladders on the path from stub end to stub end. The router draws a Via2
+    array at every plane change, and two arrays closer than LADDER_PITCH_UM merge or notch
+    (deck via2.space.1, via2.width.1), as do a change and a pin's own via stack. Two
+    changes that close are a detour onto the other plane shorter than its via arrays, so
+    the run between them stays on the plane it left; a change that begins or ends its run
+    less than the pitch from a pin moves along that run out to it."""
+    path = [list(p) for p in path]
+    A, B = _xy(a), _xy(b)
+    close = LADDER_PITCH_UM - EPS
+    while changes := [k for k, p in enumerate(path) if len(p) > 2]:
+        pair = next(((i, j) for i, j in zip(changes, changes[1:]) if _cheb(path[i], path[j]) < close), None)
+        if pair is not None:
+            del path[pair[0]][2]
+            del path[pair[1]][2]
+            continue
+        for k, ref, other, step in ((changes[0], A, B, 1), (changes[-1], B, A, -1)):
+            if _cheb(path[k], ref) < close:
+                point = _clear_of(path[k], path[k + step], ref, other)
+                if point is not None:
+                    role = path[k].pop()
+                    path.insert(k + (step > 0), [*point, role])
+                    break
+        else:
+            break
+    return [tuple(p) for p in path]
+
+
+def _align_landings(metal, net, path, plane, a, b, width):
+    """A Metal3 rise ending beside a previous leg can meet its edge over a sliver.
+    Continue the rise around its bend on Metal3 until the pad shares a full edge,
+    then descend to Metal2. The centreline and the pin stubs stay in place.
+    """
+    existing = metal.rects.get((V_ROLE, net), ())
+    pins = [_xy(a), _xy(b)]
+    out = []
+    for i, point in enumerate(path):
+        if len(point) == 3 and plane == V_ROLE and point[2] == H_ROLE and i + 1 < len(path):
+            x, y = point[:2]
+            end = path[i + 1]
+            half = PAD_UM / 2
+            for left, bottom, right, top in existing:
+                if min(abs(y - half - top), abs(y + half - bottom)) > EPS:
+                    continue
+                overlap = min(right, x + half) - max(left, x - half)
+                if not EPS < overlap < MIN_M3_WIDTH_UM - EPS or abs(end[1] - y) > EPS:
+                    continue
+                # Snap inward to the existing run, along the outgoing horizontal.
+                east = end[0] > x
+                snap = math.ceil if east else math.floor
+                edge = left + half if east else right - half
+                xx = round(snap(round(edge / GRID_UM, 6)) * GRID_UM, 4)
+                if xx == x or not min(x, end[0]) <= xx <= max(x, end[0]):
+                    continue
+                placed = (xx, y, H_ROLE)
+                changes = [p for p in out + path[i + 1:] if len(p) == 3]
+                if (metal.free(V_ROLE, net, [_seg(point, placed, width)])
+                        and all(_cheb(placed, p) >= LADDER_PITCH_UM - EPS for p in pins + changes)):
+                    out.append((x, y))
+                    point = placed
+                    break
+        out.append(point)
+        if len(point) == 3:
+            plane = point[2]
+    return out
+
+
+def _leg(metal, net, a, b, mid, w, plane, spaced=True):
     """Plan the leg a -> sa -> mid -> sb -> b, starting on `plane`; a mid point of
     (x, y, role) changes plane there (a via ladder with a landing pad on both planes) and
     the leg continues on `role`. None (nothing drawn) when any rectangle would sit closer
-    than SPACE_UM to another net's metal on its plane."""
-    sa, sb = _stub_end(a, w), _stub_end(b, w)
-    pts = [_xy(a), sa] + list(mid) + [sb, _xy(b)]
+    than SPACE_UM to another net's metal on its plane. In a cell with emitter plates the
+    ladders are first spaced (_tidy_ladders); a leg that cannot be, is drawn as planned."""
+    planned = [_stub_end(a, w), *mid, _stub_end(b, w)]
+    path = planned
+    if spaced and metal.plate and any(len(p) > 2 for p in mid):
+        path = _tidy_ladders(planned, a, b)
+        if a["block"] != b["block"]:
+            path = _align_landings(metal, net, path, plane, a, b, w)
+    pts = [_xy(a), *path, _xy(b)]
     drawn, wp, cur = collections.defaultdict(list), [], plane
     drawn[plane].append(_pad(a))
     for p, q in zip(pts, pts[1:]):
@@ -328,6 +443,8 @@ def _leg(metal, net, a, b, mid, w, plane):
         wp[-1] = list(_xy(b))
     drawn[cur].append(_pad(b))
     if not all(metal.free(pl, net, rs) for pl, rs in drawn.items()):
+        if path != planned:
+            return _leg(metal, net, a, b, mid, w, plane, spaced=False)
         return None
     leg = {"from_pin": _ref(a), "to_pin": _ref(b), "width_um": w, "waypoints_um": wp}
     metal.draw(leg, [(pl, net, rs) for pl, rs in drawn.items()])
@@ -656,7 +773,7 @@ def _draw_chain(metal, block, net, a, b, order, drawn):
     return leg
 
 
-def intra(metal, block, rails, device_nets=frozenset()):
+def intra(metal, block, device_nets=frozenset()):
     """Legs inside one block as (net, leg): every column chain on the vertical plane, the
     links that make each net one tree, and the ring ties -- every ring port a device pin
     can still reach, at least one where the net has device pins in the block.
@@ -779,7 +896,9 @@ def _exits(metal, block, pin, back=True, y_top=None):
         if dx * sgn < 0 and not back:
             continue    # the stub points the other way
         x = block.x1 + CORRIDOR0_UM if side == "E" else block.x0 - CORRIDOR0_UM
-        mids = []
+        # An emitter can leave its plate directly along its own row. Tracks at
+        # the edge of a free band can instead cut a narrow notch beside the plate.
+        mids = [[P, (x, P[1])]] if block.grid is not None and pin["port"].endswith("_E") else []
         for y in sorted(block.bands(metal, H_ROLE, net, pin["x"], x, W_PAD_UM), key=lambda y: abs(y - pin["y"]))[:5]:
             if not back and dy * (y - pin["y"]) < 0:
                 continue
@@ -1070,6 +1189,8 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     for net, plane, rect in stubs:
         metal.add(plane, net, [rect])
         metal.seed.add(id(rect))
+    # Each leg left undrawn is returned as (net, None). Returning only the drawn legs hides
+    # the open: every pin still sits on some in-block leg, so nothing else reports it.
     undrawn = []
 
     def place(L, removed=()):
@@ -1124,14 +1245,6 @@ def _resolve(metal, blocks, order, owners, failed, y_top, pair_key, draw_key):
     return [(M["net"], M["leg"]) for M in live.values()] + undrawn
 
 
-def _with_undrawn(drawn, failed):
-    """The drawn legs, each followed by a (net, None) entry per leg this call could not draw.
-    Returning only the drawn legs hid the open: every pin still sat on some in-block leg, so
-    `_cover` stayed silent, gen-compose reported each leg it was asked for as routed, and the
-    net shipped as two disconnected islands."""
-    return drawn + [(L["net"], None) for L in failed]
-
-
 def _pin_model(blocks):
     """Seed both routing planes with every terminal landing before drawing any leg, and
     with each block's own obstacles (metal inside its PDK cells, on the net it belongs to)."""
@@ -1144,6 +1257,8 @@ def _pin_model(blocks):
                 metal.add(plane, pin["net"], [_pad(pin)])
         for plane, net, rects in block.obstacles:
             metal.add(plane, net, rects)
+            if net is not None:
+                metal.plate.update(id(r) for r in rects)
     metal.seed = {id(r) for rs in metal.rects.values() for r in rs}
     return metal, pins_of
 
@@ -1171,6 +1286,116 @@ def channel_plan(blocks, y_top):
     return conn, [], metal
 
 
+def _pack(intervals, gap):
+    """Left-edge packing: {key: slot} for [(lo, hi, key)], each interval on the lowest slot
+    whose last interval ends at least `gap` before it starts, and the slot count."""
+    ends, slot = [], {}
+    for lo, hi, key in sorted(intervals):
+        k = next((k for k, end in enumerate(ends) if end + gap <= lo + EPS), len(ends))
+        if k == len(ends):
+            ends.append(hi)
+        ends[k] = hi
+        slot[key] = k
+    return slot, len(ends)
+
+
+def _snap(v):
+    return round(round(v / GRID_UM) * GRID_UM, 4)
+
+
+def _band_pin(block, p):
+    """(pin, x of its Metal3 column, [bend on the way to it]): the column rises from the
+    port's stub end. An HBT stacks B, E and C on one north-facing column, so its base
+    leaves west and its emitter east, each to a column BAND_JOG_UM off the unit's own,
+    which the collector keeps."""
+    if p["dir"] == 270:
+        raise PlanError(f"{p['block']}.{p['port']} ({p['net']}): a south-facing port has no column into the band's channel")
+    if block.grid is not None and p["port"].endswith(("_B", "_E")):
+        east = p["port"].endswith("_E")
+        x = p["x"] + (BAND_JOG_UM if east else -BAND_JOG_UM)
+        return {**p, "escape_dir": 0 if east else 180}, x, [(x, p["y"])]
+    return p, _stub_end(p, W_PAD_UM)[0], []
+
+
+def banded_plan(rows):
+    """The plan of a cell too wide for one row (#665): `rows` are its bands, bottom to
+    top, each a list of single-row Blocks west to east with every block at y = 0.
+
+    A band is a channel_plan row: each terminal rises on its own Metal3 column to the
+    Metal2 track of its net in the channel above the band. Here a track is only as long as
+    its net's pins in that band, so nets that do not overlap share one (left-edge packing),
+    and a net with pins in several bands runs each of its tracks east to a Metal3 riser of
+    its own beyond every block; risers whose bands do not overlap share a column. Tracks
+    and risers sit BAND_PITCH_UM apart. Every leg is tested against the same rectangle
+    model as the other planners, so a column, track or riser the model refuses fails the
+    plan instead of shipping.
+
+    The bands are stacked here, since a channel is as tall as its track count: each block
+    (bbox, pins, obstacles) is lifted to its band's height in place. Returns
+    (conn, [], metal, [lift per band]); the caller places band k's blocks at y = lift[k]."""
+    cols, span = [], {}
+    for i, row in enumerate(rows):
+        by = collections.defaultdict(list)
+        for block in row:
+            for p in block.pins:
+                by[p["net"]].append(_band_pin(block, p)[1])
+        cols.append(by)
+        for net in by:
+            span[net] = (span.get(net, (i, i))[0], i)
+    total = collections.Counter(net for by in cols for net, xs in by.items() for _ in xs)
+    multi = [net for net, (lo, hi) in span.items() if hi > lo]
+    column, n_risers = _pack([(span[n][0], span[n][1], n) for n in multi], 1)
+    east = _snap(max(b.x1 for row in rows for b in row) + CORRIDOR0_UM)
+    riser = {net: _snap(east + k * BAND_PITCH_UM) for net, k in column.items()}
+    half = W_PAD_UM / 2.0
+    lift, track_y, y = [], [], 0.0
+    for row, by in zip(rows, cols):
+        wires = [(min(xs) - half, (riser[net] if net in riser else max(xs)) + half, net)
+                 for net, xs in by.items() if total[net] > 1]
+        slot, count = _pack(wires, BAND_SPACE_UM)
+        base = _snap(y - min(b.y0 for b in row))
+        first = _snap(base + max(b.y1 for b in row) + TRUNK_MARGIN_UM)
+        lift.append(base)
+        track_y.append({net: _snap(first + k * BAND_PITCH_UM) for net, k in slot.items()})
+        y = first + max(count - 1, 0) * BAND_PITCH_UM + half + BAND_GAP_UM
+        for b in row:
+            b.y0, b.y1 = b.y0 + base, b.y1 + base
+            for p in b.pins:
+                p["y"] += base
+            b.obstacles = [(plane, net, [(r[0], r[1] + base, r[2], r[3] + base) for r in rects])
+                           for plane, net, rects in b.obstacles]
+
+    blocks = {b.id: b for row in rows for b in row}
+    metal, pins_of = _pin_model(blocks)
+    conn = {net: {"pins": [_ref(p) for p in sorted(pins, key=_xy)], "legs": []} for net, pins in pins_of.items()}
+    ends = collections.defaultdict(list)    # net -> per band, bottom up: (its eastmost end, track y)
+
+    def draw(net, a, b, across):
+        (pa, xa, ja), (pb, xb, jb) = a, b
+        mid = ja + [(xa, across[0][1], H_ROLE), *across[1:-1], (xb, across[-1][1], V_ROLE)] + jb[::-1]
+        leg = _leg(metal, net, pa, pb, mid, W_PAD_UM, V_ROLE, spaced=False)
+        if leg is None:
+            raise PlanError(f"{net}: band channel blocked between {_ref(pa)} and {_ref(pb)}")
+        conn[net]["legs"].append(leg)
+
+    for row, tracks in zip(rows, track_y):
+        by = collections.defaultdict(list)
+        for block in row:
+            for p in block.pins:
+                by[p["net"]].append(_band_pin(block, p))
+        for net in sorted(tracks):
+            pins = sorted(by[net], key=lambda e: e[1])
+            y = tracks[net]
+            for a, b in zip(pins, pins[1:]):
+                draw(net, a, b, [(a[1], y), (b[1], y)])
+            ends[net].append((pins[-1], y))
+    for net in sorted(riser):
+        x = riser[net]
+        for (a, ya), (b, yb) in zip(ends[net], ends[net][1:]):
+            draw(net, a, b, [(a[1], ya), (x, ya, V_ROLE), (x, yb, H_ROLE), (b[1], yb)])
+    return conn, [], metal, lift
+
+
 def plan(blocks, order, rails, y_top):
     """The connectivity plan of a routed cell.
 
@@ -1186,7 +1411,7 @@ def plan(blocks, order, rails, y_top):
         blocks[bid].dense = dense
         if blocks[bid].grid is not None:
             blocks[bid].top_y = y_top + TRUNK_MARGIN_UM + TRACK_UM * DETOUR_START_LEVEL
-        for net, leg in intra(metal, blocks[bid], rails, device_nets):
+        for net, leg in intra(metal, blocks[bid], device_nets):
             conn[net]["legs"].append(leg)
     rejected = []
     for net, leg in finish(metal, blocks, order, inter(metal, blocks, order, pins_of, rails), y_top):
@@ -1194,11 +1419,11 @@ def plan(blocks, order, rails, y_top):
             rejected.append(net)
         else:
             conn[net]["legs"].append(leg)
-    _cover(metal, blocks, order, rails, conn, pins_of, y_top)
+    _cover(metal, blocks, conn, pins_of, y_top)
     return conn, rejected, metal
 
 
-def _cover(metal, blocks, order, rails, conn, pins_of, y_top):
+def _cover(metal, blocks, conn, pins_of, y_top):
     """Every pin sits on at least one leg. A pin the plan leaves out is fair game for the
     router's own nearest-first completion, which happily detours outside the metal2/metal3
     pair -- geometry the rectangle model never sees. An uncovered pin is wired to the

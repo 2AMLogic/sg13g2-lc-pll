@@ -1,0 +1,163 @@
+{
+  "netlist": "cin_probe.cir",
+  "engine": "ngspice",
+  "models": {
+    "pdk": "ihp-sg13g2"
+  },
+  "analysis_steps": [
+    {
+      "name": "op",
+      "analysis": {
+        "kind": "op",
+        "args": ""
+      },
+      "measurements": [
+        {
+          "name": "i_vdd",
+          "expr": "-i(vdd)",
+          "unit": "A"
+        }
+      ]
+    },
+    {
+      "name": "ac5p0",
+      "analysis": {
+        "kind": "ac",
+        "args": "lin 1 5e+09 5e+09"
+      },
+      "measurements": [
+        {
+          "name": "bp",
+          "expr": "imag(-i(vip))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "gp",
+          "expr": "real(-i(vip))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "bn",
+          "expr": "imag(i(vin))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "gn",
+          "expr": "real(i(vin))[0]",
+          "unit": "S"
+        }
+      ]
+    },
+    {
+      "name": "ac5p5",
+      "analysis": {
+        "kind": "ac",
+        "args": "lin 1 5.5e+09 5.5e+09"
+      },
+      "measurements": [
+        {
+          "name": "bp",
+          "expr": "imag(-i(vip))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "gp",
+          "expr": "real(-i(vip))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "bn",
+          "expr": "imag(i(vin))[0]",
+          "unit": "S"
+        },
+        {
+          "name": "gn",
+          "expr": "real(i(vin))[0]",
+          "unit": "S"
+        }
+      ]
+    }
+  ],
+  "corners": {
+    "process": [
+      {
+        "name": "SLOW",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+            "section": "hbt_wcs"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_wcs"
+          }
+        ]
+      },
+      {
+        "name": "TYP",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+            "section": "hbt_typ"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_typ"
+          }
+        ]
+      },
+      {
+        "name": "FAST",
+        "sections": [
+          {
+            "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+            "section": "hbt_bcs"
+          },
+          {
+            "lib": "libs.tech/ngspice/models/cornerRES.lib",
+            "section": "res_bcs"
+          }
+        ]
+      }
+    ],
+    "temperature_c": [
+      -40,
+      27,
+      125
+    ],
+    "params": {
+      "vddv": [
+        2.97,
+        2.97,
+        3.3,
+        3.3,
+        3.63,
+        3.63
+      ],
+      "cctl": [
+        0,
+        1e-15,
+        0,
+        1e-15,
+        0,
+        1e-15
+      ]
+    }
+  },
+  "batch": {
+    "max_units_per_job": 4,
+    "max_concurrent_jobs": 14,
+    "job_timeout_s": 3600
+  },
+  "options": {
+    "timeout_s": 600,
+    "stage_model_inputs": true,
+    "ngspice_init": [
+      "set ngbehavior=hsa",
+      "set numdgt=12"
+    ],
+    "osdi_preload": [
+      "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"
+    ]
+  }
+}

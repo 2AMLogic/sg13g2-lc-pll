@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # Integrated layout check (#35): committed layout/top.gds reproduces, still matches the stream hash
 # manifests/layout.attest.json pins (#257), every committed LVS envelope under layout/lvs/ pins the
-# shipped stream too (#413), holds the pinned VCO unmodified, keep-out intrusions are
-# exactly the recorded VCTRL pin-access ones, top metal keeps clear of the VCO's inductor exclusion
-# markers (#361), and the checks can fail.
+# shipped stream too (#413), and the VCO subtree matches its pin. Check the VCO keep-out,
+# top-metal clearance to the inductor exclusion markers (#361), and the negative controls.
 # Needs .fetched/ (scripts/fetch-vco.sh), klt, a python with `klayout` (default .venv/bin/python; LAYOUT_PY).
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -64,6 +63,14 @@ lvs_fresh_check() {
 expect "integrated loop signals and supplies connect on separate conductors, with VCO ground on VSS" ok \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${G}"
 expect "committed LVS envelopes pin the shipped stream" ok lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}"
+# The checker's own controls (#419) are the 14 synthetic two-report fixtures in
+# scripts/test_lvs_fresh_check.py (#724): a stale or missing pin, and the malformed and empty
+# envelopes, each refused by name. They need only this Python and a scratch directory, so the
+# PDK-free PR harness runs the same file (scripts/ci-harness.sh); here they are one check, and a
+# failure prints the case and the checker's own diagnostic. The scan above is the only place the
+# shipped layout/lvs tree is read.
+expect "LVS freshness fixtures: stale, missing and malformed reports refused by name (14 cases)" ok \
+  "${PY}" -I "${ROOT}/scripts/test_lvs_fresh_check.py"
 
 # layout/gen_integrated.py's digest() is billed as writer-independent, so a KLayout read->write->read
 # of the committed stream -- a clip, a merge, a DRC-prep step, an exported sub-cell -- must digest to
@@ -89,20 +96,16 @@ expect "timestamp-churn fixture builds" ok "${PY}" -I "${ROOT}/scripts/gds_resta
 expect "--write keeps attested bytes on churn, replaces them on a geometry change" ok \
   "${PY}" -I "${ROOT}/scripts/pub_test.py" "${ROOT}" "${G}" "${T}/restamped.gds" "${T}"
 
-# keep-out: the only intrusions are the VCTRL pin-access stack (3 shapes, Metal3/4/5), recorded in layout/README.md
-"${PY}" "${ROOT}/layout/gen_top.py" --out "${T}/b.gds" --forbidden-json "${T}/f.json" >/dev/null 2>&1
-klt keepout-check "${G}" --forbidden "${T}/f.json" --margin 20 --cells vco --format json >"${T}/ko.json" 2>/dev/null
-n="$(jq '[.. | objects | select(has("kind"))] | length' "${T}/ko.json" 2>/dev/null)"
-[ -n "${n}" ] && [ "${n}" = 3 ] && { echo "PASS keep-out: 3 recorded VCTRL intrusions"; pass=$((pass+1)); } \
-  || { echo "FAIL keep-out intrusions = '${n}', expected the 3 recorded VCTRL ones"; bad=$((bad+1)); }
+# No top-level route should enter the VCO keep-out on a forbidden layer.
+expect "generate VCO forbidden-layer set" ok "${PY}" "${ROOT}/layout/gen_top.py" --out "${T}/b.gds" --forbidden-json "${T}/f.json"
+expect "VCO keep-out clean" ok klt keepout-check "${G}" --forbidden "${T}/f.json" --margin 20 --cells vco
 
 # Top metal vs the VCO's inductor exclusion markers (#361). keepout-check is blind to top metal by
 # design: gen_top.py's FORBIDDEN_LAYERS stops at Metal5 because the tank routes VOP/VON are
 # TopMetal1 and the VDDV strap is TopMetal2, so widening it would turn every tank route into a
 # violation. The clearance of the top cell's OWN 126/0 and 134/0 shapes to the markers the VCO
 # itself draws (27/0 IND, 148/0 NoRCX) is therefore asserted directly by scripts/indclear.py, which
-# prints its result on one line; the PASS line quotes it, so the measured minimum distance is
-# recorded -- the same reason the keep-out count above is hand-rolled rather than an expect() "ok".
+# prints the minimum distance on each layer for the PASS line.
 # The success line is the baseline the out-of-tree control below compares against (#373). It is
 # initialised here so that control is still scored when this check fails: under set -u an unassigned
 # BASE_CLEAR aborted the script there and dropped every later case and the tally (#378). Empty
@@ -114,14 +117,28 @@ else
   echo "FAIL ${d}"; bad=$((bad+1))
 fi
 
+expect "router detours when only the wire width enters the keep-out" ok \
+  "${PY}" -I "${ROOT}/scripts/router_keepout_test.py" --grazing-wire
+# #37: a net's text goes on the metal its first wire leaves the base pin on, over a conductor.
+expect "router stamps net texts on a conductor of their metal" ok \
+  "${PY}" -I "${ROOT}/scripts/router_label_test.py"
+# Force all candidate FB legs across the keep-out. Run --write with private output paths.
+expect "NEG --write refuses FB when every candidate enters the keep-out" \
+  'refuse:gen_integrated: FB: no legal route from lcpll_divider\.FB to lcpll_pfd\.FB .*VCO keep-out.*; refusing' \
+  "${PY}" -I "${ROOT}/scripts/router_keepout_test.py" --blocked-feedback "${T}/trapped"
+expect "blocked FB produced no integrated stream or provenance" ok \
+  bash -c '[[ ! -e "$1/build/top.gds" && ! -e "$1/top.gds" && ! -e "$1/provenance.json" ]]' _ "${T}/trapped"
+
 # negative controls. The fixture builder is guarded: a fixture that did not build is a harness
 # failure, not a passing negative control (the script has no set -e; #282).
 "${PY}" -I "${ROOT}/scripts/layout_top_fixtures.py" "${G}" "${T}" || { echo "FAIL fixture generation: negative-control streams did not build (see above)"; bad=$((bad+1)); }
-# #670: the conductor check must refuse both faults it gained -- VCTRL joined to the VCO ground
-# (hence to VSS, through the tie), and the tie itself cut.
+# The conductor check must detect a VCTRL-to-ground short and independent opens at the two VCO pins.
 expect "NEG VCTRL joined to VCO ground (and so VSS) refused" \
   "refuse:conductor-check: VCTRL shares conductor [0-9]+ with a net checked before it; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vctrl_vss.gds"
+expect "NEG cut VCO TopMetal2 tuning connection refused" \
+  "refuse:conductor-check: VCTRL sits on 2 conductors, not one; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vctrl_cut.gds"
 expect "NEG cut VCO ground tie refused" \
   "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/vco_gnd_cut.gds"
@@ -133,13 +150,30 @@ expect "translated VCO ground label with intact tie connects" ok \
 expect "NEG translated VCO ground label with cut tie refused" \
   "refuse:conductor-check: VSS sits on [0-9]+ conductors, not one; refusing" \
   "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/translated_ground_cut.gds"
+# #665: a pin tower pad that reaches a neighbouring leg inside a routed cell joins two of that
+# cell's nets. It is not a DRC violation and the pin probes still pass. The fixture is the pad the
+# router drew at the prescaler's MC pin before it chose the pad per plane.
+expect "NEG pin tower pad joining two prescaler nets refused" \
+  "refuse:conductor-check: lcpll_prescaler conductors are joined at top level: .*MC .*; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/mc_tower_short.gds"
+# #37: a `<metal>/25` text over no `<metal>/0` shape names no net (FB, PSP and VCP were stamped on
+# Metal5 text above stacks that stop at Metal4, and named their nets only through the cells' own pin
+# texts). The fixture moves the top cell's FB text into clear space and keeps every drawn shape.
+expect "NEG top-level net text off its conductor refused" \
+  "refuse:conductor-check: top-level text 'FB' at \([-0-9.]+, [-0-9.]+\) on [0-9]+/25 has no [0-9]+/0 conductor; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/fb_label_floating.gds"
+# The runset attaches a text on the conductor's edge and not one database unit past it.
+expect "top-level net text on its conductor's edge connects" ok \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/psp_label_edge.gds"
+expect "NEG top-level net text one database unit off its conductor refused" \
+  "refuse:conductor-check: top-level text 'PSP' at \([-0-9.]+, [-0-9.]+\) on 50/25 has no 50/0 conductor; refusing" \
+  "${PY}" -I "${ROOT}/scripts/check-top-connectivity.py" "${T}/psp_label_off.gds"
 # Must carry klt's own violation status line (rc=3 detection), not merely exit non-zero: a missing
 # input exits rc=1 with `file not found` and no status line, which bare `refuse` scored as a pass
 # (#282). The status strings are klt's, not this repo's — re-measure if the klt pin moves.
 vco_subtree_check "NEG edited VCO cell detected" "refuse:^status: different" "${T}/edited.gds" "${VCO}"
-klt keepout-check "${T}/intr.gds" --forbidden "${T}/f.json" --margin 20 --cells vco --format json >"${T}/ko2.json" 2>/dev/null
-n2="$(jq '[.. | objects | select(has("kind"))] | length' "${T}/ko2.json" 2>/dev/null)"
-[ "${n2}" = 4 ] && { echo "PASS NEG extra keep-out intruder detected (4)"; pass=$((pass+1)); } || { echo "FAIL NEG intruder count '${n2}'"; bad=$((bad+1)); }
+expect "NEG one extra keep-out intruder detected" 'refuse:^violations: 1$' \
+  klt keepout-check "${T}/intr.gds" --forbidden "${T}/f.json" --margin 20 --cells vco
 # #361: the clearance check must refuse both the intruding and the merely-touching TopMetal2
 # fixtures with its own refusal text, not just a non-zero exit (the refuse:<ERE> rule, #234/#282).
 expect "NEG TopMetal2 intruder into the IND markers refused" \
@@ -216,85 +250,4 @@ expect "committed layout records the pad trim" ok jq -e \
 expect "NEG timestamp-churned stream fails the attestation pin" \
   "refuse:pin-check: .* sha256 [0-9a-f]{64} != attested [0-9a-f]{64}; refusing" \
   pin_check "${T}/restamped.gds"
-
-# #413's own negative controls, on copies under ${T} (tracked evidence untouched): the stale-hash
-# fixture is the issue as found -- one nested report pinning the previous stream's digest while
-# the rest are fresh; the missing-hash fixture is an envelope with the field absent. Each must be
-# refused with the checker's own text, naming the offending file. The string-form control beside
-# them covers the other recorded shape of the layout input: after the 2026-11 refresh every
-# committed report records {"scope":"repo","path":...}, so the report-relative-string branch is
-# exercised by rewriting the top report's input to the equivalent "../top.gds" on a copy -- the
-# exact-match on the success line asserts the rewritten report was still counted: the expected
-# count is the unmodified tree's own count, taken from the same function, so a branch that silently
-# skipped the rewritten report reports one fewer, and a newly committed envelope never breaks the
-# control by changing the inventory size.
-mkdir -p "${T}/lvstale/layout" "${T}/lvsmiss/layout" "${T}/lvsstr/layout"
-cp -r "${ROOT}/layout/lvs" "${T}/lvstale/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsmiss/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsstr/layout/"
-jq '.environment.layout_sha256 = "90fecb47625c46ee680def5c9dd0b8afabb5e15310468f464d1d32fb779c91db"' \
-  "${ROOT}/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json" > "${T}/lvstale/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json"
-jq 'del(.environment.layout_sha256)' \
-  "${ROOT}/layout/lvs/cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json" \
-  > "${T}/lvsmiss/layout/lvs/cells/lcpll_loopfilter/lcpll_loopfilter.lvs.json"
-jq '.layout = "../top.gds"' "${ROOT}/layout/lvs/top.lvs.json" > "${T}/lvsstr/layout/lvs/top.lvs.json"
-expect "NEG stale LVS layout hash refused, report named" \
-  "refuse:lvs-fresh: .*lcpll_cp\.lvs\.json pins layout sha256 90fecb47[0-9a-f]{56} != stream ${LVS_STREAM_SHA}; refusing" \
-  lvs_fresh_check "${T}/lvstale" "${LVS_STREAM_SHA}"
-expect "NEG missing LVS layout hash refused, report named" \
-  "refuse:lvs-fresh: .*lcpll_loopfilter\.lvs\.json records no environment\.layout_sha256; refusing" \
-  lvs_fresh_check "${T}/lvsmiss" "${LVS_STREAM_SHA}"
-base="$(lvs_fresh_check "${ROOT}" "${LVS_STREAM_SHA}" 2>&1)"
-d="$(lvs_fresh_check "${T}/lvsstr" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
-if [ "${rc}" = 0 ] && [ "${d}" = "${base}" ] && [[ "${base}" =~ ^lvs-fresh:\ [1-9][0-9]*\ committed ]]; then
-  echo "PASS LVS input recorded as a report-relative string still resolves and counts"; pass=$((pass+1))
-else
-  echo "FAIL report-relative string form (rc=${rc}): ${d}"; bad=$((bad+1))
-fi
-# #419: each invalid envelope must be refused by name. Appending {} to a report makes its
-# envelope invalid, while adding {} as a separate file must preserve the baseline count.
-mkdir -p "${T}/lvsbad/layout" "${T}/lvsempty/layout" "${T}/lvsws/layout" "${T}/lvsbadtop/layout" "${T}/lvsnonrep/layout"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsbad/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsempty/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsws/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsbadtop/layout/"
-cp -r "${ROOT}/layout/lvs" "${T}/lvsnonrep/layout/"
-printf '{ this is not json' > "${T}/lvsbad/layout/lvs/cells/lcpll_cp/lcpll_cp.lvs.json"
-: > "${T}/lvsempty/layout/lvs/top.lvs.json"
-printf '\n   \n' > "${T}/lvsws/layout/lvs/top.lvs.json"
-bad_top="${T}/lvsbadtop/layout/lvs/top.lvs.json"
-printf '\n{}\n' >> "${bad_top}"
-printf '{}' > "${T}/lvsnonrep/layout/lvs/not-a-report.lvs.json"
-expect "NEG malformed LVS envelope refused as not valid JSON, report named" \
-  "refuse:lvs-fresh: .*lcpll_cp\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbad" "${LVS_STREAM_SHA}"
-expect "NEG empty LVS envelope refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is empty; refusing" \
-  lvs_fresh_check "${T}/lvsempty" "${LVS_STREAM_SHA}"
-expect "NEG whitespace-only LVS envelope refused as empty, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is empty; refusing" \
-  lvs_fresh_check "${T}/lvsws" "${LVS_STREAM_SHA}"
-expect "NEG second JSON value in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing \(Extra data" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-sed -E 's/("schema_version": )([0-9]+)/\10\2/' "${ROOT}/layout/lvs/top.lvs.json" > "${bad_top}"
-expect "NEG leading zero in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-LC_ALL=C sed $'s/"engine": "./"engine": "\xff/' "${ROOT}/layout/lvs/top.lvs.json" > "${bad_top}"
-expect "NEG invalid UTF-8 in an LVS report refused, report named" \
-  "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-  lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-for invalid_number in 01 NaN Infinity -Infinity; do
-  printf '%s\n' "${invalid_number}" > "${bad_top}"
-  expect "NEG standalone ${invalid_number} refused before report discovery" \
-    "refuse:lvs-fresh: .*top\.lvs\.json is not valid JSON; refusing" \
-    lvs_fresh_check "${T}/lvsbadtop" "${LVS_STREAM_SHA}"
-done
-d="$(lvs_fresh_check "${T}/lvsnonrep" "${LVS_STREAM_SHA}" 2>&1)"; rc=$?
-if [ "${rc}" = 0 ] && [ "${d}" = "${base}" ]; then
-  echo "PASS a valid non-report *.lvs.json is skipped without changing the count"; pass=$((pass+1))
-else
-  echo "FAIL non-report envelope changed the result (rc=${rc}): ${d}"; bad=$((bad+1))
-fi
 expect_summary || exit 1

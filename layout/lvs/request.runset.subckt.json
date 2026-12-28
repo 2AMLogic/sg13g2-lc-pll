@@ -6,9 +6,9 @@
     "form": "subckt-call",
     "ideal_passives": {
       "vco": {
-        "RTE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "7.468u"},
-        "RREF": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "79.048u"},
-        "RRE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "15.206u"}
+        "RTE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "7.47u"},
+        "RREF": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "79.05u"},
+        "RRE": {"model": "rppd", "substrate": "VSS", "w": "1.0u", "l": "15.205u"}
       }
     }
   },

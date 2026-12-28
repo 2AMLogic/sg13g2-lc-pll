@@ -11,7 +11,7 @@
 # Stamp pathspec: every bench stamps RECORD_STAMP_PATHS (design sim scripts reuse.lock.json) except where it
 # passes its own list, which must say why in the caller. Known differences:
 #   run-jitter.sh        sim scripts only: method L reads sim/loop-model and the loop-filter json, no design/ file
-#                        and no VCO pin (loop_model.py imports argparse/json/math/sys/pathlib/numpy only).
+#                        and no VCO pin (loop_model.py imports argparse/hashlib/json/math/sys/pathlib and numpy).
 #   run-vco-smoke.sh     does not call record_stamp or rec_dir, so it sets its own ID and REC_DIR: no repo
 #                        stamp, its record ID is the pinned VCO commit from reuse.lock.json, not HEAD, and it
 #                        deliberately ignores RECORD_DIR.

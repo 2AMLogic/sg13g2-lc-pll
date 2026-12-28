@@ -23,7 +23,7 @@ and the evidence lives in `sim/*/records/`, `layout/` and `spec/decision-records
 | 1 Design sources | met | `manifests/design-sources.attest.json` |
 | 2 Layout | met | `layout/top.gds`, `manifests/layout.attest.json` |
 | 3 DRC clean | met | `layout/drc/top.drc.json`, clean for the layers the deck covers ([`layout/drc/README.md`](layout/drc/README.md)) |
-| 4 LVS clean | unmet | both top-level reports are `mismatch`. Per cell, the PFD, charge pump and loop filter match their own subcircuit; the lock detector pairs 39 of 40 devices (#677); the divider and prescaler are not routed (#665). [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
+| 4 LVS clean | unmet | both top-level reports are `mismatch`. All six loop cells match their own subcircuit. At the top level 1,032 of 1,033 devices pair; the PDK runset reads the VCO's mirrored inductor reversed (`sg13g2-vco#62`), and five port-name findings follow it: four are sub-cell pin texts joining the top-level names in the flat runset compare (`klayout-tools#10608`), one is the VCO's inductor text. [`layout/lvs/README.md`](layout/lvs/README.md); #37 |
 | 5 Corner verification | unmet | `partial_coverage`: rows 5 and 6 are declared without a gap; rows 1, 7 (upper edge), 8, 9, 10 and 11 are declared gaps in `manifests/sg13g2-lc-pll.json`; #39, #86, #97 |
 | 6 Monte Carlo | unmet | `check_failed`: the charge-pump campaign fails row 7's 2 % mismatch limit ([`sim/cp-mc/README.md`](sim/cp-mc/README.md)); no open issue owns it (question 3) |
 | 7 Post-layout | unmet | no `klt pex` run; #41 |
@@ -39,7 +39,7 @@ Spec gates ([`spec/target-spec.md`](spec/target-spec.md) §Gates):
   capacitance unprobed. The current prescaler (`add4d3b3`) still needs a load probe.
   [DR-006 probe history](spec/decision-records/DR-006-clock-output-swing-and-load.md).
 - **G3** closed by DR-002. **G5** re-graded at 50 MHz (`sim/pfd/records/`,
-  `sim/lock-detector/records/`). **G8** recorded in [`layout/README.md`](layout/README.md).
+  `sim/lock-detector/records/`). **G8** has zero forbidden-layer intrusions after the TopMetal2 VCTRL route (#37). [Keep-out record](layout/README.md#vctrl-on-the-vcos-topmetal2-pin-37-2026-12-23).
 - **G2 open, and it is the largest finding in the repo.** With the prescaler on the tank, the pinned
   VCO oscillates at 3.670-4.327 GHz in the latest C-grid record
   (`sim/corner-verification/vco-prescaler-load/records/20261202-ramp125-stage2.md`): 0 of 36 loaded
@@ -68,16 +68,15 @@ Design findings that are open:
   the 11.0 fF estimate. The edge pins from `sg13g2-vco#420` have been available since #670
   and await adoption. The spec §6 Q1 buffer decision remains open.
   [Floorplan estimate](layout/tank-floorplan-2026-11-20.md).
-- **Three keep-out intrusions, all the VCTRL pin-access stack.** The pinned stream now carries a
-  TopMetal2 VCTRL pin; moving the route onto it is part of #37 ([`layout/README.md`](layout/README.md)).
 - **The VCO pin is `sg13g2-vco@bbed39f`** (`reuse.lock.json`, bumped by #670), with the VCO ground
   tied at the top level. Its smoke run fails on the pinned `ngspice-47` (#567,
   `sim/vco-smoke/records/20261221-100810-bbed39f.md`); this is a toolchain record, not a loop result.
 
 ## Now
 
-1. **Route the remaining loop cells and LVS each against its own subcircuit** (#665, very important).
-   PR #678 channel-routed the PFD and lock detector; the divider and prescaler are still placement-only.
+1. **Route the remaining loop cells and LVS each against its own subcircuit** (#665, closed).
+   All six loop cells are routed, and each has a per-cell LVS `match`
+   ([cell table](layout/README.md)).
 2. **Resolve the lock detector's pull-up resistor body connection** (#677): the adopted netlist puts
    it on `sub!`, the layout on `VSS`, which is the one device the lock detector's LVS does not pair.
 3. **Divide by 100 at every stage-2 corner** (#97). PR #676 shortens the modulus-control path and
@@ -87,8 +86,11 @@ Design findings that are open:
 
 ## Next
 
-- **Top-level LVS match** (#37): after #665 and #677; includes moving VCTRL onto its TopMetal2 pin.
-  The blockers #37 cited (#670, `klayout-tools#5406`) are closed; #665 is the one still open.
+- **Top-level LVS match** (#37): waits on `sg13g2-vco#62`, where the VCO's own layout meets the same
+  inductor-order limit of the PDK runset, and on `klayout-tools#10608`, a top-only label scope for
+  the runset engine. The top-level net texts sit on their conductors; four of the five strict
+  port names are sub-cell pin texts joining the top-level names, the fifth is the VCO's inductor
+  text.
 - **ERC supply spec graded for item 11** (#38) and **PEX delta** (#41): after #37. #41 is also the
   first extracted number for the tank-node load.
 - **Row 11 C-grid envelope** (part of #39): after #97, and a loop-power rerun with the changed divider.

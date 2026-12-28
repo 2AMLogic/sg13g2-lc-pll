@@ -14,6 +14,7 @@ Needs the `klayout` Python module and the same inputs as gen_top.py / gen_cells.
 
 Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are #36/#37/#41):
   - tank nets VOP/VON (VCO OUTP/OUTN -> prescaler INP/INN): single-layer TopMetal1 (126/0), 2 um wide.
+  - VCTRL: TopVia2 at the loop-filter pin, then TopMetal2 to the VCO tuning pin.
   - other inter-block signal nets: Metal5 horizontal / Metal4 vertical, 1 um wide.
   - supplies (#344): VDD and VSS are stars from a labelled top-level landing pad on the south edge
     (Metal5 horizontal / Metal4 vertical, 1 um wide) reaching every block cell's supply port and the
@@ -29,13 +30,18 @@ Routing is a placement-level global route, not a signoff route (DRC/LVS/PEX are 
   - every endpoint gets a via stack from the pin's layer to the route layer. A landing's via tower
     is drawn once; a signal star's base-pin stack is still drawn per leg, and a leg's collision
     check excludes only shapes this generator drew for the same net (never cell internals).
+  - a net's text goes on the metal its first wire leaves the base pin on, over a conductor of
+    that metal. A text over no conductor names no net, and the build refuses one.
   - every route polygon is checked against all other geometry on its layer (the VCO, the cells, earlier
     routes); a net whose pin-access stack or wire overlaps foreign geometry is recorded in the route
     record as `collisions`, never silently accepted. Paths are chosen collision-free where one exists.
     Nothing is left unrouted (`not_routed` is empty): the VCO ground tie landed in #670.
+  - on legs without a VCO endpoint, forbidden-layer wires and pads must also clear the VCO
+    keep-out. This includes landing towers. An unroutable leg stops the build before publication.
 """
 import argparse
 import json
+import math
 import os
 import shutil
 import subprocess
@@ -63,9 +69,12 @@ VIAS = [19, 29, 49, 66, 125, 133]       # Via1, Via2, Via3, Via4, TopVia1, TopVi
 VIA_UM = [0.19, 0.19, 0.19, 0.19, 0.42, 0.9]
 PAD_UM = [0.7, 0.7, 0.7, 0.7, 0.7, 2.0, 4.0]
 LEVEL = {m[1]: i for i, m in enumerate(METALS)}
+KEEPOUT_LAYERS = {gen_top.LAYERS[name] for name in gen_top.FORBIDDEN_LAYERS}
 W_TANK, W_SIG = 2.0, 1.0              # TopMetal1 minimum width; Metal4/5 signal width
-W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 VDDV strap
+W_SUP, W_TM2 = 1.0, 4.0               # Metal4/5 supply width (divider M/A pin pitch 1.74 um); TopMetal2 straps
 CELL_PIN_PAD_UM = 0.42                  # via-tower pad at a routed-cell pin: the cell's own pad size
+CELL_PLANES = (10, 30)                  # the cell planners' routing planes: Metal2 and Metal3
+CELL_PIN_SPACE_UM = common.routing.SPACE_UM   # what a cell planner keeps clear around a pin's pad
 CHAN_STEP = 20.0
 SPAN_UM = 200.0                       # channel search reaches this far outside an endpoint pair's bbox
 M1B_SP_UM = 0.18                      # native M1.b Metal1 spacing; the pad trim keeps this to foreign Metal1
@@ -82,14 +91,19 @@ M1B_SP_UM = 0.18                      # native M1.b Metal1 spacing; the pad trim
 PRESC_TOP_Y = -133.0
 PLACE = {
     "lcpll_prescaler": ("M0", (-123.87, PRESC_TOP_Y)),
-    "lcpll_divider": ("R0", (445.0, -310.0)),
-    "lcpll_loopfilter": ("R0", (-440.0, -430.0)),
+    # The banded divider is 245 x 422 um. Keep all of it, and so every pin its routes leave from,
+    # south of the VCO keep-out (bottom edge y = -126.03), and 10 um east of the loop filter.
+    "lcpll_divider": ("R0", (455.0, -560.0)),
+    # The prescaler trunks reach y = -298.48. Keep the filter, its landings and
+    # the lock detector on the shelves below them.
+    "lcpll_loopfilter": ("R0", (-440.0, -495.0)),
     # The single-row PFD fits above the charge pump. Keep the wider lock detector
     # south of the loop filter and the external landing towers.
     "lcpll_pfd": ("R0", (-440.0, -175.0)),
     "lcpll_cp": ("R0", (-380.0, -230.0)),
-    "lcpll_lockdet": ("R0", (-185.0, -550.0)),
+    "lcpll_lockdet": ("R0", (-185.0, -615.0)),
 }
+PSP_FLOOR_Y = -300.0                    # between the prescaler (bottom -298.48) and the loop filter (top -308.77)
 # net -> list of (cell, port).
 NETS = {
     "VOP": [("vco", "OUTP"), ("lcpll_prescaler", "INP")],
@@ -111,7 +125,7 @@ ROUTED_CELLS = frozenset(declared_routed())
 # Top-level landings: labelled pads on the south edge, 20 um below the loop-filter bottom edge
 # (the lowest placed geometry). One landing per pll_top external supply/signal port; each is the
 # star base of its net, so no two endpoints of a net share conductor except at the landing itself.
-LAND_Y = -450.0
+LAND_Y = -515.0
 LANDING_X = {"REF": -420.0, "IREFCP": -320.0, "VSS": -220.0, "VDD": -120.0, "VDDV": 0.0, "LOCK": 120.0}
 # XDIV tie-offs in design/netlist/pll_top.spice: M0 M1 M2 M3 = VSS VSS VDD VDD, A0 A1 A2 = VSS VSS VDD.
 DIV_TIES = {"M0": "VSS", "M1": "VSS", "M2": "VDD", "M3": "VDD", "A0": "VSS", "A1": "VSS", "A2": "VDD"}
@@ -134,23 +148,9 @@ TM2_LANDINGS = ("VDDV", "VSS")
 VSS_TIE_SOUTH_UM = 20.0   # how far below the landings the tie crosses the VDDV landing column
 VCO_GND = "VCO_GND"       # routes key: a second strap of net VSS, recorded apart from its supply star
 
-# VCO ports this generator attaches to by more than one label: port -> layer of the one it takes.
-# The pinned stream names `0` on Metal1 (8/25) and TopMetal2 (134/25), and `VCTRL` on TopMetal2 and
-# Metal3 (30/25); `pins()` keeps the first label per name in layer order, which a re-save or a new
-# pin moves. The ground tie takes the TopMetal2 landing; VCTRL keeps its Metal3 pin, so its route
-# and the keep-out record are unchanged. OUTP/OUTN keep their core pads (#345), the first of their
-# two same-layer labels in the stream; the bbox-edge pins of sg13g2-vco#420 are not adopted here.
-VCO_PIN_LAYER = {"0": 134, "VCTRL": 30}
-
-# VCTRL keeps the path it had before the VCO pin bump (#670): fixed here, not searched. On the bumped
-# stream the least-collision search ties that path with one that runs the Metal5 leg east from the
-# loop filter's VCTRL pin along the pin's own row, over the filter's VSS cap plate on the same
-# layer -- a VCTRL-VSS short the overlap count cannot tell from a same-net pad (three overlapping
-# polygons either way) -- and takes that one. Moving VCTRL onto the VCO's TopMetal2 pin is #37's.
-def vctrl_path(p, q):
-    """p -> one channel east of p -> q's row -> q: the channel one CHAN_STEP east of the loop-filter pin."""
-    x = p[0] + CHAN_STEP
-    return [p, (x, p[1]), (x, q[1]), q]
+# Select the exposed TopMetal2 landings explicitly. Both nets also have lower-metal
+# labels in the VCO. OUTP/OUTN keep the core pads used for the tank routes.
+VCO_PIN_LAYER = {"0": 134, "VCTRL": 134}
 
 # net -> {"mode", "ends"}: ends[0] is the landing anchor; the rest are star endpoints.
 SUPPLY_NETS = {
@@ -182,6 +182,7 @@ FINAL_HORIZONTAL = {
 # Drop to the PFD supplies and lock detector on Metal4. A horizontal approach
 # would traverse other pin towers or leave too little Metal5 spacing.
 FINAL_VERTICAL = {
+    ("VSS", "lcpll_prescaler", "VSS"),  # the horizontal approach grazes both tank-input towers
     ("VDD", "lcpll_pfd", "VDD"),
     ("VSS", "lcpll_pfd", "VSS"),
     ("VDD", "lcpll_lockdet", "VDD"),
@@ -273,21 +274,30 @@ def wire(dbu, a, b, w):
     return db.Box(round((x0 - w / 2) / dbu), round((y0 - w / 2) / dbu), round((x1 + w / 2) / dbu), round((y1 + w / 2) / dbu))
 
 
-def stack(dbu, pt, lo, hi, cell_pin=False):
+def tall_pad(dbu, pt):
+    """A routed-cell pin's tower pad: the cell's own pad width, and one pad taller toward +y."""
+    h = CELL_PIN_PAD_UM / 2.0
+    return db.Box(round((pt[0] - h) / dbu), round((pt[1] - h) / dbu),
+                  round((pt[0] + h) / dbu), round((pt[1] + 3 * h) / dbu))
+
+
+def stack(dbu, pt, lo, hi, cell_pin=False, square=()):
     """Shapes {layer: [Box]} for a via stack at pt from metal level lo to hi (indices into
     METALS). `cell_pin` (#343): the endpoint is a pin inside a routed loop-block cell, whose
     own routing already lands 0.42 um pads there -- a wider tower pad would notch against
-    the neighbouring nets' pads in the same row, so the tower matches the cell's pad size."""
+    the neighbouring nets' pads in the same row, so the tower matches the cell's pad size.
+    `square` (#665): the layers on which that pad stays the cell's own square, because the
+    tall one would reach another net's metal there (Router.square_planes)."""
     shapes = {}
     for lv in range(lo, hi + 1):
-        if cell_pin and lv < 5:
+        # TopVia1 needs the full Metal5 enclosure at each tank input.
+        if cell_pin and lv < 5 and not (lv == 4 and hi >= 5):
             # tall, not wide: it reaches the cell's own escape metal above the pin (the
             # router lands a same-net stub there, and a square pad 0.15 um short of it is a
             # notch), while keeping the pin row's 0.5 um pad pitch to neighbouring nets
-            h = CELL_PIN_PAD_UM / 2.0
-            shapes.setdefault(METALS[lv][1], []).append(
-                db.Box(round((pt[0] - h) / dbu), round((pt[1] - h) / dbu),
-                       round((pt[0] + h) / dbu), round((pt[1] + 3 * h) / dbu)))
+            pad = (box(dbu, pt[0], pt[1], CELL_PIN_PAD_UM, CELL_PIN_PAD_UM) if METALS[lv][1] in square
+                   else tall_pad(dbu, pt))
+            shapes.setdefault(METALS[lv][1], []).append(pad)
         else:
             shapes.setdefault(METALS[lv][1], []).append(box(dbu, pt[0], pt[1], PAD_UM[lv], PAD_UM[lv]))
         if lv < hi:
@@ -378,6 +388,25 @@ def to_region(boxes):
     return r.merged()
 
 
+def unattached_texts(ly, top):
+    """Top-level metal texts with no `<layer>/0` conductor of the top cell under them, one
+    description each. The runset attaches a `<layer>/25` text to conductor at its point, edge
+    included, so such a text names no net and the net keeps only the pin texts of the cells on
+    it. `Texts.not_interacting` is that rule; a box around the point would accept a text up to
+    its half-width off the conductor."""
+    floating = []
+    for li in ly.layer_indexes():
+        info = ly.get_info(li)
+        if info.datatype != 25 or info.layer not in LEVEL:
+            continue
+        metal = db.Region(top.shapes(ly.layer(info.layer, 0)))
+        for t in db.Texts(top.shapes(li)).not_interacting(metal).each():
+            p = t.trans.disp
+            floating.append(f"text '{t.string}' at ({p.x * ly.dbu:.3f}, {p.y * ly.dbu:.3f}) um on "
+                            f"{info.layer}/25 has no {info.layer}/0 conductor under it")
+    return floating
+
+
 # TopMetal1 over substrate, IHP-Open-PDK libs.tech/magic/ihp-sg13g2-extract.tech (metal6 = TopMetal1):
 # defaultareacap 5.649 aF/um^2, defaultperimeter 37.383 aF/um.
 TM1_AREA_AF_UM2, TM1_PERIM_AF_UM = 5.649, 37.383
@@ -402,22 +431,18 @@ def tank_estimate(routes):
     }
 
 
-def parse_prescaler_origin(ap, a):
-    """Validate --prescaler-origin (#345) and return the trial (TRANSFORM, (x, y)), or None."""
-    if not a.prescaler_origin:
-        return None
-    parts = a.prescaler_origin.split(",")
+def trial_origin(value):
+    """argparse type for an evaluation-only (transform, (x, y)) placement."""
+    parts = value.split(",")
     if len(parts) != 3 or parts[0] not in ("R0", "M0"):
-        ap.error("--prescaler-origin wants TRANSFORM,X,Y with TRANSFORM R0 or M0, "
-                 f"got {a.prescaler_origin!r}")
+        raise argparse.ArgumentTypeError(f"expected TRANSFORM,X,Y with TRANSFORM R0 or M0, got {value!r}")
     try:
-        trial = (parts[0], (float(parts[1]), float(parts[2])))
+        origin = (float(parts[1]), float(parts[2]))
     except ValueError:
-        ap.error(f"--prescaler-origin coordinates are not numbers: {a.prescaler_origin!r}")
-    if a.write:
-        ap.error("--prescaler-origin is evaluation-only and refuses --write; "
-                 "to adopt a placement, edit PLACE in this file")
-    return trial
+        raise argparse.ArgumentTypeError(f"coordinates are not numbers: {value!r}") from None
+    if not all(math.isfinite(v) for v in origin):
+        raise argparse.ArgumentTypeError(f"coordinates must be finite: {value!r}")
+    return parts[0], origin
 
 
 def layer_collisions(dbu, bs, obs, pins_on_layer):
@@ -440,8 +465,10 @@ class Router:
     for the same net are excluded -- never geometry inside the placed cells (the generator is not
     net-aware there; #37 decides those overlaps)."""
 
-    def __init__(self, ly, top, pin_tab):
+    def __init__(self, ly, top, pin_tab, vco):
         self.ly, self.top, self.pin_tab, self.dbu = ly, top, pin_tab, ly.dbu
+        # gen_top places the VCO at the identity. Match klt keepout-check's bbox + margin in dbu.
+        self.keepout = vco.bbox().enlarged(round(gen_top.KEEPOUT_UM / ly.dbu))
         self.routes, self.collisions_total, self.added = {}, 0, {}
         self.added_net = {}
         self.net_label_cache = {}
@@ -458,6 +485,32 @@ class Router:
 
     def lidx(self, l):
         return self.ly.layer(l, 0)
+
+    def enters_keepout(self, shapes):
+        """Router boxes are on drawing purpose /0. Edge contact has zero area and is legal."""
+        return any(self.keepout.overlaps(b) for layer, boxes in shapes.items()
+                   if (layer, 0) in KEEPOUT_LAYERS for b in boxes)
+
+    def square_planes(self, pt, net, obs_cache):
+        """The cell routing planes on which a routed-cell pin's tall tower pad would come within
+        the planner's spacing of metal that is not the pin's own, where the square pad does not.
+
+        A cell planner keeps other nets' legs clear of a terminal's 0.42 um square pad and of
+        nothing beyond it. The tall pad's second half reaches 0.42 um further toward +y in this
+        frame -- the cell's -y when the cell is placed mirrored -- where a neighbouring track may
+        run at exactly that spacing. Overlapping it joins two nets and is not a DRC violation.
+        Metal that touches the pin's own square is the pin's net; everything else is not."""
+        dbu, out = self.dbu, []
+        grow = round(CELL_PIN_SPACE_UM / dbu) - 1
+        pin = db.Region(box(dbu, pt[0], pt[1], CELL_PIN_PAD_UM, CELL_PIN_PAD_UM))
+        tall = db.Region(tall_pad(dbu, pt))
+        for k in CELL_PLANES:
+            if k not in obs_cache:
+                obs_cache[k] = self.foreign(k, net)
+            other = obs_cache[k].interacting(tall.sized(grow)).not_interacting(pin)
+            if other.count() > other.interacting(pin.sized(grow)).count():
+                out.append(k)
+        return out
 
     def foreign(self, k, net):
         """Obstacle geometry on layer `k`: everything placed so far (VCO, cells, ring, fill)."""
@@ -506,12 +559,15 @@ class Router:
         `path` (#670) fixes the one Manhattan path of a single-leg star whose route is set by the
         floorplan rather than searched; it is collision-checked like any other. `key` files the
         record under `routes[key]` (a second strap of a net routed elsewhere), and `label=False`
-        stamps no net text (that net's landing already carries it)."""
+        stamps no net text (that net's landing already carries it). The net's text goes on the
+        metal of the first leg's first segment (`rec["label_layer"]`) when the base carries a
+        stack, since that is the highest metal drawn there; a landing's text stays on Metal5."""
         dbu, top, ly = self.dbu, self.top, self.ly
         rec = {"pins": [], "segments": [], "length_um": 0.0, "collisions": []}
         if key is not None:
             rec["net"] = net
         total = 0.0
+        base_exit = None
         for cell, port, l, pt in ends:
             rec["pins"].append({"cell": cell, "port": port, "layer": l, "x_um": pt[0], "y_um": pt[1]})
         for cell, port, l, pt in ends[1:]:
@@ -519,14 +575,23 @@ class Router:
             p, q = pa[1], pb[1]
             best = None
             obs_cache = {}
+            square = {}
             for pts in ([path] if path is not None else candidates(p, q, span)):
                 if (net, cell, port) in FINAL_HORIZONTAL and abs(pts[-1][0] - pts[-2][0]) < 1e-9:
                     continue  # forced horizontal approach: skip vertical-final candidates
                 if (net, cell, port) in FINAL_VERTICAL and abs(pts[-1][1] - pts[-2][1]) < 1e-9:
                     continue  # forced vertical approach: skip horizontal-final candidates
-                # M0 shares the INN column and INP is west on its row.
-                # Only a Metal5 approach from the east clears both towers.
+                # INP is west of INN on the same row: only a Metal5 approach from the east
+                # clears INP's tower.
                 if (net, cell, port) == ("PSN", "lcpll_divider", "INN") and pts[-2][0] <= pt[0]:
+                    continue
+                # The divider's inputs are on its south band, below the loop filter's top edge
+                # (y = -308.77). West of the divider, PSP's Metal4 stays above PSP_FLOOR_Y, in the
+                # shelf under the prescaler, and drops to INP over the divider itself: a drop at
+                # the prescaler's own column would cross the whole filter.
+                if (net, cell, port) == ("PSP", "lcpll_divider", "INP") and any(
+                        abs(a[0] - b[0]) < 1e-9 and a[0] < PLACE[cell][1][0] and min(a[1], b[1]) < PSP_FLOOR_Y
+                        for a, b in zip(pts, pts[1:])):
                     continue
                 shapes, levels = path_shapes(dbu, pts, tank, width, tm2)
                 # endpoint stacks
@@ -537,17 +602,21 @@ class Router:
                 else:
                     end_levels = [levels[0], levels[-1]]
                 st = {}
-                pin_lvls = [(cell, pb, end_levels[1])]
+                pin_lvls = [(cell, port, pb, end_levels[1])]
                 if stack_at_base:
-                    pin_lvls.insert(0, (ends[0][0], pa, end_levels[0]))
-                for owner, (lay, ptx), lv in pin_lvls:
+                    pin_lvls.insert(0, (ends[0][0], ends[0][1], pa, end_levels[0]))
+                for owner, oport, (lay, ptx), lv in pin_lvls:
                     pl = LEVEL[lay]
-                    for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv),
-                                       cell_pin=owner in ROUTED_CELLS).items():
+                    if owner in ROUTED_CELLS and (owner, oport) not in square:
+                        square[owner, oport] = self.square_planes(ptx, net, obs_cache)
+                    for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv), cell_pin=owner in ROUTED_CELLS,
+                                       square=square.get((owner, oport), ())).items():
                         st.setdefault(k, []).extend(v)
                 allshapes = {k: list(v) for k, v in shapes.items()}
                 for k, v in st.items():
                     allshapes.setdefault(k, []).extend(v)
+                if ends[0][0] != "vco" and cell != "vco" and self.enters_keepout(allshapes):
+                    continue
                 # collision check against existing geometry on each layer, excluding the pin's own polygon
                 bad = 0
                 for k, bs in allshapes.items():
@@ -556,10 +625,15 @@ class Router:
                     bad += layer_collisions(dbu, bs, obs_cache[k],
                                             [pt2 for (lay, pt2) in (pa, pb) if lay == k]).count()
                 if best is None or bad < best[0]:
-                    best = (bad, pts, allshapes)
+                    best = (bad, pts, allshapes, None if levels is None else levels[0])
                 if bad == 0:
                     break
-            bad, pts, allshapes = best
+            if best is None:
+                sys.exit(f"gen_integrated: {net}: no legal route from {ends[0][0]}.{ends[0][1]} "
+                         f"to {cell}.{port} satisfies the approach constraints and VCO keep-out; refusing")
+            bad, pts, allshapes, exit_level = best
+            if base_exit is None:
+                base_exit = exit_level
             if os.environ.get("LAYOUT_DEBUG_COLLISIONS"):
                 for k, bs in allshapes.items():
                     if k not in obs_cache:
@@ -577,6 +651,10 @@ class Router:
             if bad:
                 rec["collisions"].append({"to": f"{cell}.{port}", "overlapping_polygons": bad})
                 self.collisions_total += bad
+            for (owner, oport), planes in sorted(square.items()):
+                entry = {"pin": f"{owner}.{oport}", "layers": planes}
+                if planes and entry not in rec.setdefault("square_pin_pads", []):
+                    rec["square_pin_pads"].append(entry)
         rec["length_um"] = round(total, 3)
         if tank:
             rec["layers"] = "TopMetal1 (126/0), width %.1f um" % W_TANK
@@ -587,14 +665,22 @@ class Router:
         self.routes[key or net] = rec
         if not label:
             return rec
-        # label the net on the route
-        l0 = 126 if tank else 67
+        # label the net where its route leaves the base pin, on a metal drawn there: a signal
+        # star's base stack rises only to its first leg's exit metal (Metal4 for a vertical first
+        # segment, Metal5 for a horizontal one), a landing tower always carries Metal5
+        if tank:
+            l0 = 126
+        elif tm2:
+            l0 = base_pin[0]  # VCTRL starts on TopMetal1, VDDV on the Metal5 landing
+        else:
+            l0 = METALS[base_exit][1] if stack_at_base else 67
         p0 = rec["segments"][0]["path_um"][0]
         top.shapes(ly.layer(l0, 25)).insert(db.Text(f"{net}", round(p0[0] / dbu), round(p0[1] / dbu)))
+        rec["label_layer"] = f"{l0}/25"
         return rec
 
 
-def route_all(r, vco):
+def route_all(r):
     """Signal nets first, then the supplies and external pins (#344), into the Router `r`."""
     dbu = r.dbu
     for net, ends in sorted(NETS.items(), key=lambda kv: (kv[0] not in TANK, kv[0])):
@@ -602,19 +688,19 @@ def route_all(r, vco):
         # connect first end to each other end (star from the first pin); UP/DN have three pins
         base_pin = r.gpin(*ends[0])
         resolved = [(c, p, *r.gpin(c, p)) for c, p in ends]
-        r.star(net, base_pin, resolved, W_SIG, tank=tank,
-               path=None if net != "VCTRL" else vctrl_path(base_pin[1], resolved[-1][3]))
+        r.star(net, base_pin, resolved, W_SIG, tank=tank, tm2=(net == "VCTRL"))
 
     # ---- supplies and external pins (#344) ----------------------------------------------
     # One labelled landing tower per pll_top external port on the south edge, 20 um below the
     # loop filter (the lowest placed geometry): a full Metal1..Metal5 via tower (VDDV and VSS:
     # ..TopMetal2) with the net's text on 67/25, drawn once, then a star from it.
-    vco_bb = vco.bbox()
-    ring_south_y = round(((vco_bb.bottom * dbu) - gen_top.KEEPOUT_UM - gen_top.RING_GAP_UM
-                          - gen_top.RING_W_UM / 2), 3)
+    ring_south_y = round(r.keepout.bottom * dbu - gen_top.RING_GAP_UM - gen_top.RING_W_UM / 2, 3)
     for net in list(EXT_NETS) + list(SUPPLY_NETS):
         x = LANDING_X[net]
-        r.commit(net, stack(dbu, (x, LAND_Y), 0, 6 if net in TM2_LANDINGS else 4))
+        tower = stack(dbu, (x, LAND_Y), 0, 6 if net in TM2_LANDINGS else 4)
+        if r.enters_keepout(tower):
+            sys.exit(f"gen_integrated: {net} landing tower enters VCO keep-out; refusing")
+        r.commit(net, tower)
     # VSS also ties the top-level p+ guard ring (the substrate tap this top draws): a stack on the
     # ring's south-arm Metal1, outside the keep-out (bbox + KEEPOUT_UM + RING_GAP_UM).
     ring_pin = (8, (RING_TIE_X, ring_south_y))
@@ -762,20 +848,24 @@ def build_provenance(a, r, ring_south_y, klayout_module, dg, out, fill_removed,
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--vco", default=os.path.join(ROOT, ".fetched/sg13g2-vco/layout/vco.gds"))
-    ap.add_argument("--prescaler-origin", metavar="TRANSFORM,X,Y",
-                    help="try one floorplan (#345): override the lcpll_prescaler placement, "
-                         "e.g. M0,-291.2,-132.5. Evaluation only -- regenerates "
-                         "layout/build/top.gds and prints the route summary and tank estimate, "
-                         "but never writes layout/top.gds or layout/provenance.json and skips "
-                         "the --check digest comparison (a trial placement is expected to differ).")
+    placements = ap.add_mutually_exclusive_group()
+    for block in ("prescaler", "divider"):
+        placements.add_argument(f"--{block}-origin", metavar="TRANSFORM,X,Y", type=trial_origin,
+                                help=f"try an R0 or M0 placement for lcpll_{block}. Writes "
+                                     "layout/build/top.gds and prints routes and tank estimate. "
+                                     "Evaluation only. Incompatible with --write.")
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--write", action="store_true")
     mode.add_argument("--check", action="store_true")
     a = ap.parse_args()
 
-    trial = parse_prescaler_origin(ap, a)
+    trial = a.prescaler_origin or a.divider_origin
     if trial:
-        PLACE["lcpll_prescaler"] = trial
+        block = "prescaler" if a.prescaler_origin else "divider"
+        if a.write:
+            ap.error(f"--{block}-origin is evaluation-only and refuses --write; "
+                     "to adopt a placement, edit PLACE in this file")
+        PLACE[f"lcpll_{block}"] = trial
 
     os.makedirs(BUILD, exist_ok=True)
     base = os.path.join(BUILD, "lc_pll_base.gds")
@@ -800,10 +890,13 @@ def main():
         pin_tab[name] = pins(ly, c)
         top.insert(db.DCellInstArray(c.cell_index(), trans_of(code, org)))
 
-    r = Router(ly, top, pin_tab)
-    ring_south_y = route_all(r, vco)
+    r = Router(ly, top, pin_tab, vco)
+    ring_south_y = route_all(r)
     notch_fill, pads_trimmed, pads_below_via = trim_and_fill_m1_pads(r)
     fill_removed = clear_filler_under_routes(r)
+    floating = unattached_texts(ly, top)
+    if floating:
+        sys.exit("gen_integrated: " + "; ".join(floating) + "; refusing")
     routes, collisions_total, added = r.routes, r.collisions_total, r.added
 
     # Always produce the fresh stream under layout/build/; --write then publishes it to
@@ -813,7 +906,7 @@ def main():
     chk = db.Layout()
     chk.read(build_gds)
     dg = common.digest(chk, chk.cell(TOP))
-    # A --prescaler-origin trial never publishes and never compares: its geometry is expected to
+    # A placement trial never publishes and never compares: its geometry is expected to
     # differ from the committed record (that difference is the measurement).
     replaced = publish_stream(build_gds, OUT_GDS, dg) if (a.write and trial is None) else None
     # output.sha256 is the hash of the stream as it sits on disk at output.path.

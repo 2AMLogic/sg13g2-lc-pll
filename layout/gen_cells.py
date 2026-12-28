@@ -6,7 +6,7 @@
 Needs the `klayout` Python module, `klt`, and an IHP-SG13G2 PDK that klt can resolve
 (~/share/pdk/ihp-sg13g2). --write rewrites the provenance file; --check regenerates and exits 1
 if any cell's geometry digest, area, unit count or netlist hash differs from the committed file,
-or if a declared routed cell's fresh routing record is not complete (cells/routing_contract.py).
+or if a declared cell's fresh routing record is not complete (cells/routing_contract.py).
 """
 import argparse
 import json
@@ -20,15 +20,14 @@ from cells import common, prescaler  # noqa: E402
 from cells.routing_contract import TABLE, records_by_cell, routing_problems  # noqa: E402
 
 
-def _table_block(cell, subckt, netlist, route):
-    return lambda out_dir: common.build_block(cell, subckt, os.path.join(common.ROOT, netlist),
-                                              out_dir, route=route)
+def _table_block(cell, subckt, netlist):
+    return lambda out_dir: common.build_block(cell, subckt, os.path.join(common.ROOT, netlist), out_dir)
 
 
 # Order matters: it fixes the order of cells in layout/cells.provenance.json.
 # prescaler keeps its own module (input_first placement of the tank-loading INP/INN group).
 BLOCKS = {prescaler.CELL: prescaler.generate}
-BLOCKS.update({c: _table_block(c, s, n, r) for c, s, n, r in TABLE})
+BLOCKS.update({c: _table_block(c, s, n) for c, s, n in TABLE})
 PROV = os.path.join(common.ROOT, "layout", "cells.provenance.json")
 
 
@@ -129,7 +128,7 @@ def main():
                     detail = f" ({note})" if k in ("geometry_sha256", "area_um2") else ""
                     print(f"gen_cells: MISMATCH {r['cell']}.{k}: recorded {o and o[k]}, current {r[k]}{detail}")
                     bad = True
-        # A declared routed cell's fresh record must be complete (#350): the recorded file passing
+        # A declared cell's fresh record must be complete (#350): the recorded file passing
         # cannot mask a partial fresh route whose compared fields all still match.
         for p in routing_problems(recs, a.blocks.split(",")):
             print(f"gen_cells: ROUTING {p}")
