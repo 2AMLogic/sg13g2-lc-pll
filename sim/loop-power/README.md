@@ -19,7 +19,8 @@ slave nodes of two counter flops, then `Dynamic gmin stepping failed`, no data r
 [on the #676 branch](records/20261221-123527-1eb2590-ngspice.txt)). On the divider before #97 it ran
 ([`9eb9ce5`, DC start](records/20261221-042044-9eb9ce5.md)).
 
-**Nominal.** [`20261228-102630-160fc31.md`](records/20261228-102630-160fc31.md), on `main` after #676:
+**Nominal.** [`20261228-102630-160fc31.md`](records/20261228-102630-160fc31.md), on `main` after #676
+(wording corrected in [this note](records/20261228-102630-160fc31-correction.md)):
 the divide is confirmed (FB 50.00 MHz, four edges in the window) and the simulated subtotal is **28.32 mW**,
 6.37 mW prescaler + 20.24 mW divider + 1.71 mW PFD, charge pump and bias, 8.32 mW above the 20 mW target
 before the owed blocks. The ramped fleet run of 2026-12-21 read the same 28.32 mW
