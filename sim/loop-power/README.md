@@ -19,28 +19,28 @@ slave nodes of two counter flops, then `Dynamic gmin stepping failed`, no data r
 [on the #676 branch](records/20261221-123527-1eb2590-ngspice.txt)). On the divider before #97 it ran
 ([`9eb9ce5`, DC start](records/20261221-042044-9eb9ce5.md)).
 
-**Nominal.** [`20261228-102630-160fc31.md`](records/20261228-102630-160fc31.md), on `main` after #676
-(wording corrected in [this note](records/20261228-102630-160fc31-correction.md)):
-the divide is confirmed (FB 50.00 MHz, four edges in the window) and the simulated subtotal is **28.32 mW**,
-6.37 mW prescaler + 20.24 mW divider + 1.71 mW PFD, charge pump and bias, 8.32 mW above the 20 mW target
-before the owed blocks. The ramped fleet run of 2026-12-21 read the same 28.32 mW
-([`20261221-1eb2590-ramped-nominal.md`](records/20261221-1eb2590-ramped-nominal.md)) on the same rail
-currents to all five printed digits (1.92953 mA and 6.13281 mA): same netlists, same start-up body, same
-40–120 ns window, same ngspice 47 and pinned PDK, so the difference is zero.
+**Nominal.** On the current circuit (`3c59672`, adopted in #732), the ramped fleet
+bench gives **28.45 mW** at 5.0 GHz, 27 °C and 3.300 V. Four FB rising edges in the
+40–120 ns window give 50.00 MHz. The prescaler uses 6.41 mW and the M/A divider
+20.32 mW. Including the 1.71 mW PFD, charge-pump and bias contribution gives a
+subtotal 8.45 mW above the 20 mW target. The change to the `mc_conv` reference and
+input resistors accounts for the 0.13 mW increase over the earlier ramped fleet run.
+[Current nominal fleet record](records/20261228-3c59672-ramped-nominal.md)
 
-Against the 27.01 mW DC-start record the subtotal is 1.31 mW higher, and that comparison changes two
-things at once: the divider (#97) and the start-up. The prescaler, unchanged in netlist, moved 6.39 to
-6.37 mW; the divider moved 18.91 to 20.24 mW, which its netlist change accounts for (converter tail 4 x to
-8 x IREF, CKL buffer driving four `inv2x_hv` instead of three; see the ramped-nominal record). The
-start-up's own share on this divider is not separately measured, because the DC start does not converge on
-it; the number is the same either way for the nominal row, since this bench is the ramped one.
+On the circuit from #676, the nominal driver and the fleet bench both gave
+**28.32 mW** with the same 3 ns ramp, netlists and averaging window. Their mean rail
+currents agreed to all five printed digits, 1.92953 mA and 6.13281 mA. Against the
+earlier 27.01 mW DC-start record, both the divider and the start-up changed, so this
+comparison cannot isolate the effect of the ramp.
+[Nominal driver record](records/20261228-102630-160fc31.md) ·
+[Start-up wording correction](records/20261228-102630-160fc31-correction.md) ·
+[Nominal fleet record on the same circuit](records/20261221-1eb2590-ramped-nominal.md)
 
-**Corner grid.** The ramped fleet request is the corner-grid path, not the nominal entry point. The
-stage-2 bench [`loop_power_body.spice`](../corner-verification/loop-power/loop_power_body.spice) runs
-through `klt sim` on the Spot fleet; the grid, its requests and its records are under
-[`sim/corner-verification/loop-power/`](../corner-verification/loop-power/). Its nominal point is
-[`request-loop-power-nominal-97.json`](../corner-verification/loop-power/request-loop-power-nominal-97.json),
-whose 2026-12-21 run produced the 28.32 mW above ([comparison with #84](records/20261221-1eb2590-ramped-nominal.md)).
+**Corner grid.** The stage-2 bench runs on the Spot fleet through `klt sim`.
+Its [nominal request](../corner-verification/loop-power/request-loop-power-nominal-97.json)
+uses the same [ramped circuit body](../corner-verification/loop-power/loop_power_body.spice)
+as the nominal driver. The [corner-grid directory](../corner-verification/loop-power/)
+contains the rest of the requests and their records.
 The [local ramped run at `7642903`](records/20261221-135136-7642903.md) was the #676 branch's trial of
 this same start-up, reverted there because it drifted the item-9 envelope without a cold start.
 

@@ -1,18 +1,18 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, 0.056*VDD above vr, so the tail Vce stays under BVCEO), 0.7*VDD reference divider (keeps the off-side Vce under BVCEO), loaded pair
+sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, so the tail Vce stays under BVCEO; RIN 10k -> 5k and RB 31k -> 15.6k at the same ratio, issue #97), 0.65*VDD reference divider (was 0.7*VDD; see the #97 MC path probe for pair-output and M timing. Not lower: at 0.625*VDD the off-side pair Vce reached 2.22 V at 3.630 V against BVCEO 2.2 V, issue #97), loaded pair
 }
 G {}
 K {}
 V {}
 S {}
 E {}
-C {sg13g2_pr/rppd.sym} 400 0 0 0 {name=RIN model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=38.65u}
+C {sg13g2_pr/rppd.sym} 400 0 0 0 {name=RIN model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=19.3u}
 C {lab_pin.sym} 400 -30 2 0 {name=l1 lab=MC}
 C {lab_pin.sym} 400 30 2 0 {name=l2 lab=bm}
 C {sg13g2_pr/rppd.sym} 800 0 0 0 {name=RD1 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=46.4u}
 C {lab_pin.sym} 800 -30 2 0 {name=l3 lab=VDD}
 C {lab_pin.sym} 800 30 2 0 {name=l4 lab=vr}
-C {sg13g2_pr/rppd.sym} 1200 0 0 0 {name=RD2 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=108.8u}
+C {sg13g2_pr/rppd.sym} 1200 0 0 0 {name=RD2 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=85.7u}
 C {lab_pin.sym} 1200 -30 2 0 {name=l5 lab=vr}
 C {lab_pin.sym} 1200 30 2 0 {name=l6 lab=VSS}
 C {sg13g2_pr/rppd.sym} 1600 0 0 0 {name=RL1 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=9.05u}
@@ -39,7 +39,7 @@ C {lab_pin.sym} 820 400 2 0 {name=l22 lab=VSS}
 C {sg13g2_pr/rppd.sym} 1200 400 0 0 {name=RT model=rppd body=VSS spiceprefix=X w=2u b=0 m=1 l=9.05u}
 C {lab_pin.sym} 1200 370 2 0 {name=l23 lab=teT}
 C {lab_pin.sym} 1200 430 2 0 {name=l24 lab=VSS}
-C {sg13g2_pr/rppd.sym} 1600 400 0 0 {name=RB model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=120.65u}
+C {sg13g2_pr/rppd.sym} 1600 400 0 0 {name=RB model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=60.3u}
 C {lab_pin.sym} 1600 370 2 0 {name=l25 lab=bm}
 C {lab_pin.sym} 1600 430 2 0 {name=l26 lab=VSS}
 C {ipin.sym} -400 0 0 0 {name=p1 lab=MC}

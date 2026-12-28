@@ -79,6 +79,15 @@ def test_failed_or_missing_corner_is_ungraded():
     assert "UNGRADED" in cp.render(r, "id", "c", "r.gz", "h", "h")
 
 
+def test_nominal_comparison_uses_verified_netlist_hash():
+    md = cp.render(report(), "id", "c", "r.gz", "h", "h")
+    header = next(line for line in md.splitlines() if line.startswith("- **Netlist**"))
+    nominal = next(line for line in md.splitlines() if line.startswith("| this run,"))
+    sha = header.split("sha256 `")[1].split("`")[0]
+    assert sha == cp.PINNED_SHA256
+    assert nominal.split("`")[1] == sha[:8]
+
+
 def test_record_refuses_another_netlist(tmp_path):
     rep = tmp_path / "report.json"
     rep.write_text(json.dumps(report(sha="0" * 64)))

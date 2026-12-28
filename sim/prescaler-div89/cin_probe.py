@@ -23,7 +23,7 @@ import record_util as ru  # noqa: E402
 
 ROOT = HERE.parents[1]
 NETLIST = ROOT / "design/netlist/prescaler.spice"
-PINNED_SHA256 = "add4d3b39706242e478f9c4f23a7d7352a63ec877af45d953eb68eba0d78e6ca"
+PINNED_SHA256 = "0df864b9aaf745fb31226e645bb1fe47f688fca037968953dbc98f7ab7f9af80"
 REQUEST = HERE / "cin_probe.request.json"
 FREQS = (("ac5p0", 5.0e9), ("ac5p5", 5.5e9))
 SUPPLIES = (2.97, 3.3, 3.63)
@@ -213,7 +213,7 @@ def render(report, rec_id, commit, report_name, report_sha, request_sha, control
     if nom:
         c0, c1 = nom["unit"]["ac5p0_cp"], nom["unit"]["ac5p5_cp"]
         out += ["| netlist | C 5.0 GHz (fF) | C 5.5 GHz (fF) | this run minus it (fF) |", "|---|---|---|---|",
-                "| this run, `add4d3b3` | %s | %s | - |" % (_ff(c0), _ff(c1))]
+                "| this run, `%s` | %s | %s | - |" % (sha[:8], _ff(c0), _ff(c1))]
         out += ["| %s | %.4f | %.4f | %+.4f / %+.4f |" % (name, a, b, c0 * 1e15 - a, c1 * 1e15 - b) for name, a, b in EARLIER]
         out += ["", "The 1.837 fF reading used ideal resistors and the 1.8854 fF reading used PDK resistors, so the gap between those two is partly a model change, not a circuit change (`20261110-182-cml-dff-latch-resize.md`). The earlier runs used ngspice 46."]
     else:
