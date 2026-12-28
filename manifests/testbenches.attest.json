@@ -73,7 +73,7 @@
         "role": "testbench",
         "path": "scripts/run-loop-power.sh",
         "passed": true,
-        "content_hash": "sha256:f48dbeb17a56dd5d28b891d36e757c48e06348f449837faf443e7446b582f551"
+        "content_hash": "sha256:9fa204742faed6d32fc3bee41f9ccd3f6143b6548a95c8e8bb8e156059b503f3"
       },
       {
         "check": "present",
@@ -185,7 +185,7 @@
         "role": "testbench",
         "path": "sim/loop-power/loop_power.spice.tmpl",
         "passed": true,
-        "content_hash": "sha256:fe503a4ca24194888c2ad1a722fea1b14d91627de9a3992bb63dbfaae0debaff"
+        "content_hash": "sha256:2ae12806fcc5256918b736f3c4b497fc0d36ceb85c512fdbd0526a30a315f1e2"
       },
       {
         "check": "present",
