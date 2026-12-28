@@ -8,7 +8,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-27T15:10:53Z (snapshot; compare against live labels)_
+_Generated: 2026-12-28T23:10:09Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -31,7 +31,7 @@ _None._
 - **#41**: T1 item 7 (post-layout): klt pex delta report for the integrated loop *(held)*
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(held)*
 - **#86**: Item 5 remainder (gated): C-grid envelopes for rows 1, 8, 9, 10 and row 7 upper edge *(held)*
-- **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
+- **#731**: scripts/run-loop-power.sh does not converge on the #97 divider: restore the documented nominal row-11 bench
 
 ## Ready
 
@@ -50,17 +50,17 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#88**: G6: measure transient-noise cost versus run length for method T
-- **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits
+- **#731**: scripts/run-loop-power.sh does not converge on the #97 divider: restore the documented nominal row-11 bench
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-_None._
+- **#738**: chore(loom): resync installed Loom to v0.20.199
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
 _None._
 
@@ -72,13 +72,13 @@ Issues carrying `loom:curated`.
 - **#39**: T1 item 5 (corner verification): klt sim envelopes over C-grid for every target row *(curated)* *(held)*
 - **#48**: T1 item 8 (characterization): per-row characterization report over the DR-001 rows, attested with klt signoff --attest 8 *(curated)* *(held)*
 - **#88**: G6: measure transient-noise cost versus run length for method T *(curated)*
-- **#97**: Verify divider/prescaler division at the stage-2 C-grid supply limits *(curated)*
+- **#731**: scripts/run-loop-power.sh does not converge on the #97 divider: restore the documented nominal row-11 bench *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#143**: Stop tracking 19 regenerable loop-power probe request JSONs (extends #106) *(hermit)* *(held)*
-- **#146**: Consolidate crossing-probe boilerplate across 11 loop-power make_*_97 generators *(hermit)* *(held)*
+- **#143**: Stop tracking 31 regenerable loop-power probe request JSONs (extends #106) *(hermit)* *(held)*
 - **#435**: Remove archived /4/5 prescaler cells (div45_dm, div2_cml and its two sub-cells): unused since DR-005 *(hermit)* *(held)*
+- **#734**: Remove empty rejection lists from channel and banded layout planners *(hermit)* *(held)*
 
 ## Epics
 
@@ -94,7 +94,7 @@ _None._
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 2 |
-| PRs awaiting review | 0 |
+| PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 5 |
 | Architect / Hermit proposals | 3 |
