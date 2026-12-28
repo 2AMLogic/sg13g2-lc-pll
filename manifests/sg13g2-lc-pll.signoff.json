@@ -5,7 +5,7 @@
   "tier": null,
   "t1_item_count": 11,
   "build_t1_item_count": 11,
-  "t1_met_count": 4,
+  "t1_met_count": 5,
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:08dcbfd2c3f2df152868d86c0ad2aa6a43d393b1d266f0b1e914cd8f0a329c58",
   "build": {
@@ -927,24 +927,33 @@
       "partition": null,
       "text": "every claimed measurement's testbench committed, with a documented cold-start invocation a third party can run; pinned PDK revision.",
       "notes": [],
-      "status": "unmet",
-      "reason": "stale_evidence",
+      "status": "met",
+      "reason": null,
       "graded_by_build": true,
-      "citation": null,
-      "detail": {
+      "citation": {
+        "file": "manifests/testbenches.attest.json",
+        "command": null,
+        "kind": "generic",
+        "check_status": "pass",
+        "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
+        "input_verified": true,
+        "exit_status": 0,
         "artifact_binding": {
-          "members": [
-            {
-              "path": "scripts/run-loop-power.sh",
-              "content_hash": "sha256:f48dbeb17a56dd5d28b891d36e757c48e06348f449837faf443e7446b582f551",
-              "status": "stale"
-            },
-            {
-              "path": "sim/loop-power/loop_power.spice.tmpl",
-              "content_hash": "sha256:fe503a4ca24194888c2ad1a722fea1b14d91627de9a3992bb63dbfaae0debaff",
-              "status": "stale"
-            }
-          ]
+          "t1_item": 9,
+          "path": {
+            "path": "sim/testbench-inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2",
+          "input_verified": true,
+          "summary": "T1 item 9 (Testbenches shipped): 34/34 attestation checks passed (klt signoff --attest)",
+          "source": "sim/testbench-inventory.json",
+          "attestation": {
+            "producer": "klt signoff --attest",
+            "inventory_schema_version": 1,
+            "check_count": 34,
+            "passed_count": 34
+          }
         }
       }
     },
