@@ -5,7 +5,7 @@ decision.
 
     python3 -I make_mc_path_probe_97.py --corner SLOW:125:3.63 [--corner ...] [--out request-mc-path-probe-97-<tag>.json]
 
-Reads request-stage2-res.json (make_requests.py --res-stage2) and writes one request per corner (the
+Builds the stage-2 bench with make_requests.res_stage2() and writes one request per corner (the
 per-corner default names the file request-mc-path-probe-97-<PROC>-<T>-<VDD>.json): the same ramped bench and
 rail measurements, with crossing series on FB, MC, the divider clock (CK, CKL), TC, the prescaler's
 differential output, the `mc_conv` input node `bm` and pair outputs, the `cml_ef` output MCL, the two AND
@@ -16,9 +16,11 @@ after 40 ns). The analyzer is analyze_mc_path_probe_97.py.
 import argparse
 import json
 import os
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BASE = os.path.join(HERE, "request-stage2-res.json")
+sys.path.insert(0, HERE)
+from make_requests import res_stage2  # noqa: E402
 
 SERIES = [
     ("fbr", "v(fb)", 1.65, "rise"),
@@ -55,7 +57,7 @@ TSTOP = "58n"
 
 def probe(corner, tstop=TSTOP):
     proc, t, v = corner
-    d = json.load(open(BASE))
+    d = res_stage2()
     procs = {p["name"]: p for p in d["corners"]["process"]}
     if proc not in procs:
         raise SystemExit("unknown process %s" % proc)
@@ -86,7 +88,8 @@ if __name__ == "__main__":
     for c in a.corner:
         proc, t, v = c.split(":")
         out = a.out or os.path.join(HERE, "request-mc-path-probe-97-%s-%s-%s.json" % (proc, t, v))
+        request = probe((proc, int(t), float(v)), a.tstop)
+        text = json.dumps(request, indent=1) + "\n"
         with open(out, "w") as f:
-            json.dump(probe((proc, int(t), float(v)), a.tstop), f, indent=1)
-            f.write("\n")
+            f.write(text)
         print(os.path.relpath(out, HERE))

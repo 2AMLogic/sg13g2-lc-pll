@@ -3,7 +3,10 @@
 delays along the path and whether the period that rise launches is swallowed, from crossing series shaped
 like the SLOW 125 C 3.63 V probe of 2026-12-28."""
 import importlib.util
+import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -58,7 +61,58 @@ def test_missed_period_after_the_mc_rise():
     assert abs(r["mcpr"] - 0.611 * NS) < 1e-15
 
 
-def test_path_crossings_before_the_mc_rise_are_not_its_own():
-    c = _corner([41.0, 42.6, 44.2], 44.0, [40.5], [40.6], [40.7])
+def test_missing_end_of_period_is_incomplete():
+    c = _corner([41.0, 42.6, 44.2], 44.0, [40.5, 44.3], [40.6, 44.4], [40.7, 44.5])
+    with pytest.raises(ValueError, match="incomplete prescaler output period"):
+        ap.row(c)
+
+
+def test_late_mc_uses_the_period_already_in_progress():
+    c = _corner([41.0, 42.6, 44.4], 42.613, [41.1, 42.84], [41.2, 42.85], [41.3, 42.97])
     r = ap.row(c)[0]
-    assert r["mcpr"] is None and r["mclr"] is None and r["mr"] is None and r["swallow"] is None
+    assert r["lead"] == pytest.approx(-0.013 * NS, abs=1e-15)
+    assert r["swallow"] is True
+
+
+def test_intervening_output_rise_invalidates_period():
+    c = _corner([52.8, 54.399, 56.203], 54.350, [41.1, 54.607], [41.2, 54.619], [41.3, 54.768])
+    psx = c["measurements"][0]["crossings"]
+    psx["times"][3:3] = [54.499 * NS, 54.599 * NS]
+    psx["edges"][3:3] = ["fall", "rise"]
+    with pytest.raises(ValueError, match="invalid prescaler period"):
+        ap.row(c)
+
+
+@pytest.mark.parametrize("name", ["mcpr", "mclr", "mr"])
+def test_falling_edge_cannot_replace_an_assertion(name):
+    c = _corner([52.8, 54.399, 56.203], 54.350, [41.1, 54.607], [41.2, 54.619], [41.3, 54.768])
+    crossing = next(m["crossings"] for m in c["measurements"] if m["name"] == name)
+    crossing["times"][1] = 55.174 * NS
+    crossing["edges"][1] = "fall"
+    with pytest.raises(ValueError, match="expected %s rise" % name):
+        ap.row(c)
+
+
+def test_later_cycle_cannot_supply_missing_m_assertion():
+    c = _corner([52.8, 54.399, 56.203], 54.350, [41.1, 54.607], [41.2, 54.619], [41.3, 56.5])
+    with pytest.raises(ValueError, match="expected mr rise"):
+        ap.row(c)
+
+
+def test_truncated_series_cannot_grade_a_cycle():
+    c = _corner([52.8, 54.399, 56.203], 54.350, [41.1, 54.607], [41.2, 54.619], [41.3, 54.768])
+    c["measurements"][0]["crossings"]["truncated"] = True
+    with pytest.raises(ValueError, match="incomplete psx"):
+        ap.row(c)
+
+
+def test_cli_rejects_missing_or_incomplete_reports_without_a_table(tmp_path):
+    path = tmp_path / "report.json"
+    command = [sys.executable, "-I", str(Path(HERE) / "analyze_mc_path_probe_97.py"), "--report", str(path)]
+    for data, error in [(None, "no report matches"), ({"corners": []}, "no corners"),
+                        ({"corners": [{"corner_id": "SLOW"}]}, "missing psx")]:
+        if data is not None:
+            path.write_text(json.dumps(data))
+        result = subprocess.run(command, capture_output=True, text=True)
+        assert result.returncode != 0 and error in result.stderr
+        assert not result.stdout

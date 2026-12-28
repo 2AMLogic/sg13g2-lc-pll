@@ -216,7 +216,7 @@ could not reach the inverter threshold, and a case-insensitive net-name collisio
 SPICE names are case-insensitive, so keep port and internal net names distinct. Item-1 attestation:
 `manifests/design-sources.inventory.json` -> `manifests/design-sources.attest.json` (`klt signoff --attest 1`).
 
-**`mc_conv` input divider on PDK resistors (issue #165, simulated).** `bm = MC x RB / (RIN + RB)`; the fit above gives
+**`mc_conv` input divider on PDK resistors (issue #165, before #97).** `bm = MC x RB / (RIN + RB)`; the fit for RIN 10k and RB 31k gives
 0.7567 (typ), 0.7565 (`res_wcs`, 286 ohm/sq) and 0.7566 (`res_bcs`, 234 ohm/sq) of MC, because both legs are W = 1 um `rppd`
 and only the ~70 ohm end resistance does not scale. At MC = VDD that is 0.056 VDD above `vr` (0.7 VDD) at every resistor corner.
 This is arithmetic on the linear model fit, not a simulated `bm` probe; the evidence is the grids on the merged tree:
@@ -226,13 +226,14 @@ failure is the known 5.5 GHz SLOW / 125 C limit, none at 5.0 GHz). The `div89_ch
 (`mcv` 0 or 1, `MC = mcv x vddv`), so the 3.63 V units get MC = 3.63 V and divide by 9. Records dated 20261109 for #165 were
 taken on the pre-#164 circuit (ideal resistors, `6fbbf0e-dirty`) and are superseded by the two above.
 
-**`mc_conv` reference and input RC (issue #97, simulated).** The 0.056 VDD margin above was the limit at 125 C: on the
-stage-2 bench the `bm` node crossed `vr` 0.52-0.57 ns after the MC pin's mid-crossing at SLOW/125 C/3.630 V and
-TYP/125 C/2.970 V, because the crossing fell at the end of the exponential (0.99 of the final value), and the prescaler
-samples its swallow decision about 0.5 ns after its output rise, so those two corners divided by 99. RIN 10k -> 5k and
-RB 31k -> 15.6k keep the `bm` ratio and halve the input RC; RD2 28k -> 22k lowers `vr` to 0.65 VDD, so `bm` crosses it at
-0.93 of its final value (0.2 ns after MC; 0.107 VDD of margin). The reference is not lower: at 0.625 VDD the off-side pair
-transistor's Vce reached 2.22 V with MC low at 3.630 V, over BVCEO 2.2 V; at 0.65 VDD it is 2.129 V at worst
-(`sim/prescaler-g1/records/20261228-101850-3c59672-vce.md`, PASS 36 of 36). The MC driver now sources 177 uA instead of
-88 uA when MC is high (about 0.1 mW more averaged over the swallow duty cycle). Evidence:
-`sim/corner-verification/loop-power/records/20261228-3c59672-mc-path-probe.md` and the stage-2 grid record beside it.
+**`mc_conv` reference and input RC (issue #97, simulated).** RIN 10k -> 5k and RB 31k -> 15.6k keep the nominal
+`bm` ratio near 0.756 and halve the input resistance seen by that node. RD2 28k -> 22k lowers the nominal reference
+`vr` from 0.7 to 0.65 VDD. At SLOW/125 C/3.630 V and TYP/125 C/2.970 V the archived stage-2 crossings show the
+delay from MC to the differential pair output falling from 0.54-0.62 ns to 0.23-0.27 ns. MC to the prescaler's
+modulus input M fell from 0.60-0.70 ns to 0.36-0.43 ns. The selected output period grew from 1.60 to 1.80 ns
+at both corners, restoring division by 100. The [path probe](../sim/corner-verification/loop-power/records/20261228-3c59672-mc-path-probe.md)
+uses the pair output and M crossings. The archived `bmr` series measures a fixed 1.65 V threshold.
+
+At 0.625 VDD the off-side pair transistor's Vce reached 2.22 V with MC low at 3.630 V, over BVCEO 2.2 V.
+At 0.65 VDD it is 2.129 V at worst ([Vce record](../sim/prescaler-g1/records/20261228-101850-3c59672-vce.md),
+PASS 36 of 36). The nominal MC driver current at 3.630 V with MC high rises from 88 to 177 uA.

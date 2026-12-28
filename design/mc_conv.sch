@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, so the tail Vce stays under BVCEO; RIN 10k -> 5k and RB 31k -> 15.6k at the same ratio, issue #97), 0.65*VDD reference divider (was 0.7*VDD: bm crossed it 0.55 ns after MC at 125 C because the margin was only 0.056*VDD; 0.107*VDD now. Not lower: at 0.625*VDD the off-side pair Vce reached 2.22 V at 3.630 V against BVCEO 2.2 V, issue #97), loaded pair
+sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, so the tail Vce stays under BVCEO; RIN 10k -> 5k and RB 31k -> 15.6k at the same ratio, issue #97), 0.65*VDD reference divider (was 0.7*VDD; see the #97 MC path probe for pair-output and M timing. Not lower: at 0.625*VDD the off-side pair Vce reached 2.22 V at 3.630 V against BVCEO 2.2 V, issue #97), loaded pair
 }
 G {}
 K {}
