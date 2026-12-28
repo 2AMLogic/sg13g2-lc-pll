@@ -52,6 +52,8 @@ this same start-up, reverted there because it drifted the item-9 envelope withou
 The driver retains the simulator log on failure. It writes a power record only after ngspice succeeds,
 both rail averages are available, and the FB trace reaches `TSTOP`. Confirming division by 100 requires
 at least three rising crossings at 1.65 V in the window and every consecutive interval within 19.95–20.05 ns.
+The first crossing must be within 20.05 ns of the start and the last within 20.05 ns of the end,
+so a stalled clock cannot leave a gap longer than one valid period in the power average.
 The displayed FB frequency uses the mean period. The lock detector (`design/lock_detector.sch`, not simulated in this bench) and the
 reference and clock buffering (no schematic) are listed as owed, not counted as zero.
 

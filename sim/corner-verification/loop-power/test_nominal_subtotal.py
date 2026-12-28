@@ -94,3 +94,24 @@ def test_single_divide_by_99_cycle(replay):
     assert "divide_ok: no" in run.stdout
     record, = (replay / "records").glob("*.md")
     assert "50.08 MHz" in record.read_text()
+
+
+@pytest.mark.parametrize("edges_ns, confirmed", [
+    ([45, 65, 85, 105], True),
+    ([45, 65, 85], False),          # missing the final rise
+    ([65, 85, 105], False),         # missing the first rise
+    ([60.05, 80.05, 100.05], True),  # first rise exactly 20.05 ns after W0
+    ([59.95, 79.95, 99.95], True),  # last rise exactly 20.05 ns before TSTOP
+    ([60.051, 80.051, 100.051], False),
+    ([59.949, 79.949, 99.949], False),
+])
+def test_feedback_covers_power_window(replay, edges_ns, confirmed):
+    run = run_driver(replay, edges_ns)
+    assert run.returncode == 0, run.stderr
+    record, = (replay / "records").glob("*.md")
+    result = record.read_text().splitlines()[2]
+    verdict = "confirmed" if confirmed else "unconfirmed"
+    assert f"N = 100 divide {verdict}" in result
+    assert "50.00 MHz" in result
+    if not confirmed:
+        assert "currents below cannot be used for row 11" in result
