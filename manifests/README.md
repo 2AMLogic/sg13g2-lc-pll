@@ -15,8 +15,8 @@ record.
   Item 6 cites the `klt yield` report of the
   charge-pump Monte Carlo, `sim/cp-mc/records/`, graded `unmet` / `check_failed`:
   the campaign fails the row-7 mismatch target; `spec_rows."6"` declares the two
-  rows' unevidenceable parts as gaps. Item 9 grades `unmet` / `stale_evidence` pending a Spot cold start
-  for the expanded testbench inventory (see **Current verdict**); every other T1 item is `unmet` / `no_evidence`. Evidence is added
+  rows' unevidenceable parts as gaps. Item 9 grades `met` on the 2026-12-28 Spot cold start
+  (see **Current verdict**); every other T1 item is `unmet` / `no_evidence`. Evidence is added
   one item at a time, each citation pinning the `content_hash` of the artifact
   it cites.
 - **The tier checklist** (T1-T4) is not vendored. The pinned
@@ -72,16 +72,14 @@ run on `push` to `main` and not only on pull requests.
 
 ## Current verdict
 
-**Not-T1, 4 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
+**Not-T1, 5 of 11 T1 items met** (item 1 design sources, item 2 layout, item 3 DRC — clean
 for covered layers, see [`layout/README.md`](../layout/README.md) for the coverage the verdict
-excludes — and item 10 repo hygiene). Item 9 grades `unmet` / `stale_evidence`. The G6
-cost ladder adds a driver, estimator and deck to the inventory. Its 34 testbench files, two
-pins and cold-start command now require 37 checks. The existing 34-check envelope in
-`manifests/testbenches.attest.json` records the 2026-12-19 Spot cold start (#149), carried
-forward for an inventory description edit (#237). The expanded inventory needs a fresh Spot run. Before that the envelope was stale on `main`: member files such as
-`scripts/run-benches.sh` and `scripts/lib-pdk.sh` drifted after an earlier cold start, `klt`
-0.8.0 did not detect member-level drift and graded it `met`, and 0.9.1 graded it `unmet` /
-`stale_evidence`.
+excludes — item 9 testbenches and item 10 repo hygiene).
+
+The history of the item 9 envelope: it was stale on `main` after member files such as
+`scripts/run-benches.sh` and `scripts/lib-pdk.sh` drifted from an earlier cold start (`klt`
+0.8.0 did not detect member-level drift and graded it `met`; 0.9.1 graded it `unmet` /
+`stale_evidence`) and was re-stamped by a 2026-12-19 Spot cold start (#149).
 `scripts/restamp-attest.sh 9` refuses by design: the next drift in an inventoried file needs
 another real cold start, never a carried one.
 
@@ -90,6 +88,11 @@ another real cold start, never a carried one.
 and the envelope is the outcome of a second real cold start, submitted on the same Spot
 `repo-script` lane (group `rs-20261224T111455Z-871a8d7`, pinned klt 0.9.1, on the PR's tree
 `871a8d7` plus an uncommitted job wrapper) and committed unedited.
+
+2026-12-28: the G6 cost ladder (#88) added a driver, estimator and deck to the inventory, which
+now requires 37 checks. The envelope is the outcome of a further real cold start on the same Spot
+lane (group `rs-20261228T041457Z`, pinned klt 0.9.1, ngspice 47, on the PR's tree `9082cc4d` plus
+an uncommitted job wrapper): 37 of 37 checks passed, committed unedited.
 
 ## Attest envelopes (T1 items 1, 2, 9 and 10)
 
