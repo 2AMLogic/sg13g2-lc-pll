@@ -32,7 +32,6 @@ Report overlapping retries in separate grid records.
 """
 import argparse
 import datetime
-import gzip
 import hashlib
 import itertools
 import json
@@ -44,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 import corner_set  # noqa: E402
 import ngpin  # noqa: E402  (the simulator pin check, computed once in sim/ngpin.py)
+from record_util import load_report as read_report  # noqa: E402
 
 PERIOD_LO, PERIOD_HI = 19.5e-9, 20.5e-9
 TFB_LO, TFB_HI = 58.5e-9, 61.5e-9
@@ -53,14 +53,6 @@ INPUT_PERIOD, N_TARGET, MODULUS_TOL = 0.2e-9, 100, 0.0025  # 5.0 GHz ideal drive
 TARGET_PERIOD_HI = INPUT_PERIOD * N_TARGET * (1 + MODULUS_TOL)
 
 DIVIDES, PARTIAL, WRONG, MISSING, INCONCLUSIVE = "divides", "divides_partial", "wrong_division", "missing_division", "inconclusive"
-
-
-def read_report(path):
-    with open(path, "rb") as f:
-        raw = f.read()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    return json.loads(raw)
 
 
 def in_window(p):

@@ -17,7 +17,6 @@ show (see report_engines). With no `--report` the record states the check as "un
 import argparse
 import datetime
 import glob
-import gzip
 import json
 import os
 import re
@@ -27,19 +26,11 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 import ngpin  # noqa: E402  (the simulator pin check, computed once in sim/ngpin.py)
+from record_util import load_report as read_report  # noqa: E402
 
 PFD_CP_BIAS_MW = 1.71  # sim/loop-power/records/20261103-065025-67d1431-dirty.md, nominal corner only
 BUDGET_MW = 20.0
 TFB_LO, TFB_HI = 58.5e-9, 61.5e-9
-
-
-def read_report(path):
-    """A klt report JSON, plain or gzipped (`.json.gz`, as the records keep them)."""
-    with open(path, "rb") as f:
-        raw = f.read()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    return json.loads(raw)
 
 
 def report_engines(paths, jobs=()):

@@ -27,6 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 import ngpin  # noqa: E402
+from record_util import load_report as read_report  # noqa: E402
 
 INPUT_PERIOD, P8, P9 = 0.2e-9, 1.6e-9, 1.8e-9
 SWALLOW_MIN = 1.7e-9  # a period at least this long is a divide-by-9 period
@@ -36,14 +37,6 @@ FB_TOL = INPUT_PERIOD / 2
 WAVE_SIGNALS = ["v(fb)", "v(mc)", "v(xdiv.ck)", "v(xdiv.ckl)", "v(xdiv.tc)", "v(xdiv.xa.s2)",
                 "v(xdiv.xa.s3)", "v(xdiv.xa.s4)", "v(xdiv.xa.s5)", "v(xdiv.xa.s6)", "v(xdiv.xm.q0)", "v(xdiv.xm.u0)"]
 DECIMATE = 4
-
-
-def read_report(path):
-    with open(path, "rb") as f:
-        raw = f.read()
-    if raw[:2] == b"\x1f\x8b":
-        raw = gzip.decompress(raw)
-    return json.loads(raw)
 
 
 def series(meas, name, edge=None):
