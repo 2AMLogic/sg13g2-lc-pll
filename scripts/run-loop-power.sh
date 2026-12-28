@@ -58,13 +58,18 @@ FB="$(awk -v w0="${W0S}" 'NR>1 && p<1.65 && $2>=1.65 && $1>=w0 { n++; te=pt+(1.6
 read -r FB_N FB_T FB_FIRST <<<"${FB}"
 FB_MHZ="$(awk -v t="${FB_T}" 'BEGIN{ if (t>0) printf "%.2f", 1e-6/t; else print "NA" }')"
 IPUA="$(awk -v i="${IP}" 'BEGIN{printf "%.1f", -i*1e6}')"; IDUA="$(awk -v i="${ID_}" 'BEGIN{printf "%.1f", -i*1e6}')"
-PP="$(awk -v i="${IP}" 'BEGIN{printf "%.2f", -i*3.3*1e3}')"; PD="$(awk -v i="${ID_}" 'BEGIN{printf "%.2f", -i*3.3*1e3}')"
 DIV_OK="$(awk -v t="${FB_T}" -v n="${FB_N}" 'BEGIN{ print (n>=3 && t>=19.95e-9 && t<=20.05e-9) ? "yes" : "no" }')"
 # newest locked loop-tran record: PFD + CP + bias power
 LT="$(ls -1 "${ROOT}"/sim/loop-tran/records/*.md 2>/dev/null | tail -1 || true)"
 LT_P=""; if [ -n "${LT}" ]; then LT_P="$(grep -o 'bias (row 11 part, same window)\*\*: [0-9.]* uA mean from the 3.3 V rail = [0-9.]* uW' "${LT}" | grep -o '= [0-9.]* uW' | grep -o '[0-9.]*' || true)"; fi
-LT_MW="$(awk -v u="${LT_P:-0}" 'BEGIN{printf "%.2f", u/1000}')"
-TOT="$(awk -v a="${PP}" -v b="${PD}" -v c="${LT_MW}" 'BEGIN{printf "%.2f", a+b+c}')"
+# Round for display only after summing the measured currents and the bias power.
+read -r PP PD LT_MW TOT < <(awk -v ip="${IP}" -v idiv="${ID_}" -v bias_uw="${LT_P:-0}" '
+  BEGIN {
+    prescaler = -ip * 3.3e3
+    divider = -idiv * 3.3e3
+    bias = bias_uw / 1000
+    printf "%.2f %.2f %.2f %.2f\n", prescaler, divider, bias, prescaler + divider + bias
+  }')
 {
   echo "# loop-power run ${ID}"
   echo
