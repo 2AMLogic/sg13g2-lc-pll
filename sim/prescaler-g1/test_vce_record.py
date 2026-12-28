@@ -56,6 +56,16 @@ def test_empty_report_grades_incomplete():
     assert (g["n_corners"], g["n_exceeding"], g["n_not_converged"]) == (0, 0, 0)
 
 
+def test_render_lists_all_fleet_jobs_and_supports_single_job():
+    report = {"environment": {}, "corners": []}
+    for remote, expected in [({"job_ids": ["j1", "j2"]}, "Jobs `j1`, `j2`."),
+                             ({"job_id": "j0", "instance_type": "m6i.4xlarge", "lifecycle": "spot"},
+                              "Job `j0`, m6i.4xlarge, spot.")]:
+        report["environment"]["remote"] = remote
+        md = vr.render(vr.grade(report), report, "id", "sha", "report.gz", vr.HERE / "prescaler_vce.request.json")
+        assert expected in md
+
+
 def test_empty_report_records_incomplete(tmp_path):
     rep = tmp_path / "empty.json"
     rep.write_text(json.dumps({"environment": {}, "corners": []}))

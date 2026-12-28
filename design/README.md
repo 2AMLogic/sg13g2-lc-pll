@@ -105,9 +105,9 @@ capacitance of each resistor; it was not separately extracted per resistor, only
 | 1500 | `div2_latch_hs` RL (not instantiated) | `rppd` | 1 | 5.57 | 5.6 | not run (model fit ~1500) |
 | 2400 (2.4k) | CML loads RL, followers RF, RREF, RTC, `mc_conv` RL | `rppd` | 1 | 9.05 | 9.1 | 2398 (9.07 um: 2400.3) |
 | 4k | `cml_ef` / `div2_ef_hs` RDF | `rppd` | 1 | 15.3 | 15.3 | 4001 |
-| 12k, 28k | `mc_conv` RD1, RD2 | `rppd` | 1 | 46.4, 108.8 | 46 / 109 | 11991 / 28023 |
-| 10k | `mc_conv` RIN (issue #165; was 20k, L = 77.7) | `rppd` | 1 | 38.65 | 39 | 9999 (fit, not re-simulated) |
-| 31k | `mc_conv` RB, `bm` to VSS (issue #165) | `rppd` | 1 | 120.65 | 121 | 31063 (fit, not re-simulated) |
+| 12k, 22k | `mc_conv` RD1, RD2 (RD2 was 28k, L = 108.8, before issue #97) | `rppd` | 1 | 46.4, 85.7 | 46 / 85 | 11991 / 22086 |
+| 5k | `mc_conv` RIN (issue #97; 10k, L = 38.65, before it; 20k, L = 77.7, before #165) | `rppd` | 1 | 19.3 | 19 | 5028 (fit) |
+| 15.6k | `mc_conv` RB, `bm` to VSS (issue #97; 31k, L = 120.65, before it) | `rppd` | 1 | 60.3 | 60 | 15561 (fit) |
 | 50k | `cml2cmos` RB1, RB2, RV1, RV2 | `rhigh` | 0.5 | 15.35 | 31 | 50025 |
 | 100k | `cml2cmos` RF1 | `rhigh` | 0.5 | 30.8 | 62 | 100054 |
 
@@ -216,7 +216,7 @@ could not reach the inverter threshold, and a case-insensitive net-name collisio
 SPICE names are case-insensitive, so keep port and internal net names distinct. Item-1 attestation:
 `manifests/design-sources.inventory.json` -> `manifests/design-sources.attest.json` (`klt signoff --attest 1`).
 
-**`mc_conv` input divider on PDK resistors (issue #165, simulated).** `bm = MC x RB / (RIN + RB)`; the fit above gives
+**`mc_conv` input divider on PDK resistors (issue #165, before #97).** `bm = MC x RB / (RIN + RB)`; the fit for RIN 10k and RB 31k gives
 0.7567 (typ), 0.7565 (`res_wcs`, 286 ohm/sq) and 0.7566 (`res_bcs`, 234 ohm/sq) of MC, because both legs are W = 1 um `rppd`
 and only the ~70 ohm end resistance does not scale. At MC = VDD that is 0.056 VDD above `vr` (0.7 VDD) at every resistor corner.
 This is arithmetic on the linear model fit, not a simulated `bm` probe; the evidence is the grids on the merged tree:
@@ -225,3 +225,15 @@ This is arithmetic on the linear model fit, not a simulated `bm` probe; the evid
 failure is the known 5.5 GHz SLOW / 125 C limit, none at 5.0 GHz). The `div89_chain` MC level is now a fraction of the supply
 (`mcv` 0 or 1, `MC = mcv x vddv`), so the 3.63 V units get MC = 3.63 V and divide by 9. Records dated 20261109 for #165 were
 taken on the pre-#164 circuit (ideal resistors, `6fbbf0e-dirty`) and are superseded by the two above.
+
+**`mc_conv` reference and input RC (issue #97, simulated).** RIN 10k -> 5k and RB 31k -> 15.6k keep the nominal
+`bm` ratio near 0.756 and halve the input resistance seen by that node. RD2 28k -> 22k lowers the nominal reference
+`vr` from 0.7 to 0.65 VDD. At SLOW/125 C/3.630 V and TYP/125 C/2.970 V the archived stage-2 crossings show the
+delay from MC to the differential pair output falling from 0.54-0.62 ns to 0.23-0.27 ns. MC to the prescaler's
+modulus input M fell from 0.60-0.70 ns to 0.36-0.43 ns. The selected output period grew from 1.60 to 1.80 ns
+at both corners, restoring division by 100. The [path probe](../sim/corner-verification/loop-power/records/20261228-3c59672-mc-path-probe.md)
+uses the pair output and M crossings. The archived `bmr` series measures a fixed 1.65 V threshold.
+
+At 0.625 VDD the off-side pair transistor's Vce reached 2.22 V with MC low at 3.630 V, over BVCEO 2.2 V.
+At 0.65 VDD it is 2.129 V at worst ([Vce record](../sim/prescaler-g1/records/20261228-101850-3c59672-vce.md),
+PASS 36 of 36). The nominal MC driver current at 3.630 V with MC high rises from 88 to 177 uA.

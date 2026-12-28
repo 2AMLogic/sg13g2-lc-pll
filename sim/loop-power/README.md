@@ -13,9 +13,11 @@ The script exited before writing a power record. [DC-start log](records/20261221
 
 The [nominal fleet request](../corner-verification/loop-power/request-loop-power-nominal-97.json)
 uses the stage-2 bench, which ramps both supplies, the reference current and drive common mode
-from zero over 3 ns. Four FB rises in the 40–120 ns window confirmed 50.00 MHz. The simulated
-subtotal was 28.32 mW, including 6.37 mW for the prescaler, 20.24 mW for the divider and 1.71 mW
-for PFD, charge pump and bias. [Comparison with #84](records/20261221-1eb2590-ramped-nominal.md)
+from zero over 3 ns. Four FB rises in the 40–120 ns window confirmed 50.00 MHz. On `1eb2590` the
+simulated subtotal was 28.32 mW, including 6.37 mW for the prescaler, 20.24 mW for the divider and
+1.71 mW for PFD, charge pump and bias. [Comparison with #84](records/20261221-1eb2590-ramped-nominal.md)
+On `3c59672` (the `mc_conv` reference and input RC changed, #97) it is 28.45 mW: 6.41, 20.32 and
+1.71 mW, the same four FB edges. [Record](records/20261228-3c59672-ramped-nominal.md)
 
 The [local ramped run](records/20261221-135136-7642903.md) used the script and deck at
 `7642903`. That version omitted the DC pre-pass and its `OP_IDDP` and `OP_IDDD` readings.
