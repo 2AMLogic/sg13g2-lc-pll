@@ -48,3 +48,14 @@ interpolated linearly in dB over log f and held flat beyond its end points (one 
 ```
 
 An unknown term name, or a term without a non-empty `source`, is rejected with a non-zero exit.
+
+The operating point (N, the reference, the row 5 f_c band and PM bound, the design I_cp and Kvco with their
+grids) is `sim/loop-model/loop_model.py`'s default, the ratified spec values. `LOOP_PARAMS=<file>` runs the
+bench at another one (#709: the row 2 fallback and stretch references, N = 90-110, PM >= 60 deg). The file is
+the model's `--params` format - every field as `{"value": ..., "source": ...}`, `f_out_hz` optional and checked
+against N * f_ref, see `loop_model.py`'s docstring. The record then states the file's path and sha256, copies
+it next to itself as `<id>-loop-params.json`, and states every value with the source it was given; with
+`LOOP_PARAMS` unset the record states the default the same way. The record text never types an operating-point
+value: N, f_ref, f_out, the design I_cp and Kvco, the band and the PM bound are all read from the model's own
+method block. A file that is incomplete, or holds a value that is not a finite positive number, stops the bench
+before any record is written and names the field.

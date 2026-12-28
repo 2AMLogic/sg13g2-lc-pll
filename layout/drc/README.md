@@ -671,3 +671,58 @@ required categories observed), both with zero violations. The commands above rep
 reports with `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout Python 0.30.13, native KLayout 0.30.12
 and IHP Open PDK v0.3.0. The crosscheck supplied `--deck-var threads=2`. The re-stamped
 manifest grades item 3 as `met`. ERC on the same stream reports `clean_partial` and zero findings.
+
+### Lock-detector body correction (#677, DR-009, 2026-12-21)
+
+Regeneration removes the redundant `lcpll_lockdet_subtap` ring and its route. The new
+`layout/top.gds` is `313a9f3f…` (see [layout README](../README.md)). Repeated both DRC commands
+from the #670 section, with `--deck-var threads=2` on the crosscheck. The producer builds, deck
+digests and PDK are the same as in #665.
+
+| Engine | Result |
+|---|---|
+| Curated | 0 violations, 68 rules checked |
+| Native | 0 violations, 590/590 required rule categories observed |
+
+Both `klt drc --check` commands pass. The DRC coverage limitations described above still apply.
+The supply ERC on the new stream is `clean_partial`, with 0 findings and 1/1 island for each of
+the six declared nets. `klt erc --check layout/erc/top.erc.json` passes.
+The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
+Both manifest citations use the current stream. Item 3 remains met.
+
+### Routed prescaler (#665, 2026-12-22)
+
+For stream `b6575b6f…` the curated deck reports zero violations over 68 rules. The native PDK
+deck reports zero and satisfies all 590 declared categories. The standalone routed prescaler
+also passed both engines. The builds, decks and commands are those in the #670 section, with
+`--deck-var threads=2` on the crosscheck. Both integrated reports pass `klt drc --check`.
+
+### Routed divider (#665, 2026-12-22)
+
+For stream `d52b2dce…` the curated deck reports zero violations over 68 rules. The native PDK
+deck reports zero and satisfies all 590 declared categories. The standalone routed divider
+also passed both engines. The builds, decks and commands are those in the #670 section, with
+no `--deck-var` on the crosscheck. Both integrated reports pass `klt drc --check`. ERC reports
+`clean_partial` with zero findings and passes `klt erc --check`.
+
+The layout attestation was regenerated with the signoff pin (0.9.1) and its three checks pass.
+Both manifest citations use the current stream. Item 3 remains met.
+
+### TopMetal2 VCTRL route (#37, 2026-12-23)
+
+On stream `09df94ba…`, the curated deck reports zero violations across 68 rules. The native
+deck reports zero violations and observes all 590 declared rule categories. Both reports pass
+`klt drc --check`. The builds, deck hashes and commands are those in the #670 section.
+The independent VCO keep-out check now reports zero intrusions.
+
+### Net texts on Metal4 (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves four top-level net texts from `67/25` to `50/25`
+([layout/README.md](../README.md#net-texts-on-their-routes-metal-37-2026-12-23)); no drawn shape
+changed. The curated deck reports zero violations across 68 rules. The native deck reports zero
+violations and observes all 590 declared rule categories. Both reports pass `klt drc --check`.
+`50/25` is new in the stream and carries no rule, so `layers_in_stream_without_rules` lists 40
+layers instead of 39. The builds, deck hashes and commands are those in the #670 section, with
+KLayout 0.30.12 for the native deck on this host. The PDK record has no `commit` field here: this
+host's install is not a git checkout. `layout/erc/top.erc.json` on the same stream reports
+`erc_status: clean_partial`, 0 findings and one island on each of the six declared nets.

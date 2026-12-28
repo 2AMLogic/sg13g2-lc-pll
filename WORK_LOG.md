@@ -8,6 +8,83 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-26
+
+- **PR #728**: refactor(layout): drop the unused rails/order parameters from the block router
+- **PR #726**: chore(loom): resync installed Loom to v0.20.187
+- **PR #725**: test: run the LVS freshness fixtures from the shared PR harness
+- **PR #723**: chore(loom): resync installed Loom to v0.20.186
+- **Issue #727** (closed): Remove unused parameters from the block router
+- **Issue #724** (closed): Run LVS freshness fixtures from the shared PR harness
+- **Issue #178** (closed): Stale sim/prescaler-g3: drives the old /4-/5 stage, not the merged /8-/9 prescaler
+
+### 2026-12-25
+
+- **PR #722**: chore(loom): resync installed Loom to v0.20.184
+- **PR #720**: sim: corner deck for the prescaler input-load probe (#715)
+- **PR #719**: Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
+- **PR #718**: refactor(layout): remove the placement-only mode of the loop-cell builder
+- **Issue #715** (closed): Probe the current prescaler's input capacitance against the gate G1 tank-load budget over corners
+- **Issue #461** (closed): Re-stamp layout/provenance.json inputs.gen_integrated.sha256 on a PDK host
+- **Issue #716** (closed): Remove the uncalled _with_undrawn helper and an unused import from the loop-cell builder
+- **Issue #704** (closed): Remove the placement-only (route=False) mode from the loop-cell builder: all six cells are routed since #665
+
+### 2026-12-24
+
+- **PR #713**: feat(sim): take the loop model's operating point as an input (--params)
+- **PR #711**: chore(loom): resync installed Loom to v0.20.176
+- **Issue #709** (closed): sim/loop-model: the operating point is module constants, so the model cannot run at the spec's fallback and stretch values
+
+### 2026-12-23
+
+- **Issue #237** (closed): Retire the stale smoke-record clause in sim/testbench-inventory.json (needs a re-attestation #228 could not run locally)
+- **PR #708**: fix(layout): stamp net texts on the metal their route leaves the base pin on
+- **PR #707**: fix(layout): route VCTRL to the VCO TopMetal2 landing
+- **PR #705**: fix: enforce the VCO keep-out during top-level routing
+- **Issue #701** (closed): layout: top router ignores the VCO keep-out and cell-internal nets; retune the divider floorplan
+- **PR #703**: fix(lvs): bind the VCO resistors at their gridded lengths and isolate the remaining top-level mismatch
+- **PR #700**: feat(layout): route the divider in bands and verify it with native LVS
+- **Issue #665** (closed): layout: route the pfd, lock detector, divider and prescaler cells and LVS each (follow-up of #343)
+
+### 2026-12-22
+
+- **PR #699**: test: use two-report fixtures for the LVS freshness controls
+- **Issue #697** (closed): Use small fixtures for the LVS freshness controls in test-layout-top.sh
+- **PR #695**: docs: correct the south-edge landing coordinate
+- **Issue #694** (closed): Correct the south-edge landing coordinate in the layout overview
+- **PR #693**: feat(layout): route the prescaler and verify it with native LVS
+- **PR #692**: fix(layout): keep a leg's via ladders a landing pad apart
+- **PR #691**: fix(layout): declare the HBT array navigable so emitter escapes compose
+- **PR #689**: chore(loom): resync installed Loom to v0.20.165
+- **PR #686**: fix(layout): place undrawn between-block legs one at a time against the drawn metal
+- **PR #687**: chore(loom): resync installed Loom to v0.20.164
+- **PR #685**: feat(layout): add HBT track-grid routing to the cell planner
+
+### 2026-12-21
+
+- **PR #683**: fix(design): put the adopted lock_detector pull-up body on VSS
+- **PR #682**: docs: refresh the roadmap to 2026-12-21
+- **PR #681**: feat(layout): replay the committed LVS comparisons in one command
+- **PR #678**: feat(layout): channel-route the PFD and lock detector
+- **PR #675**: feat(layout): add maze fallback, rip-up and top escapes to the routing planner
+- **PR #673**: feat(layout): tie VCO ground on the bumped sg13g2-vco pin and re-pin the evidence
+- **PR #671**: test(sim): record the stage-2 grid and trace its divide-by-99 corners
+- **PR #669**: test(layout): bind VCO resistors and refresh top-level LVS envelopes
+- **PR #668**: test: share the VCO clip-and-diff check between layout harnesses
+- **PR #666**: feat(layout): route the charge pump; both routed cells match LVS
+- **PR #664**: test(sim): record nominal divider power and stage-2 submission status
+- **PR #662**: docs(sim): retire the stale smoke-record clause and re-stamp item 9
+- **Issue #680** (closed): Replace the manual LVS refresh command list with a replay command
+- **Issue #677** (closed): design: resolve the adopted SG13G2 lock-detector pull-up substrate connection
+- **Issue #670** (closed): layout: bump the sg13g2-vco pin past 17e49a8 (ground 0, VCTRL and tank nodes on top metal) and tie the VCO ground at the top level
+- **Issue #667** (closed): Share the VCO subtree comparison in both layout harnesses
+- **Issue #343** (closed): layout: route the charge-pump and loop-filter cells and LVS each against its own subcircuit (first slice of intra-cell routing for item 4)
+
+### 2026-12-20
+
+- **PR #661**: test: tamper the VCO GDS in the CI fetch harness, not the scaffold
+- **Issue #641** (closed): Move the tampered VCO GDS verifier check into the CI fetch harness
+
 ### 2026-12-19
 
 - **PR #659**: refactor: reuse shared generated-file helpers for divider requests
@@ -625,19 +702,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 ### 2026-10-28
 
 - **PR #50**: docs(measurements): add characterization report skeleton and item 8 inventory
-
-### 2026-10-24
-
-- **PR #6**: ci: grade T1 tier state with klt signoff against a committed verdict
-- **Issue #4** (closed): Commit a T1 block manifest and a klt signoff CI job (T1 item 10)
-
-### 2026-10-23
-
-- **PR #27**: refactor: source shared lib-pdk.sh in the VCO smoke bench
-- **PR #25**: feat: warn and record when ngspice differs from the pinned version
-- **Issue #26** (closed): Consolidate run-vco-smoke.sh PDK/pin check into lib-pdk.sh (copy has drifted: no thread cap)
-- **Issue #22** (closed): sim/pins.json ngspice pin says 47; CP/PFD records ran on ngspice-46
-- **PR #21**: feat: charge-pump design sources, CP/PFD benches, and the PFD pin with its failed 50 MHz re-grade
-- **PR #20**: feat(sim): method-L loop model and loop-filter sizing over Kvco and I_cp
-- **Issue #18** (closed): Linear phase-domain loop model: size the type-II 3rd-order loop filter and grade f_c / PM over the Kvco and I_cp range (spec rows 5, 6, 8 method L)
 

@@ -15,6 +15,8 @@
   in-band share three ways, and defines method N (charge pump only); proposed.
   `DR-008` drops the vendored design-evidence tier checklist and the `--tiers-doc`
   override; the pinned `klt` selects it (operator ruling of 2026-11-23 on #223).
+  `DR-009` puts the adopted `lock_detector`'s pull-up body on `VSS` as a recorded local
+  divergence from the `sg13g2-pll` pin (sizing unchanged); proposed.
   This index lists only records on `main`. A `DR-NNN` number is claimed by the PR
   that proposes it, so the next free number is read off `main` plus the open PRs,
   not cached here.

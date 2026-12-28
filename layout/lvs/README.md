@@ -1,9 +1,12 @@
 # layout/lvs: T1 item 4 (LVS) attempt
 
-**Item 4 remains `unmet`.** On the shipped stream `3115dce0…`, the subcircuit-call runset comparison
-pairs 175 devices, 70 nets and eight pins. Both top-level reports return `mismatch`. The PFD, charge pump
-and loop filter each match their own design subcircuit. The lock detector pairs 39 of 40 devices.
-The remaining resistor-body discrepancy is tracked in [#677](https://github.com/2AMLogic/sg13g2-lc-pll/issues/677).
+**Item 4 remains `unmet`.** On stream `847801e8…`, the native subcircuit-call comparison pairs
+1,032 of 1,033 devices, 510 of 513 nets and nine pins at the top level. Both top-level reports
+return `mismatch`. The four remaining errors have one cause: the runset reads the VCO's mirrored
+inductor `L1` with its terminals reversed. Five port-name findings are hidden behind it: four are
+pin texts of the loop cells and the VCO joining the top-level net names, one is the VCO's own
+inductor text. Every top-level net text sits on a conductor of its metal. All six loop cells match
+their own subcircuit. [What is left](#net-texts-and-the-port-names-37-2026-12-23)
 
 **DRC state changed after the runs below were written.** `layout/drc/top.drc.json` went
 `status: clean` in PR #248 (commit `28cbf88`, 2026-11-13); the dated run sections below keep their
@@ -19,7 +22,46 @@ findings as history and say so in the past tense. Item 4 is unaffected and stays
 - `request.json`: curated-deck request, `layout/top.gds` (`lc_pll_top`) vs `top.reference.spice` (`pll_top`).
 - `request.runset.json` (raw cards) and `request.runset.subckt.json` (`form: subckt-call`): `engine: klayout-runset`
   requests for the PDK `sg13g2.lvs`. Both bind the pinned VCO's three model-less resistors (`RTE`, `RREF`, `RRE`) with
-  `reference.ideal_passives`; the model and geometry are the pinned VCO's own (last section).
+  `reference.ideal_passives`; the model and geometry are the pinned VCO's own
+  ([lengths](#what-the-top-level-mismatch-consists-of-37-2026-12-23)).
+
+## Refresh the committed LVS reports
+
+After changing `layout/top.gds`, run the replay command from the repository root.
+Preview the request directories, tool arguments and final report paths with
+`python3 scripts/lvs_replay.py --dry-run`. It lists all 14 per-cell comparisons
+and both native top-level comparisons. The curated top-level `request.json` is
+a separate diagnostic.
+
+```sh
+python3 scripts/lvs_replay.py --cell-klt "$CELL_KLT" --top-klt "$TOP_KLT"
+```
+
+Set `CELL_KLT` and `TOP_KLT` to the executables to use. For stream `847801e8…`,
+the recorded builds are `0.9.3.dev5517+g9fff520e45e2` with Python KLayout
+0.30.13 for the charge pump, both loop-filter requests and the curated divider and prescaler requests,
+`0.10.10.dev246+gee6e74a21e78` with Python KLayout 0.30.14 for the PFD, lock detector and the native
+prescaler and divider requests, and `0.10.11.dev458+gecca3f18db03` for the top level. Native comparisons use KLayout 0.30.12. To reproduce the mixed
+per-cell builds in one replay, supply a `CELL_KLT` executable that dispatches to the
+newer build in the `lcpll_pfd` and `lcpll_lockdet` directories and for the prescaler and divider
+`request.runset.json` and their corresponding `--check`. Other cell requests use the older build. The command also uses these executables for the freshness checks.
+Each option defaults to `klt` on PATH.
+
+The loop filter's `request.runset.json` belongs to the older build, unlike the other two native cell
+requests, and its verdict depends on that. On stream `847801e8…` with the same runset (`e01bcb1e…`),
+`0.9.3.dev5517` returns `mismatch` (13 errors, 0 devices paired), the committed report, and
+`0.10.10.dev246` returns `match` (5 of 5 devices). Moving this report to the newer build is a verdict
+change to record as such, not a refresh.
+
+The five native comparisons use
+`layout/build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs`.
+Point `layout/build/pdk` at the IHP-Open-PDK v0.3.0 install as shown below,
+or pass `--deck-file PATH`.
+
+The command stages every report, checks its comparison verdict and stream hash,
+and runs `klt lvs --check` with the same executable from the request directory.
+A `mismatch` with exit 3 completes a comparison. The replay replaces the reports
+only after all comparisons and input checks succeed.
 
 ## Result (2026-11-12, `klt 0.9.2.dev868+g937ab1c98ca5`, single local runs)
 
@@ -517,7 +559,7 @@ still needs: the four cells routed (#665), the `DN` / `FB` conductor separated, 
 
 ## PFD and lock-detector channel routing (#665, 2026-12-21)
 
-All 14 LVS envelopes refer to the shipped stream `3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea`.
+At #665 all 14 LVS envelopes referred to stream `3115dce032c65298c39fc21c6f940d05ec0225bf27cde3abbd1718ac4d1d2fea`.
 From each cell directory, `klt lvs request.flatten.json --format json -o <cell>.flatten.lvs.json`
 selects the named subcircuit in the committed `design/netlist/pll_top.spice`. The generator and
 curated comparison used `klt 0.9.3.dev5517+g9fff520e45e2`, Python KLayout 0.30.13 and IHP Open PDK
@@ -553,3 +595,275 @@ Both top-level requests ran with `klt 0.10.10.dev175+g9d5339f659a0` and native K
 `top.subckt.lvs.json` records 1058 / 1033 / 175 devices, 2620 / 514 / 70 nets and 21 / 9 / 8 pins.
 The preceding stream paired 70 devices, 17 nets and five pins. The raw-card runset pairs zero.
 Every envelope passed `klt lvs --check` from its report directory.
+
+## Lock-detector resistor body resolved (#677, 2026-12-21, DR-009)
+
+The corrected reference and regenerated layout now agree. The shipped stream is
+`layout/top.gds` `313a9f3f…`. The nMOS rings already tie the substrate to VSS, so regeneration
+removes the redundant `lcpll_lockdet_subtap` ring and route. `design/netlist/pll_top.spice` was
+regenerated through `design/netlist.sh` (`klt netlist`) from the repo-local `design/lock_detector.sch`, the
+pinned cell with one recorded change, `RPU`'s body on `VSS` instead of the floating `sub!`
+([`DR-009`](../../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)); its `lock_detector` card is
+now `XRPU VDD VWIN VSS rhigh w=0.5u l=500u m=1 b=0`, and no other card changed. `top.reference.spice` was
+rebuilt by `build_reference.py` (the same three lines move). All fourteen envelopes were replayed
+from their committed requests by `scripts/lvs_replay.py` with the producer builds listed above.
+The six envelopes below use `klt 0.10.10.dev246+gee6e74a21e78`, KLayout module 0.30.14 for the curated
+compares and native KLayout 0.30.12 for the runset ones. Counts are layout / reference / paired.
+
+| Envelope | Verdict | Devices | Nets | Pins | Reading |
+|---|---|---|---|---|---|
+| `cells/lcpll_lockdet/lcpll_lockdet.flatten.lvs.json` | **match** | 40 / 40 / 40 | 23 / 23 / 23 | 5 / 5 / 5 | was `mismatch`, 39 / 20 paired with `device.unmatched` on `PU` and `net.merged` on `SUB!` |
+| `cells/lcpll_lockdet/lcpll_lockdet.lvs.json` | `mismatch` | 40 / 3 / 0 | 23 / 10 / 0 | 5 / 5 / 0 | hierarchical reference against the flat cell, as for `pfd` and `cp`; unchanged reading |
+| `cells/lcpll_pfd/lcpll_pfd.flatten.lvs.json` | match | 66 / 66 / 66 | 37 / 37 / 37 | 6 / 6 / 6 | unchanged reading |
+| `cells/lcpll_pfd/lcpll_pfd.lvs.json` | `mismatch` | 66 / 0 / 0 | 37 / 14 / 0 | 6 / 6 / 0 | unchanged reading |
+| `top.subckt.lvs.json` | `mismatch` | 1058 / 1033 / 176 | 2620 / 513 / 71 | 21 / 9 / 8 | was 175 / 70 paired of 514 reference nets: one device and one net more pair, and the reference has one net fewer, which is `SUB!` leaving it |
+| `top.lvs.json` | `mismatch` | 1058 / 3 / 0 | 2620 / 5 / 0 | 21 / 2 / 0 | unchanged reading |
+
+The lock detector now pairs all 19 nMOS, 18 pMOS, both MIM capacitors and the `rhigh`. **Body checks are
+retained, not waived**: `options.ignore_mos_bulk` is `false`, `body_verification` is `verified` (37 MOS bodies
+inspected, no finding) and `sg13g2_passive_pairing` is `all_devices_paired`, where it read
+`insufficient_evidence` before. The `net_correspondence` pairs layout net `$12` with `VWIN`
+(`$40.b` / `PU.b`) and VSS with VSS, including the resistor body (`$40.w` / `PU.w`).
+The envelope holds no `SUB!`. The six remaining
+`mismatches` are warnings that say what a `match` does not compare: placeholder C and R values, secondary
+capacitor A/P and resistor L/W/A/P, the reference `RPPD` class with no layout device, and the flattening.
+
+**Swapped-net control.** `scripts/test-lvs-cells-negative.sh` gained the lock-detector case, and the control now
+runs for this cell because its baseline matches. With only `XRPU`'s body moved from `VSS` to `VDD` in a scratch
+copy of the reference, the same `request.flatten.json` returns `mismatch`: 39 of 40 devices and 20 of 23 nets
+paired, `device.unmatched` on `PU` (layout `$40`, `rhigh`) and a `topology` error on `VWIN`
+with structural id `PU.b`. The resistor's two terminals are unchanged in that copy, so the compare flips on the body terminal
+alone. The loop-filter, charge-pump and PFD cases still flip; 4 of 4 pass.
+
+**Freshness.** All 14 committed envelopes pin the shipped stream and their current reference files.
+All 14 pass `klt lvs --check` with the same tool that produced each report. The eight reports for the
+charge pump, divider, loop filter and prescaler use their preceding producer build
+(`0.9.3.dev5517+g9fff520e45e2`), so only the stream digest changed in those envelopes.
+All 14 preserve their previous corrected-reference verdicts, counts and error counts. The top-level
+reports and the flattened lock-detector report have changed internal layout identifiers after the
+layout regeneration. The four negative controls were also re-run with the newer build.
+
+Item 4 stays `unmet` with #37: the per-cell lock-detector compare is now a `match`, and the integrated-top
+compare still is not.
+
+## Prescaler native comparison (#665, 2026-12-22)
+
+From `layout/lvs/cells/lcpll_prescaler`, the following request compares the cell in the shipped
+stream with `prescaler` from `design/netlist/prescaler.spice` (`add4d3b3…`).
+
+```sh
+klt lvs request.runset.json --deck-file ../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs \
+  --format json -o lcpll_prescaler.runset.lvs.json
+klt lvs --check lcpll_prescaler.runset.lvs.json
+```
+
+The IHP Open PDK v0.3.0 runset (KLayout 0.30.12, klt `0.10.10.dev246+gee6e74a21e78`)
+returns **match** in strict top-port mode. Both sides have 116 `npn13G2v` and 80 `rppd`
+after runset simplification. All 196 devices, 141 nets and eight pins pair. The layout draws
+129 active unit HBTs including the two tank-input singletons. The comparison uses the stock
+runset with no device or parameter exclusions supplied in the request. The envelope contains
+a class census but no per-parameter coverage report. The separate instance-level power check
+reports `unchecked`. [Native LVS envelope](cells/lcpll_prescaler/lcpll_prescaler.runset.lvs.json)
+
+In the routed trial with the two physical dummy HBTs, all 196 reference devices paired, but the
+runset found two extra devices, their six floating terminal nets and different connectivity on
+VSS. Keeping the slots vacant removes that discrepancy. Changing only the base of `mc_conv.XQM1`
+from `bm` to `vr` returns `mismatch` in the swapped-net control. The four earlier controls also pass.
+
+The curated requests still return `mismatch`. With `flatten_reference`, that engine pairs
+80/80 resistors, 108/141 nets and 8/8 pins. It lacks HBT extraction. All 15 committed LVS
+envelopes were replayed and freshness-checked against stream `b6575b6f…`.
+
+## Divider native comparison (#665, 2026-12-22)
+
+From `layout/lvs/cells/lcpll_divider`, the following request compares the cell in the shipped
+stream with `divider` from `design/netlist/divider.spice` (`f3ff0cd8…`), unmodified.
+
+```sh
+klt lvs request.runset.json --deck-file ../../../build/pdk/ihp-sg13g2/libs.tech/klayout/tech/lvs/sg13g2.lvs \
+  --format json -o lcpll_divider.runset.lvs.json
+klt lvs --check lcpll_divider.runset.lvs.json
+```
+
+The IHP Open PDK v0.3.0 runset (KLayout 0.30.12, klt `0.10.10.dev246+gee6e74a21e78`)
+returns **match** in strict top-port mode. All 664 devices, 311 nets and 14 pins pair. Both
+sides have 327 `sg13_hv_nmos`, 327 `sg13_hv_pmos`, one `npn13G2v`, one `rppd`, five `rhigh` and
+three `cap_cmim` after runset simplification: the layout's four HBT units combine into the
+reference's `Nx=4` device, and 329 drawn MOS units per flavour combine to 327. The comparison
+uses the stock runset with no device or parameter exclusions supplied in the request. The
+envelope contains a class census and reports every passive paired, but no per-parameter coverage
+report. The separate instance-level power check reports `unchecked`.
+[Native LVS envelope](cells/lcpll_divider/lcpll_divider.runset.lvs.json)
+
+Changing only the base of `cml2cmos.XQT` from `IREF` to `vb` returns `mismatch` in the
+swapped-net control. The five earlier controls also pass.
+
+The curated requests still return `mismatch`. With `flatten_reference`, that engine now pairs
+667/667 devices, 311/311 nets and 14/14 pins and reports eight findings: the HBT call it cannot
+resolve, three passive values it does not compare and their placeholders, and the flattening
+note. Before routing it paired no device.
+
+**Top level.** The native subcircuit-call comparison returns `mismatch` with 20 findings: seven
+errors, twelve warnings for pins the layout labels and the reference does not export, and one
+known-limitation note. It pairs 1,032 of 1,033 devices and 507 of 513 nets. The errors are the
+VCO inductor `VCO.L1`, whose extracted `w`, `s` and `d` differ from the reference, and six nets
+paired with different connectivity: `VSS`, `VOP`, `VDDV` and the VCO's `NBIAS`, `RE` and `TE`.
+The note names the runset's terminal order on a mirrored `inductor2`. No error is left on a loop
+cell. The cause of the `NBIAS`, `RE` and `TE` differences was not investigated here. The raw-card
+top-level request still pairs nothing (1,741 findings). Item 4 stays `unmet` (#37).
+
+On the first integrated stream with the routed divider, which is not committed, the same
+comparison had 25 findings. Three were errors on `MC`: `DIV.A.S1.BQ.XMN`, `DIV.A.S1.BQ.XMP` and
+`PS.89.MC.XRIN` paired with different connectivity, and the layout had one net fewer than the
+reference. A top-level tower pad joined `MC` to the prescaler's `bm` node; the stream had carried
+it since the prescaler was integrated. [Cause and fix](../README.md#divider-routing-and-integration-665-2026-12-22)
+
+All 16 committed LVS envelopes were replayed and freshness-checked against stream `d52b2dce…`.
+
+## What the top-level mismatch consists of (#37, 2026-12-23)
+
+Same stream `d52b2dce…`, reference `e8ef6fad…` and runset `e01bcb1e…` as the divider section above, on
+klt `0.10.11.dev458+gecca3f18db03` with KLayout 0.30.12. That klt reproduces the seven errors on the
+unchanged request, so the drop to four comes from the request.
+
+**Three errors were a wrong length in the requests.** `NBIAS`, `RE` and `TE` each touch one of the
+VCO resistors the requests bind with `ideal_passives`. The requests used the lengths the VCO asked its
+PCell for. The VCO draws on the 5 nm grid, and its own LVS reference uses the gridded lengths
+(`sg13g2-vco@bbed39f`, `layout/PROVENANCE.md`, transformation T4).
+
+| Resistor | Bound before | On the 5 nm grid, bound now | Extracted |
+|---|---|---|---|
+| `RTE` | 7.468 µm | 7.47 µm | 7.47 µm |
+| `RREF` | 79.048 µm | 79.05 µm | 79.05 µm |
+| `RRE` | 15.206 µm | 15.205 µm | 15.205 µm |
+
+The report did not name the resistors. klt counts a pair that differs only in a parameter as matched
+and shows errors on its nets instead (`2AMLogic/klayout-tools#10564`).
+
+**The other four errors are `VCO.L1` and the nets on it**, `VSS`, `VOP` and `VDDV`. The runset orders an
+inductor's two terminals by x position. `L1` is the mirrored spiral, so its terminals read reversed
+however it is wired; its `w`, `s` and `d` are inside the runset's 5 % tolerance. The runset's
+`run_mode=deep` was tried in a scratch run and does not help: `L1` stays reversed, and the `vco` cell
+then fails by itself because its ground is tied only at the top level.
+
+**Five port-name errors come next.** The runset checks top-level port names only after everything else
+matches, so the committed report does not show them. A scratch reference with `L1`'s terminals exchanged
+pairs all 1,033 devices, 513 nets and nine pins, and then fails on:
+
+| Layout net | Reference port | Where the extra names come from |
+|---|---|---|
+| `0,A0,A1,M0,M1,VSS` | `VSS` | the VCO's ground label; the divider's strapped inputs |
+| `A2,M2,M3,VDD` | `VDD` | the divider's strapped inputs |
+| `IREF,IREFCP` | `IREFCP` | the charge pump's `IREF` pin |
+| `IREF,IREFPS` | `IREFPS` | the prescaler's and divider's `IREF` pins |
+| `LA,VDD,VDDV` | `VDDV` | the VCO's inductor and supply labels |
+
+The runset flattens the layout, so a cell's own pin labels join the top-level net names. The per-cell
+comparisons take their port names from those same labels in the same stream, so the labels cannot
+simply be dropped. No fix was tried here.
+
+**That scratch run is not item-4 evidence.** A comparison with a changed input is diagnostic only
+(operator ruling, `2AMLogic/klayout-tools#6914`), and `sg13g2-vco#162` rules that port-name findings
+of this kind are not waived. Item 4 stays `unmet`. It needs:
+
+- a runset or VCO release in which `L1` compares in order. The VCO has the same open problem on its own
+  layout (`2AMLogic/sg13g2-vco#62`);
+- the port names above resolved without losing the per-cell matches.
+
+`python3 scripts/check_top_lvs_residual.py` reproduces all of this. It checks the bound lengths against the
+pinned VCO manifest, that the committed report fails on `L1` alone, that the scratch run leaves exactly the
+five port names, and that exchanging `UP` and `DN` at the charge pump is caught. It passes 4 of 4 on this
+stream. It needs the PDK, so CI does not run it.
+
+The script takes the runset from `--deck-file PATH`, or from `layout/build/pdk` without the flag, and
+needs no link when the flag is given. It refuses a runset whose sha256 is not the one
+`top.subckt.lvs.json` records, before any comparison. That digest covers `sg13g2.lvs` alone: klt does not
+record the `rule_decks/` files the runset includes, so the script cannot check them. A bound length must
+carry its micrometre suffix (`7.47u`); a bare `7.47` is metres in SPICE and fails the length check.
+`scripts/test_check_top_lvs_residual.py` covers these input checks over a stub klt, and CI runs it.
+
+`top.lvs.json` (raw cards) was regenerated with the same lengths and still pairs nothing.
+`power_connectivity` reads `unchecked` in both reports: it does not apply to this extraction and is not
+a verification. The 14 per-cell envelopes are unchanged.
+
+## VCTRL on TopMetal2 (#37, 2026-12-23)
+
+All 16 comparisons were replayed and freshness-checked on stream `09df94ba…` after moving
+VCTRL to the VCO's TopMetal2 landing. All six loop cells still match in their respective
+comparisons. The top-level subcircuit-call run counts 121 `npn13G2v` devices on each side.
+It pairs 1,032 of 1,033 devices, 510 of 513 nets and all nine reference pins. The four errors
+are on `VCO.L1`, `VSS`, `VOP` and `VDDV`. Both top-level envelopes report `mismatch` and
+`power_connectivity.status: unchecked`.
+
+The residual diagnostic again exposed all five strict port-name findings when it exchanged
+the inductor terminals in a scratch reference. It also detected the independent UP/DN swap.
+The committed comparison uses the original reference. Item 4 remains `unmet`.
+
+## Net texts and the port names (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves four top-level net texts from Metal5 text to Metal4
+text: `DN`, `FB`, `PSP` and `VCP`. No polygon, route or placement changed. All 18 route records
+reproduce, and 17 now name their `label_layer`. The other, `VCO_GND`, is a second strap of `VSS` and
+stamps no text.
+
+**Why the texts moved.** `Router.star` stamped every signal net's text on `67/25` at its base pin.
+A signal star's base stack rises only to the metal its first leg leaves on, and that is Metal4
+when the first segment is vertical. For `FB`, `PSP` and `VCP` it was, so the text sat over no
+Metal5. The runset attaches a `<metal>/25` text to `<metal>/0` shapes at its point, so those three
+texts named nothing: the `FB` net was named only by the pin texts of the PFD and the divider, and
+the `PSP` and `VCP` nets carried no top-level name at all (`INP|OUTP`, `VIN|VOUT` in the previous
+report). `DN`'s text attached through a later leg's Metal5 pad.
+
+**The fix.** The text goes on the metal of the first leg's first segment (`layout/gen_integrated.py`,
+`Router.star`), and the generator refuses a stream in which a top-level text has no conductor of
+its own metal under it. `scripts/check-top-connectivity.py` applies the same rule to the committed
+stream, `scripts/test-layout-top.sh` refuses a stream whose `FB` text was moved off its metal, and
+`scripts/router_label_test.py` covers both first-segment directions on a small layout
+([layout/README.md](../README.md#net-texts-on-their-routes-metal-37-2026-12-23)).
+
+Both guards use the runset's rule exactly: a text on the conductor's edge attaches, and one database
+unit past it does not. With the `PSP` text moved to each place in a scratch stream, the runset reads
+the net as `INP|OUTP|PSP` on the edge and `INP|OUTP` one unit past it. `scripts/test-layout-top.sh`
+accepts the first stream and refuses the second.
+
+**Effect on the compare.** The as-shipped comparison keeps its counts: 1,032 of 1,033 devices, 510
+of 513 nets and nine pins, with four errors on `VCO.L1`, `VSS`, `VOP` and `VDDV`. The `PSP` net now
+reads `INP|OUTP|PSP` and `VCP` reads `VCP|VIN|VOUT`. The committed report still fails on `VCO.L1`
+alone. `power_connectivity` is `unchecked` in both top-level reports, as before.
+
+**What the five port names are.** `scripts/check_top_lvs_residual.py` passes 5 of 5 on this stream.
+Its new comparison runs the request with `L1` exchanged in a scratch reference on a scratch stream
+that lacks its sub-cells' net-naming texts:
+
+```sh
+.venv/bin/python scripts/top_text_scope_stream.py layout/top.gds /tmp/top-text-scope.gds
+python3 scripts/check_top_lvs_residual.py --top-text-stream /tmp/top-text-scope.gds
+```
+
+`top_text_scope_stream.py` erases the 56 texts the sub-cells draw on the runset's net-naming text
+layers (43 on `8/25`, 8 on `126/25`, 3 on `134/25`, 1 on `10/25`, 1 on `30/25`). It keeps the
+inductor's `LA` and `LB` texts, which the runset reads to find an inductor's two ports. On that
+stream every device, net and pin pairs and one port name is left, `LA,VDDV` against `VDDV`.
+
+| Layout net | Reference port | What joins the name | Fixed by |
+|---|---|---|---|
+| `0,A0,A1,M0,M1,VSS` | `VSS` | the VCO's ground text and the divider's strapped-input pin texts | a top-only label scope in the runset engine |
+| `A2,M2,M3,VDD` | `VDD` | the divider's strapped-input pin texts | same |
+| `IREF,IREFCP` | `IREFCP` | the charge pump's `IREF` pin text | same |
+| `IREF,IREFPS` | `IREFPS` | the prescaler's and the divider's `IREF` pin texts | same |
+| `LA,VDD,VDDV` | `VDDV` | the VCO's inductor text and supply text | 2AMLogic/sg13g2-vco#62 |
+
+The loop cells' pin texts stay in the stream: the per-cell comparisons take their port names from
+them, and the VCO is used unmodified. The first four findings therefore need the runset engine to
+read only the top cell's labels. The inline engine has that (`layout.label_scope: "top"`,
+2AMLogic/klayout-tools#9298); the runset engine does not, filed as 2AMLogic/klayout-tools#10608.
+
+**The scratch comparison is not item-4 evidence** (operator ruling, 2AMLogic/klayout-tools#6914).
+Item 4 stays `unmet` and needs three things outside this repository: a runset in which `L1`
+compares in order (2AMLogic/sg13g2-vco#62), a top-only label scope for the runset engine
+(2AMLogic/klayout-tools#10608), and the VCO's inductor text off the net names
+(2AMLogic/sg13g2-vco#62).
+
+All 16 comparisons were replayed on this stream with the builds listed under
+[Refresh the committed LVS reports](#refresh-the-committed-lvs-reports) and freshness-checked. Every
+status and error count is the previous stream's. Both DRC engines and the supply ERC were re-run on it: [DRC](../drc/README.md#net-texts-on-metal4-37-2026-12-23).

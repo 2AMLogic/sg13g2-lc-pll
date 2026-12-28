@@ -76,8 +76,7 @@ One table row per block in `layout/cells/routing_contract.py` (`TABLE`, which `g
 `lock_detector`: cell name, `.subckt`, netlist file), plus `layout/cells/prescaler.py` (its tank-loading input group
 is placed first), on shared `cells/common.py`: flatten the `.subckt`, group identical (class, W, L) devices
 (`m=` expanded to units), draw each group with `klt gen mos_array|res_array|cap_array|bjt_array`, place groups with
-`klt gen-compose` (explicit Metal2/Metal3 routes for the charge pump, loop filter, PFD and lock detector,
-placement only for the prescaler and divider), and put one text label per `.subckt` port on a drawn
+`klt gen-compose` (explicit Metal2/Metal3 routes in all six cells), and put one text label per `.subckt` port on a drawn
 terminal of that net — stamped on the SG13G2 metal text purpose `<layer>/25` (`8/25`, `67/25`, `126/25` across
 these six cells), which both the PDK `sg13g2.lvs` runset and `klt`'s curated `sg13g2` `EXTRACTION_DECK.metal_labels`
 read as pin/net text (#416; drawing-purpose `*/0` texts are ignored by `sg13g2.lvs`). `layout/cells.provenance.json` holds the cell list, area (bbox), generator command, klt
@@ -92,8 +91,9 @@ target cell's reader sees it).
 **PFD / lock detector: adopted by method, not by stream.** `sg13g2-pll@e71ff61` has no PFD- or
 lock-detector-specific layout, only `layout/bin/pll_layout.py`, a generic netlist-to-`klt gen` planner for
 its own ring-oscillator netlists. Its method is reused here (attributed in `cells/common.py`) on this repo's
-`pfd` and `lock_detector` subckts, whose netlists are the pinned inputs (`reuse.lock.json`). No upstream
-layout file exists to hash-pin.
+`pfd` and `lock_detector` subckts. The PFD uses the pinned source (`reuse.lock.json`), and the lock detector
+uses the same source with the recorded RPU body correction ([DR-009](../spec/decision-records/DR-009-lock-detector-rpu-body-on-vss.md)).
+No upstream layout file exists to hash-pin.
 
 **Pin check.** `klt interface-check` pairs the labels of two placed blocks, so it cannot compare one cell to
 its `.subckt`; `scripts/test-layout-cells.sh` counts each cell's own labels per port name against the port
@@ -102,7 +102,7 @@ drawing-purpose (`/0`) negative controls (a set-based name compare let the route
 through in #349, and stamping on `*/0` hid port pins from `sg13g2.lvs` in #416). It is not in
 `scripts/ci-harness.sh` (needs `klayout`, a PDK and klt).
 
-**Routing record check (#350).** A cell declared `ROUTE=True` (`layout/cells/routing_contract.py`, the table
+**Routing record check (#350).** Every declared cell (`layout/cells/routing_contract.py`, the table
 `gen_cells.py` builds from) must carry complete routing evidence: `routing.status == "routed"` and
 `unrouted_nets == []`. One predicate backs both checks. `scripts/layout_cells_check.py routing` reads the
 committed `layout/cells.provenance.json` against the declaration in `scripts/ci-harness.sh` (PDK-free): a
@@ -110,9 +110,68 @@ declared cell whose record or `routing` field is missing, whose status is not `r
 is missing or non-empty fails naming the cell, and a doctored copy of each defect is a negative control.
 `gen_cells.py --check` applies the same rule to the fresh records of the selected `--blocks`, so a recorded pass
 cannot mask a partial fresh route whose geometry digest still matches. `build_block` tolerates `gen-compose`'s
-partial-success exit (3) only for a requested route, which it records as `partial`; on a placement-only cell,
-which carries no `connectivity[]`, exit 3 is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
-(klayout, no PDK) in `scripts/test-layout-cells.sh`. Placement-only cells carry no routing record.
+partial-success exit (3), which it records as `partial`; any other non-zero exit is a failure. `layout_cells_check.py fresh` covers both on a stubbed klt
+(klayout, no PDK) in `scripts/test-layout-cells.sh`.
+
+**Planner groundwork for the HBT cells (#665).** `layout/cells/routing.py` routes a `bjt_array` block on a track grid (`hbt_grid`):
+the PDK `npn13G2V` stacks B, E and C on one column, so a pin leaves along its stub-end row to a Metal3 column beside its unit and
+the rows between unit rows are Metal2 tracks; the emitter plate the PDK cell draws on Metal2 is read from the group's GDS and put on
+the model as an obstacle on the emitter's net (`common._hbt_obstacles`). For routing, compose accesses each active
+emitter at its reported centre on that plate, using the PDK's existing Via1 connection to Metal1. Bases and collectors
+keep their reported Metal1 ports. `scripts/layout_cells_check.py emitters` routes a PDK-generated 1 × 2 array and
+checks that both plates form one Metal2 conductor with no added Via1 cuts.
+
+On a PDK-generated 2 × 12 array with the `hbt` test's net assignments, the planner emits 49 legs. Compose still
+lists 9 of 17 multi-pin nets as unrouted. Its remaining leg diagnostics report plane changes crossing the block
+or conflicting with previously routed metal. This larger array remains part of the routing work in #665.
+
+A port blocked by a neighboring landing can turn at its centre. The planner emits the centre as a waypoint so the pinned
+`gen-compose` draws the turn at the physical pin. `scripts/layout_cells_check.py endpoints` renders a turned departure and
+arrival and checks the Metal2 and Metal3 against the planned rectangles and the 0.21 µm clearance. For stacked blocks,
+the maze accepts a landing only when its Metal3 column clears the rise to the trunk region. In-block links can detour
+above the block, and the between-block trunk allocator skips occupied detour tracks. The planner checks each rectangle
+of a leg against nearby metal individually (the original prescaler timing fell from 1104 s to 64 s).
+`scripts/layout_cells_check.py hbt` exercises the stacked-block escape and 25 overlapping trunks.
+
+`gen_cells.py --check` reproduces the four routed cells with the recorded klt. The prescaler and divider were placement-only at this stage.
+In a prescaler trial with `ROUTE=True` and `res_rows=1` (2026-12-22, `klt 0.9.3.dev5517+g9fff520e45e2`, KLayout 0.30.13,
+IHP Open PDK v0.3.0), base `bfc1a3f` left 39 between-block legs across 35 nets undrawn. Many of the preplanned escapes
+chose the same HBT-array tracks. The original fallback at `22a67d1` reduced that to five undrawn legs across five nets.
+The revised fallback tries fresh pairs ahead of the untried old pairs, retries after rip-up, and tracks each leg's
+escape paths independently. The same trial then planned every between-block leg in about 40 s.
+
+In that scratch trial, `klt gen-compose` returned exit 3 and reported 128 of 138 nets routed. The ten undrawn nets were
+`X89.XS1.XM.t`, `reref`, and `d1`, `d2`, `f1`, and `f2` under each of `X89.XS1.XEF` and `X89.XS2.XEF`.
+Completing the route, per-cell LVS with HBT coverage, and regenerating the integrated stream remain open under #665.
+
+**The compose refusal is closed; the cell is not yet DRC-clean.** The ten legs above all leave an HBT emitter, and
+gen-compose refused each on its block-crossing guard: the escape's run inside the array exceeded the emitter port's
+edge margin (its distance to the block edge the port faces), or crossed the half of the block behind the port. B, E and C
+share a column, so an emitter can only leave sideways. `common._hbt_routing_cell` now declares the array's own bbox as
+the block's one navigable region (same toolchain, base `c1f3e24`, 2026-12-22): the PDK HBT draws nothing on Metal3 and
+on Metal2 only the emitter plates, which stay obstacles in the rectangle model, and gen-compose already exempts the
+same-block legs of that array. The same trial then composes 138 of 138 nets in about 35 s (cell 466.5 x 165.7 um,
+77282.0 um2). `scripts/layout_cells_check.py emitters` pins the declaration and refuses the generator's empty list.
+
+Standalone `klt drc` on that cell (`lcpll_prescaler.gds --deck sg13g2 --engine both --pdk sg13g2`) was **not** clean:
+7 curated violations (`metal2.space.1` 2, `via2.width.1` 4, `via2.space.1` 1; native 9: `M2.b` 4, `V2.a` 4, `V2.b` 1).
+Five were via ladders of one leg landing closer than the Via2 minimum space: 0.11 um and 0.29 um apart at resistor
+terminals, and one 0.29 um from the pin's own via stack. `routing._leg` now spaces a leg's ladders in a cell with emitter
+plates. Two ladders closer than a landing pad's pitch lose their detour onto the other plane. Near an endpoint,
+`_tidy_ladders` slides the ladder along the adjacent segment, up to its stub end or next waypoint. It takes the
+first 0.005 um grid point that clears both pins, or keeps the ladder in place if the segment has none.
+If the rectangle model rejects the spaced leg, the planner retries the original route. The same trial still
+composes 138 of 138 nets (about 35 s). `scripts/layout_cells_check.py
+hbt` pins the spacing. The cell's standalone DRC is now 2 curated (`metal2.space.1` 1, `metal3.width.1` 1; native 3:
+`M2.b` 2 at one site, `M3.a` 1), in two kinds the planner does not model:
+- a net's Metal2 leg runs beside its own emitter plate with a gap under 0.21 um: 0.205 um below the plate of the input
+  singleton. `_Metal.free()` exempts a net's own metal from spacing, so the planner does not see the notch. Binding the
+  plate for its own net in `free()` alone is not enough: the maze tests each segment and not the landing pads a plane
+  change draws, and the same trial then fails with `Q10_E (X89.XMCL.d1): no leg covers this pin`.
+- two legs of one net touch edge to edge over 0.15 um (a Metal3 rise's landing pad and the next leg's run out of the same
+  pin): the model lets a net's own metal overlap freely, and so narrow an overlap is a neck.
+
+These trials preceded the routed prescaler and divider recorded below.
 
 **Generator reproducibility (measured 2026-11-25, `main` base `f17acf6` after PR #424 and PR #455).**
 `layout/gen_cells.py --blocks lcpll_pfd --check` with the same source, KLayout Python `0.30.13` and
@@ -156,27 +215,26 @@ port is labelled (`scripts/test-layout-cells.sh`: no KNOWN-GAP). The ideal `R` c
 in the netlists (#164, PR #169), so the resistors are drawn with `klt gen res_array` at the netlist W/L
 (prescaler 209 units, divider 621, in total with HBTs, MOS and caps).
 
-**Not met:**
+**Tank loading and cell verification**
+
 - The prescaler's INP/INN tank-load capacitance is NOT extracted: the 2.1 fF budget is unverified until PEX on
   the integrated loop (#41). Since #345 the two input devices are split into singleton arrays 240 um apart, one under
-  each tank pin, and the vacated array slots are refilled with 2 portless dummy HBTs (recorded in
-  `cells.provenance.json` `input_pair_split`; LVS #37 must exclude the dummies); that is a placement, not a measurement.
-- The following routing and LVS records describe the shipped cells. The prescaler and divider routing counts
-  come from the automatic-router trials in #346. The PFD and lock-detector requests and reports record the
-  single-row planner output. [Routing evidence](routing/cells/)
+  each tank pin. The two vacated array slots are empty in the routed cell.
+- The following routing and LVS records describe the shipped cells. The PFD and lock-detector
+  requests and reports record the single-row planner output, the divider's the banded planner
+  output. [Routing evidence](routing/cells/)
 
   | Cell | Intra-cell routing | Per-cell `klt lvs` (curated `sg13g2` unless named) |
   |---|---|---|
   | `lcpll_loopfilter` | **routed** (#343): `layout/cells/routing.py` plans one explicit leg per connection and `klt gen-compose` draws them on the metal2/metal3 plane pair, 4 of 4 nets; no MOS, so a `guard_ring` substrate-tie island on `VSS` covers the `rppd` bodies; the two `rppd` are folded onto 2 rows | **`match`** (16 of 16 devices — 14 `cap_cmim`, 2 `rppd` — 4 of 4 nets, 3 of 3 pins; passive values are placeholder-excluded, see `layout/lvs/README.md`) |
   | `lcpll_cp` | **routed** (#343, 2026-12-21; the #346 trial with the automatic router left 11 of 18 nets unrouted): same explicit-leg plan, 18 of 18 nets, `nfet` rings on `VSS` and `pfet` rings / n-wells on `VDD` | **`match`** against the flattened reference (`request.flatten.json`, `options.flatten_reference`): 63 of 63 devices — `nfet` 35, `pfet` 28 — 18 of 18 nets, 6 of 6 pins. The hierarchical request stays `mismatch` (`topology.hierarchy_mismatch`) |
   | `lcpll_pfd` | Routed 37/37 nets | **`match`** against flattened `pfd`, 66/66 devices, 37/37 nets and 6/6 pins |
-  | `lcpll_lockdet` | Routed 24/24 nets, including the substrate-tie island | **`mismatch`** against flattened `lock_detector`, 39/40 devices. The pull-up body uses the common substrate in layout and `sub!` in the reference (#677). |
-  | `lcpll_divider` | **not routed**: trial left 36 of 288 nets routed, 252 unrouted (crosses; `IREF`, `VDD`, `VSS` all partial; single-pin `INP`/`INN` kept out of the request) — stays placement-only | `mismatch` (667 layout devices since the 2026-12-21 regeneration, 617 at the trial — the 4 HBT units are not a curated-deck class — 0 paired; hierarchy mismatch) |
-  | `lcpll_prescaler` | **not routed**: trial left 3 of 138 nets routed, 135 unrouted (`IREF` and `VDD` routed, `VSS` partial; other nets report crossing `IREF` or `VDD`; single-pin `INP`/`INN`/`MC` kept out) — stays placement-only | `mismatch` (80 layout devices — the 129 HBT units are not a curated-deck class — 0 paired; 29 reference `NPN13G2V` calls unresolved) |
+  | `lcpll_lockdet` | Routed 23/23 nets, using the existing VSS tap rings | **`match`** against flattened `lock_detector`, 40/40 devices, 23/23 nets and 5/5 pins (#677). |
+  | `lcpll_divider` | Routed 309/309 nets in 15 bands, plus the two single-pin nets INP and INN | **`match`** with the native PDK runset, 664/664 devices, 311/311 nets and 14/14 pins |
+  | `lcpll_prescaler` | Routed 138/138 nets, plus the three single-pin nets INP, INN and MC | **`match`** with the native PDK runset, 196/196 devices, 141/141 nets and 8/8 pins |
 
-  The PFD, charge pump and loop filter each pass a single-device swapped-net control.
-  The four routed cells with MOS or resistor bodies carry ring or substrate contacts. The prescaler
-  and divider have physical nMOS tap rings and still need intra-cell routes. Areas are bounding
+  All six routed cells pass a single-device swapped-net control. The prescaler ties its resistor
+  bodies through its VSS substrate contact. Areas are bounding
   boxes. The loop-filter cell is 166407 um2: the schematic's `cap_cmim` units (12 x 70.9 um square) are drawn as
   specified and dominate it.
 
@@ -219,10 +277,10 @@ evidence (`layout/drc/top.drc.json`, `layout/drc/top.crosscheck.json`), so all o
 `scripts/test-layout-top.sh` fails until they agree: it checks `layout/top.gds` against the hash
 `manifests/layout.attest.json` pins, which the geometry digest (`--check`) cannot see.
 
-**Routing (placement-level, not signoff; DRC/LVS/PEX are #36/#37/#41).** Tank nets VOP/VON on TopMetal1 (2 um);
-other nets Metal5 horizontal / Metal4 vertical (1 um) with via stacks at each pin. Every route polygon is checked against
+**Routing (placement-level, not signoff; DRC/LVS/PEX are #36/#37/#41).** VOP and VON run on TopMetal1 (2 µm). VCTRL runs on
+TopMetal2 (4 µm). Other inter-block signals use Metal5 horizontally and Metal4 vertically (1 µm). Every route polygon is checked against
 foreign geometry on its layer. Supplies and external pins (#344): `VDD` and `VSS` are 1 um Metal4/Metal5 stars from
-labelled south-edge landings (y = -450 um) to every block supply port, the divider's M0-M3/A0-A2 tie-offs
+labelled south-edge landings (y = -515 um) to every block supply port, the divider's M0-M3/A0-A2 tie-offs
 (XDIV in `design/netlist/pll_top.spice`: M0 M1 M2 M3 = VSS VSS VDD VDD, A0 A1 A2 = VSS VSS VDD) and -- VSS only --
 the guard ring; `VDDV` is its own branch (spec section 5): one 4 um TopMetal2 strap from its labelled landing to the
 VCO's TopMetal2 VDD bar, never joined on-chip to `VDD` (TopMetal2/TopVia1/2 are outside the keep-out's forbidden set,
@@ -267,13 +325,11 @@ needs item 4's LVS supply pairing (#37).
   the budget because crossing the 20 um keep-out margin is already 1.72 fF per side. Closing it needs the pin exposure
   requested in sg13g2-vco#420 plus the buffer of spec §6 Q1 (a `spec/` decision, not layout work). PEX delta is #41. Treat
   I6 as open; the spec is not edited here.
-- **Keep-out is violated by exactly one net.** `klt keepout-check` (Metal1-5, margin 20) reports 3 violations, all the VCTRL
-  pin-access stack (Metal3/4/5 at the VCO's Metal3 VCTRL pin, about 57 um inside the bbox: the 0.7 um Metal3 and Metal4
-  pads at (0, -57) um and the 1 um Metal5 leg into the pin). Tank routes are on TopMetal1, the VDDV and VCO-ground straps
-  on TopMetal2, all outside the forbidden set. The pinned stream carries the TopMetal2 VCTRL pin sg13g2-vco#314 asked for
-  since #670; VCTRL keeps its Metal3 pin and this route (moving it is #37's). Tank pins requested in sg13g2-vco#420 are
-  in the stream too and not adopted (#345).
-- **Route collisions.** The generator records 75 overlapping polygons, up from 33, including
+- **VCO keep-out.** The loop filter connects to the VCO's TopMetal2 VCTRL landing at (−66, −104) µm.
+  The only layer transition is TopVia2 at the loop filter. The integration check requires zero intrusions
+  on the forbidden layers within the VCO bounding box and its 20 µm margin. It checks top-metal
+  clearance to the VCO's IND and NoRCX markers separately.
+- **Route collisions.** The generator records 138 overlapping polygons, including
   routed-cell pin towers landing on existing metal. `scripts/check-top-connectivity.py` traces the
   actual metal and vias. PSN, PSP, VCP, VSS (including VCO ground), VCTRL, REF, FB, UP, DN,
   LOCK and VDD each reach their checked endpoints on a separate conductor.
@@ -528,7 +584,176 @@ occupies 42,391.3 µm² at (−185, −550) µm south of the loop filter. The pr
 240 µm apart. VOP and VON measure 110.775 µm and 102.775 µm. The inductor clearance is 23.00 µm.
 The keep-out check identifies the three previously recorded VCTRL intrusions.
 
-The integrated stream `3115dce0…` passes curated DRC and native DRC (zero violations, 590/590 native
+The integrated stream at #665, `3115dce0…`, passed curated DRC and native DRC (zero violations, 590/590 native
 rule categories). ERC reports `clean_partial` with one island per declared net and zero findings.
 The signoff grader records items 2 and 3 as `met` and item 4 as `unmet`. The PFD matches its
-design reference. The lock-detector resistor body and the two HBT cells remain open. [LVS evidence](lvs/README.md)
+design reference. At #665 the lock-detector resistor body and the two HBT cells remained open. [LVS evidence](lvs/README.md)
+
+## Lock-detector RPU body on VSS (#677, DR-009)
+
+The nMOS tap rings already connect the corrected `pll_top.spice` resistor substrate to VSS. Regenerating with `klt 0.9.3.dev5517+g9fff520e45e2`,
+KLayout Python 0.30.13 and IHP Open PDK v0.3.0 removes `lcpll_lockdet_subtap` and its route.
+The lock detector occupies 40,879.5 µm² and retains all 40 device units and 23/23 routed nets.
+The PFD geometry and the other four loop-cell geometries are identical to #665. Both PFD and
+lock-detector provenance now pin `pll_top.spice` sha256 `f8c34e6b…`.
+
+`layout/gen_cells.py --blocks lcpll_pfd,lcpll_lockdet --check` and `layout/gen_integrated.py --check`
+pass after regeneration. The shipped stream is `313a9f3f…` (geometry `fa8eaa62…`), with the same top-level
+placements and routes. `scripts/test-layout-top.sh` passes all 50 checks, including
+the pinned VCO subtree, integrated connectivity, three recorded VCTRL keep-out intrusions and
+23.00 µm inductor clearance. Curated and native DRC are clean. ERC is `clean_partial` with zero
+findings and all six declared nets one island each. All 14 LVS envelopes were replayed with their
+recorded tools, and the lock detector matches 40/40 devices with body checks retained.
+Items 2 and 3 remain met and the signoff record remains 5/11 T1 items met.
+[DRC evidence](drc/README.md) · [LVS evidence](lvs/README.md)
+
+## Prescaler routing and integration (#665, 2026-12-22)
+
+The explicit-leg planner connects all 138 multi-pin nets. The two tank inputs and MC each have a
+single labelled terminal. An emitter can leave along the centre of its Metal2 plate. Where a Metal3
+rise meets an existing wire of the same net over less than 0.2 µm, the planner can extend the rise
+around the bend before dropping to Metal2. These changes clear the input emitter notch and the
+0.15 µm Metal3 neck reproduced on the previous trial.
+
+The 3 × 43 placement grid keeps the 127 active array HBTs at their assigned sites. The two split
+tank-input HBTs sit in separate singletons 240 µm apart. The composer receives empty space at the
+two spare sites. With physical dummies present, native LVS found two extra HBTs and six floating
+terminal nets. With the slots empty, native LVS matches the unmodified reference. [Per-cell comparison](lvs/README.md#prescaler-native-comparison-665-2026-12-22)
+
+The cell occupies 77,282 µm². The loop filter, external landings and lock detector moved 65 µm south
+to clear its trunks. A Metal4 approach to the prescaler VSS contact clears both input towers.
+Each tower uses the full Metal5 enclosure around TopVia1. VOP and VON measure 110.775 and
+102.775 µm respectively. The integrated keep-out check reports the three recorded VCTRL intrusions
+and the minimum top-metal clearance to the inductor markers measures 23.00 µm.
+
+Stream `b6575b6f…` passes both DRC engines. ERC reports `clean_partial`, zero findings and one
+island on each of six declared nets. Signoff grades items 2 and 3 as `met` and item 4 as `unmet`.
+The divider was the remaining placement-only cell at this stage. [Divider routing](#divider-routing-and-integration-665-2026-12-22)
+
+## Divider routing and integration (#665, 2026-12-22)
+
+**Cell.** The block planner that routes the other cells fails on the divider after 11 s: `no free
+path joins XA.D4 pins U208_S and U297_D` inside the 5 µm pFET array. The divider has 658 MOS
+units, and one row of them would be about 2.5 mm long. `routing.banded_plan` therefore plans it
+without a search. The MOS groups are cut into single-row arrays of at most 12 units, in netlist
+order, and stacked in bands 220 µm wide. Each terminal rises on its own Metal3 column to its
+net's Metal2 track in the channel above its band. A net takes one track in each band where it has
+pins, and tracks are packed left-edge. A net with pins in several bands joins its tracks on one
+Metal3 riser east of the blocks. The four HBT units form one row, with their base and emitter
+columns offset 0.84 µm west and east of the stacked terminals.
+
+The request has 66 arrays in 15 bands. `klt gen-compose` draws 1,750 legs for 309 multi-pin nets
+over 2,059 pins, 113.9 mm of wire in total, and reports every net routed. `INP` and `INN` each
+have one labelled terminal. The cell measures 244.91 × 422.31 µm, 103,427.9 µm²; the
+placement-only cell was 16,086.7 µm². Generation takes about five minutes, most of it in
+`gen-compose`. Standalone, the cell passes the curated and the native DRC deck with zero
+violations. Tools: klt `0.9.3.dev5517+g9fff520e45e2`, Python KLayout 0.30.13, IHP Open PDK
+v0.3.0. The other five cells regenerate to their recorded digests.
+[Per-cell comparison](lvs/README.md#divider-native-comparison-665-2026-12-22)
+
+**Placement.** The divider moved from (445, -310) to (455, -560), unrotated. At the old origin
+the taller cell reached y = 112 beside the VCO, and the router used in #665 ran `MC` and legs
+of the `VDD` and `VSS` stars through the keep-out. The keep-out check counted
+13 intruding shapes against the three recorded ones. At the new origin the cell's top edge is at
+y = -137.69, below the keep-out's edge at -126.03, and 10 µm east of the loop filter. The check
+counts the three recorded `VCTRL` intrusions again. A mirrored placement, which would put the
+divider's inputs next to the prescaler's outputs, was tried and rejected: the router then joined
+`UP` and `DN`, and the conductor check refused the stream.
+
+The divider's inputs are on its south band, so `PSP` and `PSN` are longer than before: 522.78 and
+534.69 µm against 214.37 and 226.68 µm. `PSP` leaves the prescaler through the shelf between the
+prescaler and the loop filter and drops to `INP` over the divider; unconstrained, the router
+dropped it on Metal4 across the whole loop filter. These two routes carry the prescaler output,
+and their loading is not extracted (#41). `VOP` and `VON` are unchanged at 110.775 and
+102.775 µm, and the minimum top-metal clearance to the inductor markers is still 23.00 µm.
+
+**A short the top-level comparison found.** On the first integrated stream with the routed
+divider (not committed), the native top-level comparison fell from 3,642 mismatches to 25, and
+three of them were on `MC`: the divider's output
+inverter and the prescaler's `XRIN` paired with different connectivity. The cause was in the
+stream since the prescaler was integrated. The router's tower pad at a routed-cell pin is one pad
+taller toward +y. The prescaler is placed mirrored, so at its `MC` pin the pad pointed at the
+cell's -y, where the cell planner runs another net's Metal2 track 0.21 µm from the pin's own pad.
+The pad overlapped the track and joined `MC` to the prescaler's `bm` node. An overlap is not a DRC
+violation, and the conductor check probed only named pins. The router now keeps the cell's own
+square pad on a routing plane where the tall pad would come within 0.21 µm of metal that does not
+touch the pin; that changes one pad, the Metal2 pad at `lcpll_prescaler.MC` (`square_pin_pads`
+in `layout/provenance.json`).
+`scripts/check-top-connectivity.py` now also refuses a stream in which top-level metal joins two
+conductors of one loop cell, other than the divider's modulus ties and the two tank nodes. It
+refuses the previous stream `b6575b6f…` and a fixture that redraws the old pad.
+
+**Evidence.** Stream `d52b2dce…` passes both DRC engines with zero violations. ERC reports
+`clean_partial`, zero findings and one island on each of six declared nets. Signoff grades
+items 2 and 3 as `met` and item 4 as `unmet`. The router counts 141 overlaps: 140 with polygons
+that contain the leg's endpoint pin, and the Metal5 one at the VCO's `VCTRL` access that earlier
+streams also carry. That count cannot tell a pin's own pad from a neighbour's leg; the conductor
+check above does.
+
+### Divider placement and the VCO keep-out (#701, 2026-12-23)
+
+Keep the divider at **R0 (455, −560) µm**. Both alternatives shortened the prescaler output
+routes, but each joined two nets. The table gives centreline lengths from the generator and
+results from `klt keepout-check` and `scripts/check-top-connectivity.py` on each trial stream.
+
+| Divider transform and origin (µm) | PSP (µm) | PSN (µm) | Keep-out intrusions | Conductor check |
+|---|---:|---:|---:|---|
+| R0 (455, −560), shipped | 522.78 | 534.69 | 3 | Pass |
+| R0 (445, −310), old origin | 262.78 | 294.69 | 3 | VDD and VSS short |
+| M0 (455, −137.69), inputs on the north side | 285.69 | 297.60 | 3 | UP and DN short |
+
+At the old origin the previous router produced 13 keep-out intrusions. The guard redirects
+the offending legs. In the mirrored trial, the long Metal5 legs of UP and DN overlap on the
+PFD pin row. Forcing UP's lock-detector leg back onto its shipped path led to an UP–FB short.
+The conductor check distinguishes these failures from overlaps with a pin's own pad.
+To repeat a placement, run `python layout/gen_integrated.py --divider-origin M0,455,-137.69`
+(substitute the transform and coordinates from the table) and check `layout/build/top.gds`.
+The loading of PSP and PSN awaits extraction in #41.
+
+The router checks the drawn widths, bend pads, endpoint stacks and landing towers against the
+VCO bounding box plus 20 µm on the forbidden layers from `gen_top.py`. A leg with a VCO pin
+can reach the pin. The three recorded intrusions belong to VCTRL on Metal3, Metal4 and Metal5.
+The `--write` negative control in `scripts/test-layout-top.sh` puts the two FB pins outside
+opposite edges of the box, beyond the router's detour range. It requires a named FB refusal
+and checks that the generator wrote neither an integrated stream nor provenance.
+
+Regeneration at the shipped placement reproduced geometry digest `0ac4c1dd…` and preserved
+the attested stream `d52b2dce…`. VOP and VON follow their recorded paths of 110.775 and
+102.775 µm. On that stream the curated and native DRC decks each reported zero violations,
+the native coverage check found all 590 expected rule categories, and all 16 committed LVS
+reports pin its SHA-256. The top-level LVS comparisons still report a mismatch.
+
+### VCTRL on the VCO's TopMetal2 pin (#37, 2026-12-23)
+
+Stream `09df94ba…` takes VCTRL from the loop filter at (−417.7, −449.08) µm through TopVia2.
+A 4 µm TopMetal2 trace runs east to x = −66 µm and then north to the VCO landing at y = −104 µm.
+The route is 696.78 µm long and has zero recorded collisions. The other route records, including
+VOP and VON, reproduce those on `d52b2dce…`.
+
+The 20 µm VCO keep-out now has zero forbidden-layer intrusions, down from three. Top-level metal
+clears the IND and NoRCX markers by 23.00 µm (5 µm required). Cutting the top-level contact to
+the VCTRL landing in a scratch stream disconnects the filter from the VCO. The conductor check
+rejects both this open and the VCTRL-to-ground short.
+
+Both DRC engines report zero violations, with all 590 declared native rule categories observed.
+Supply ERC reports zero findings and one island per declared net (`clean_partial`). All 16 LVS
+envelopes pin this stream. The top-level LVS mismatch remains. [LVS results](lvs/README.md#vctrl-on-topmetal2-37-2026-12-23)
+
+### Net texts on their route's metal (#37, 2026-12-23)
+
+Stream `847801e8…` (was `09df94ba…`) moves the `DN`, `FB`, `PSP` and `VCP` texts from Metal5 text
+(`67/25`) to Metal4 text (`50/25`). No polygon, route or placement changed: all 18 route records
+reproduce, and 17 now name their `label_layer`. The other, `VCO_GND`, is a second strap of `VSS` and
+stamps no text.
+
+The router stamped every signal net's text at its base pin on `67/25`. A signal star's base stack
+rises only to the metal its first leg leaves on, which is Metal4 when the first segment is
+vertical. For `FB`, `PSP` and `VCP` it was, so their texts sat over no Metal5 and named no net in
+LVS. `DN`'s text attached only through a later leg's Metal5 pad. `Router.star` now stamps the text
+on the first leg's metal, and the generator refuses a stream with a top-level text over no
+conductor of its metal. `scripts/check-top-connectivity.py` applies the same rule to the
+committed stream. `scripts/test-layout-top.sh` runs `scripts/router_label_test.py` on a small
+layout and refuses a stream whose `FB` text was moved off its metal.
+
+[What this changes for LVS](lvs/README.md#net-texts-and-the-port-names-37-2026-12-23). DRC and ERC
+on this stream: [drc/README.md](drc/README.md#net-texts-on-metal4-37-2026-12-23).

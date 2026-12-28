@@ -61,7 +61,7 @@ purpose and is not cited for a figure.
   the current into one pin by 1 V differential. Two equal shunts of capacitance C to AC ground
   therefore present C/2 differentially. An illustrative gate estimate of 0.3–0.4 fF per pin
   contributes 0.15–0.20 fF differential before routing. A candidate circuit needs its own
-  admittance result. [Probe definition](../../sim/prescaler-div89/cin_probe.spice.tmpl).
+  admittance result. [Probe definition](../../sim/prescaler-div89/cin_probe.cir).
 - The nominal probe on prescaler snapshot `334d242e` gave 1.837 / 1.950 fF at 5.0 / 5.5 GHz,
   leaving 0.263 / 0.150 fF before routing. The later 8.0 µm latch variant gave 1.8854 / 1.9948 fF
   at the same frequencies (TYP, 27 °C, 3.3 V). The 7.8 µm record explicitly leaves input

@@ -1,0 +1,5 @@
+{
+  "layout": {"file": "../../../top.gds", "top": "lcpll_divider"},
+  "reference": {"netlist": "../../../../design/netlist/divider.spice", "top": "divider", "form": "subckt-call"},
+  "engine": "klayout-runset"
+}
