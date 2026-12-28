@@ -10,8 +10,10 @@ scripts/run-loop-power.sh        # 3 ns ramp from 0 V, then a 40–120 ns transi
 
 **Start-up (#731).** Both rails, the 50 µA reference and the drive common mode ramp from zero over 3 ns,
 the start-up of the stage-2 corner bench (`loop_power_body.spice`); the circuit body is the corner bench's.
-The deck solves no DC operating point, and the record says so where it used to print `OP_IDDP` and
-`OP_IDDD`. A powered DC start does not converge on the #97 divider in ngspice 47: `singular matrix` on the
+`tran` runs without `uic`, so ngspice still solves an initial operating point, with the sources at their
+time-zero values (rails and drive at 0 V). What is gone is the separate, fully powered `op` measurement, and the
+record says so where it used to print `OP_IDDP` and `OP_IDDD`. The averaging window must start at or after the
+3 ns ramp (`W0` below `3n` is refused), because power is computed as 3.3 V × mean current. A powered DC start does not converge on the #97 divider in ngspice 47: `singular matrix` on the
 slave nodes of two counter flops, then `Dynamic gmin stepping failed`, no data rows
 ([on `main` at `fa9610c`](records/20261228-101707-fa9610c-ngspice.txt);
 [on the #676 branch](records/20261221-123527-1eb2590-ngspice.txt)). On the divider before #97 it ran
@@ -42,8 +44,8 @@ The [local ramped run at `7642903`](records/20261221-135136-7642903.md) was the 
 this same start-up, reverted there because it drifted the item-9 envelope without a cold start.
 
 The record states whether the FB output actually divides to 50 MHz in the window; if it does not, the currents
-are labelled as not a row 11 number. The lock detector, reference and clock buffering have no schematic and are
-listed as owed, not counted as zero.
+are labelled as not a row 11 number. The lock detector (`design/lock_detector.sch`, not simulated in this bench) and the
+reference and clock buffering (no schematic) are listed as owed, not counted as zero.
 
 The issue-84 shared-clock-pair attempt (`records/20261106-issue84-shared-clock-pair-attempt.md`) cites scratch
 scripts, `attempts/issue-84/mkvar.py`, `runvar.sh` and `split-rails.sh`. They no longer elaborate on current

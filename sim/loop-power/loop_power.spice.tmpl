@@ -13,8 +13,9 @@
 .include @@DIV_NETLIST@@
 
 * Start-up: the same as sim/corner-verification/loop-power/loop_power_body.spice, the stage-2 corner bench.
-* Both rails, the reference and the drive common mode ramp from 0 V over 3 ns, so the t = 0 point is all zeros
-* and no DC operating point is solved. A powered DC start does not converge on the #97 divider (ngspice 47:
+* Both rails, the reference and the drive common mode ramp from 0 V over 3 ns. tran runs without uic, so ngspice
+* still solves its initial operating point, with the sources at their t = 0 values (rails and drive at 0 V);
+* there is no separate, fully powered op measurement. A powered DC start does not converge on the #97 divider (ngspice 47:
 * singular matrix on two counter-flop slave nodes, then dynamic gmin stepping fails; issue #731). The averaging
 * window opens at @@W0@@, well after the ramp. The drive common mode follows v(vddp) so this body is the corner
 * bench's, where vddv is the supply axis.
