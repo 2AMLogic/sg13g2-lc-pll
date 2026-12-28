@@ -8,7 +8,8 @@ Estimator (each is written into the record next to the numbers):
   edges      rising crossings of 1.65 V of v(fb), linear interpolation between samples.
   TIE        per window of length W (non-overlapping, starting at SETTLE_S): edge times t_k against the edge
              index k, least-squares line removed (static phase offset and mean period absorbed), residual in s.
-  sigma_W    rms of that residual in one window. Over K = floor((t_end - SETTLE_S)/W) windows report the mean of
+  sigma_W    rms of that residual in one window. Over K = floor((t_end - SETTLE_S)/W) windows (a quotient within
+             1e-6 below an integer counts as that integer: decimal stop times are inexact in binary) report the mean of
              sigma_W, the standard deviation across windows, and the relative standard error of the mean
              (std/mean/sqrt(K)): the Welch-style variance of spec section 4, per W. K < 2 gives no variance.
 Not a phase-noise or jitter RESULT: the noise level is a placeholder, see the record.
@@ -34,7 +35,7 @@ if len(t) < 100:
 edges = [t[i] + (1.65 - v[i]) / (v[i + 1] - v[i]) * (t[i + 1] - t[i]) for i in range(len(t) - 1) if v[i] < 1.65 <= v[i + 1]]
 out = {"samples": len(t), "t_end_s": t[-1], "fb_edges": len(edges), "windows": []}
 for w in windows:
-    n_win = int((t[-1] - settle) // w)
+    n_win = math.floor((t[-1] - settle) / w + 1e-6)
     sig = []
     for k in range(n_win):
         a, b = settle + k * w, settle + (k + 1) * w

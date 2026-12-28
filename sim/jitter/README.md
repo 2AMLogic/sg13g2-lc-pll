@@ -68,7 +68,8 @@ scripts/run-jitter-t-cost.sh             # ladder as ONE `klt sim` deck-list req
 ```
 
 Transient noise (`trnoise` white frequency noise on the behavioural phase accumulator) on the `sim/loop-tran`
-closed loop, divided-down FB output, nominal corner, stop times 20 / 50 / 100 / 200 us, one unit per fleet job.
+closed loop, divided-down FB output, nominal corner, stop times 20 / 50 / 100 / 200 us, timed per unit.
+Seed control is unverified: same-seed replays on ngspice 47 gave different `trnoise` realizations.
 At about 10.7 s per simulated µs, the 815 µs run projects to about 8,700 s, above the 3,600 s job limit.
 The source uses the spec section 3 target line to estimate run cost. Row 8 remains ungraded.
 See the [cost and estimator-variance record](records/20261103-140556-4050b52-tcost.md) for the

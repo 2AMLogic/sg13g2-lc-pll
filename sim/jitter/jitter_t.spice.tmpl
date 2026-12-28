@@ -37,6 +37,7 @@ Bfb fb 0 V = 1.65 + 1.65*tanh(25*sin(6.283185307*v(phi)))
 pre_osdi @@OSDI_PSP@@
 pre_osdi @@OSDI_R3@@
 save v(fb)
+* Seed control is UNVERIFIED: same-seed replays gave different trnoise realizations on ngspice 47.
 set rndseed=@@SEED@@
 tran 100p @@TSTOP@@ 0 @@TMAX@@
 set wr_singlescale
