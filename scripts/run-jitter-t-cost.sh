@@ -90,7 +90,7 @@ DIRTY=""; [ -z "$(git -C "${ROOT}" status --porcelain -- design sim scripts reus
 ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT}${DIRTY}-tcost"
 REC="${REC_DIR}/${ID}.md"; [ ! -e "${REC}" ] || die "${REC} exists; records are append-only"
 cp "${WORK}/report.json" "${REC_DIR}/${ID}-report.json"
-WIN="5e-6 12.5e-6 25e-6 100e-6"
+WIN=(5e-6 12.5e-6 25e-6 100e-6)
 FAILED=""; [ "${KLT_RC}" -eq 0 ] || FAILED=" klt-exit-${KLT_RC}"
 {
   echo "# jitter method-T cost ladder ${ID}"
@@ -99,7 +99,7 @@ FAILED=""; [ "${KLT_RC}" -eq 0 ] || FAILED=" klt-exit-${KLT_RC}"
   echo
   echo "- **Method (spec section 4, method T)**: ngspice transient noise (\`trnoise\` current source on the behavioural phase accumulator of \`sim/jitter/jitter_t.spice.tmpl\`, sha256 \`$(sha256sum "${ROOT}/sim/jitter/jitter_t.spice.tmpl" | cut -d' ' -f1)\`). Noise: white frequency noise equal to the 1/f^2 target line (-105 dBc/Hz @ 1 MHz) at the VCO, NA = ${NOISE_NA} A rms per NT = ${NOISE_NT}, requested seed ${SEED} (seed control UNVERIFIED: same-seed replay did not reproduce trnoise on ngspice 47, so the realization cannot be replayed). A cost placeholder, not a noise model: no R1, reference, PFD/CP or divider noise."
   echo "- **Run lengths**: ${LADDER_US} us; \`tran 100p <stop> 0 ${TMAX}\`, reltol 1e-3; first ${SETTLE_US} us discarded as lock transient."
-  echo "- **Estimator** (\`scripts/jitter_t_analyze.py\`): FB rising 1.65 V edges; per non-overlapping window of W, edge times against edge index with the least-squares line removed; sigma_W = rms residual; mean over K windows, relative standard error = std/mean/sqrt(K). Windows W = 5, 12.5, 25 and 100 us; the spec window (100 us, >= 8 windows) is out of reach at these lengths and rows are blank where K < 2."
+  echo "- **Estimator** (\`scripts/jitter_t_analyze.py\`): FB rising 1.65 V edges; per non-overlapping window of W, edge times against edge index with the least-squares line removed; sigma_W = rms residual; mean over K windows, relative standard error = std/mean/sqrt(K). Windows W = 5, 12.5, 25 and 100 us. A usable rung reaches its requested stop and supplies feedback throughout every complete window (at least 10 edges, gaps at most two reference periods). K = 1 gives a mean only. The spec requires at least eight 100 us windows."
   echo "- **Backend**: Spot batch fleet via one \`klt sim\` deck-list request (\`job_ceiling_check: split\`; wall times below are per-unit durations), unit timeout ${UNIT_TIMEOUT_S} s; klt exit ${KLT_RC}; fleet job ids in the report (\`${ID}-report.json\`)."
   echo "- **Simulator**: $(grep -a -o -m1 'ngspice-[0-9.]*' "${OUTDIR}"/t*us/stdout.bin 2>/dev/null | head -1 | cut -d: -f2 | grep . || echo "version not reported by the fleet runner (report engine_version is null)") on the fleet against the pin $(jq -r '.ngspice.version // "47"' "${PINS}" 2>/dev/null) (\`sim/pins.json\`); local smoke on this host: ${NG_VER}. PDK: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}")."
   echo "- **Commit**: \`${COMMIT}${DIRTY}\`; host $(hostname), $(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -111,11 +111,18 @@ FAILED=""; [ "${KLT_RC}" -eq 0 ] || FAILED=" klt-exit-${KLT_RC}"
     ST="$(jq -r --arg u "${U}" '.units[] | select(.id==$u) | .status' "${WORK}/report.json")"
     DUR="$(jq -r --arg u "${U}" '.units[] | select(.id==$u) | .duration_s' "${WORK}/report.json")"
     DATA="${OUTDIR}/${U}/fb.data"
-    if [ "${ST}" = pass ] && [ -s "${DATA}" ] && python3 -I "${ROOT}/scripts/jitter_t_analyze.py" "${DATA}" "${T_REF}" "${SETTLE_S}" ${WIN//e-6/e-6} > "${WORK}/a-${U}.json"; then
+    if [ "${ST}" = pass ] && [ -s "${DATA}" ] && python3 -I "${ROOT}/scripts/jitter_t_analyze.py" "${DATA}" "${T_REF}" "${SETTLE_S}" "${WIN[@]}" --stop-us "${L}" > "${WORK}/a-${U}.json"; then
       jq -r --arg l "${L}" --arg st "${ST}" --arg d "${DUR}" '. as $a | .windows[] | "| \($l) | \($st) | \($d|tonumber|.*10|round/10) | \(($d|tonumber)/($l|tonumber)*100|round/100) | \($a.samples) | \($a.fb_edges) | \(.window_s*1e6) | \(.windows_used) | \(if .sigma_mean_s then (.sigma_mean_s*1e12*100|round/100) else "" end) | \(if .rel_std_err then (.rel_std_err*1000|round/1000) else "" end) |"' "${WORK}/a-${U}.json"
     else
       FAILED="${FAILED} ${U}"
-      echo "| ${L} | ${ST:-missing}$([ "${ST}" != pass ] || echo ", no usable output") | ${DUR} | | | | | | | |"
+      if [ "${ST}" = pass ]; then
+        REASON="missing waveform"
+        if [ -s "${DATA}" ]; then
+          REASON="$(jq -r '.error // "analysis failed"' "${WORK}/a-${U}.json")"
+        fi
+        ST="unusable (${REASON})"
+      fi
+      echo "| ${L} | ${ST:-missing} | ${DUR} | | | | | | | |"
     fi
   done
   echo

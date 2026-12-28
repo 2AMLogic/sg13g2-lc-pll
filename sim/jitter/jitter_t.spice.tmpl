@@ -40,6 +40,8 @@ save v(fb)
 * Seed control is UNVERIFIED: same-seed replays gave different trnoise realizations on ngspice 47.
 set rndseed=@@SEED@@
 tran 100p @@TSTOP@@ 0 @@TMAX@@
+* Preserve sub-picosecond crossing times at late ladder stops.
+set numdgt=16
 set wr_singlescale
 wrdata @@DATA_OUT@@ v(fb)
 .endc

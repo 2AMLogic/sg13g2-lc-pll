@@ -31,7 +31,7 @@ def test_window_count(tmp_path, stop, window, k):
     assert (row["windows_available"], row["windows_used"]) == (k, k)
 
 
-def run_driver(tmp_path, status, klt_rc, data):
+def run_driver(tmp_path, status, klt_rc, data, rung_us=20):
     """Run the real driver in a copy of the tree with the PDK, netlists and `klt` stubbed."""
     root = tmp_path / "repo"
     for name in ("scripts/run-jitter-t-cost.sh", "scripts/jitter_t_analyze.py", "sim/jitter/jitter_t.spice.tmpl"):
@@ -48,12 +48,13 @@ def run_driver(tmp_path, status, klt_rc, data):
         "bin/klt": f"""#!{sys.executable}
 import json, pathlib, sys
 a = sys.argv
-out = pathlib.Path(a[a.index("-o") + 1]) / "t20us"
+unit = json.loads(pathlib.Path(a[-1]).read_text())["decks"][0]["id"]
+out = pathlib.Path(a[a.index("-o") + 1]) / unit
 out.mkdir(parents=True)
 if {data!r}:
     (out / "fb.data").write_text({data!r})
 pathlib.Path(a[a.index("--report-out") + 1]).write_text(json.dumps(
-    {{"units": [{{"id": "t20us", "status": {status!r}, "duration_s": 1.0}}]}}))
+    {{"units": [{{"id": unit, "status": {status!r}, "duration_s": 1.0}}]}}))
 sys.exit({klt_rc})
 """,
     }
@@ -65,7 +66,7 @@ sys.exit({klt_rc})
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q",
                     "--allow-empty", "-m", "fixture"], check=True)
-    env = dict(os.environ, PATH=f"{root}/bin:{os.environ['PATH']}", LADDER_US="20", RECORD_DIR=str(tmp_path / "rec"))
+    env = dict(os.environ, PATH=f"{root}/bin:{os.environ['PATH']}", LADDER_US=str(rung_us), RECORD_DIR=str(tmp_path / "rec"))
     env.pop("OUTDIR", None)
     proc = subprocess.run(["bash", str(root / "scripts/run-jitter-t-cost.sh")], env=env, capture_output=True, text=True)
     records = list((tmp_path / "rec").glob("*-tcost.md"))
@@ -88,3 +89,51 @@ def test_driver_exit_status(tmp_path, status, klt_rc, data, rc):
     proc, record = run_driver(tmp_path, status, klt_rc, data)
     assert proc.returncode == rc, proc.stderr
     assert "| 20 |" in record
+
+
+@pytest.mark.parametrize("rung_us,stop_us,clock_until_us,error", [
+    (20, 20, 20, None),
+    (20, 20, 0, "insufficient feedback"),
+    (20, 16, 16, "waveform ends at 16 us, expected 20 us"),
+    (50, 25, 25, "waveform ends at 25 us, expected 50 us"),  # two usable windows, wrong rung
+    (20, 20, 16, "insufficient feedback"),
+    (25, 25, 20, "insufficient feedback"),  # the first window alone is good
+    (16, 16, 16, "no complete post-settle estimation window"),
+])
+def test_ladder_measures_requested_rung(tmp_path, rung_us, stop_us, clock_until_us, error):
+    data = "".join(f"{i * 5e-9:.16e} {3.3 if i < clock_until_us * 200 and i % 4 in (1, 2) else 0.0}\n"
+                   for i in range(stop_us * 200 + 1))
+    proc, record = run_driver(tmp_path, "pass", 0, data, rung_us)
+    rows = [line.split("|")[1:-1] for line in record.splitlines() if line.startswith(f"| {rung_us} |")]
+    if error is None:
+        assert proc.returncode == 0, proc.stderr
+        first = [field.strip() for field in rows[0]]
+        assert first[1:4] == ["pass", "1", "0.05"]
+        assert first[5:8] == ["1000", "5", "1"]
+        assert first[8] and not first[9]  # K = 1 estimates sigma, but has no variance
+    else:
+        assert proc.returncode != 0
+        assert len(rows) == 1
+        assert f"unusable ({error}" in rows[0][1]
+        assert not any(field.strip() for field in rows[0][3:])
+
+
+@pytest.mark.skipif(shutil.which("ngspice") is None, reason="ngspice is needed for the wrdata control")
+def test_noiseless_late_time_export(tmp_path):
+    # Use the production export commands with the same noiseless samples shifted to 100-120 us.
+    template = (ROOT / "sim/jitter/jitter_t.spice.tmpl").read_text()
+    export = template.split(" 0 @@TMAX@@\n", 1)[1].replace("@@DATA_OUT@@", "fb.data")
+    deck = tmp_path / "ideal.spice"
+    deck.write_text("""Noiseless 50 MHz feedback
+Bfb fb 0 V = 1.65 + 1.65*tanh(25*sin(2*pi*50e6*time))
+.control
+tran 100p 20u 0 17.143p
+let time = time + 100u
+""" + export)
+    subprocess.run(["ngspice", "-n", "-b", deck.name], cwd=tmp_path, stdout=subprocess.PIPE,
+                   stderr=subprocess.STDOUT, text=True, check=True)
+    out = subprocess.check_output([sys.executable, "-I", str(ANALYZE), str(tmp_path / "fb.data"),
+                                   "20e-9", "100e-6", "5e-6"], text=True)
+    row = json.loads(out)["windows"][0]
+    assert row["windows_used"] == 4
+    assert row["sigma_mean_s"] < 0.05e-12  # well below the default export's 0.25 ps floor on this clock

@@ -73,4 +73,5 @@ Seed control is unverified: same-seed replays on ngspice 47 gave different `trno
 At about 10.7 s per simulated µs, the 815 µs run projects to about 8,700 s, above the 3,600 s job limit.
 The source uses the spec section 3 target line to estimate run cost. Row 8 remains ungraded.
 See the [cost and estimator-variance record](records/20261103-140556-4050b52-tcost.md) for the
-window counts and the options for #86.
+window counts and the options for #86. Its erratum documents how the original waveform export precision
+affects the variance estimates. New runs export 16 digits and check feedback throughout each complete window.
