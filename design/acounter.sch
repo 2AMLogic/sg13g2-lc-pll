@@ -1,21 +1,22 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: acounter -- swallow counter (issue #521): 7-stage thermometer shift register (MC = s1, s2..s7; all 0 in idle). Static logic decodes A[2:0] into thermometer bits t1..t7 (t[k] = 1 iff A >= k). On TC = 1, each stage loads t[k] regardless of pre-state; on TC = 0, each stage shifts s[k+1] -> s[k] and s7 -> 0, holding MC high for exactly A contiguous CKL cycles (N = 8*M + A, A in [0, 7]). Eliminates the NAND3 dynamic fall path of the binary A-counter: every dynamic path uses only two-input NAND2/NOR2 gates with fanout = 1 on every shift stage. Pinned dff_tg_hv / nand / nor / inv cells.
+sg13g2-lc-pll :: acounter -- swallow counter (issue #521): 7-stage thermometer shift register (MC = s1, s2..s7; all 0 in idle). Static logic decodes A[2:0] into thermometer bits t1..t7 (t[k] = 1 iff A >= k). On TC = 1, each stage loads t[k] regardless of pre-state; on TC = 0, each stage shifts s[k+1] -> s[k] and s7 -> 0, holding MC high for exactly A contiguous CKL cycles (N = 8*M + A, A in [0, 7]). Eliminates the NAND3 dynamic fall path of the binary A-counter: every dynamic path uses only two-input NAND2/NOR2 gates with fanout = 1 on every shift stage. Pinned dff_tg_hv / nand / nor / inv cells. Issue #97 (modulus-control race): the MC stage is a dff_tg_hv_qno (no Q inverter) whose D network is the dual NOR-NOR form of D1 (l1a = TCNI nor t1n, l1b = TCI nor s2n, D1N = l1a nor l1b = not D1), and MC is its QN, one inverter earlier than the old Q; TCI and TCNI are the mcounter's unbuffered complement flags (this path skips the inv2x_hv buffers), s2n is the QN of the s2 stage and t1n the static complement of t1, so the D path stays two gate levels deep.
 }
 G {}
 K {}
 V {}
 S {}
 E {}
-C {dff_tg_hv.sym} 0 0 0 0 {name=XS1}
-C {lab_pin.sym} -40 -20 0 0 {name=l1 lab=D1}
+C {dff_tg_hv_qno.sym} 0 0 0 0 {name=XS1}
+C {lab_pin.sym} -40 -20 0 0 {name=l1 lab=D1N}
 C {lab_pin.sym} -40 20 0 0 {name=l2 lab=CK}
-C {lab_pin.sym} 40 0 2 0 {name=l3 lab=MC}
+C {lab_pin.sym} 40 -30 2 0 {name=l3a lab=MC}
 C {lab_pin.sym} -20 -80 0 0 {name=l4 lab=VDD}
 C {lab_pin.sym} 20 80 2 0 {name=l5 lab=VSS}
-C {dff_tg_hv.sym} 700 0 0 0 {name=XS2}
+C {dff_tg_hv_qn.sym} 700 0 0 0 {name=XS2}
 C {lab_pin.sym} 660 -20 0 0 {name=l6 lab=D2}
 C {lab_pin.sym} 660 20 0 0 {name=l7 lab=CK}
 C {lab_pin.sym} 740 0 2 0 {name=l8 lab=s2}
+C {lab_pin.sym} 740 -30 2 0 {name=l8a lab=s2n}
 C {lab_pin.sym} 680 -80 0 0 {name=l9 lab=VDD}
 C {lab_pin.sym} 720 80 2 0 {name=l10 lab=VSS}
 C {dff_tg_hv.sym} 1400 0 0 0 {name=XS3}
@@ -124,22 +125,27 @@ C {lab_pin.sym} 660 1220 0 0 {name=l95 lab=t7n}
 C {lab_pin.sym} 740 1200 2 0 {name=l96 lab=D7}
 C {lab_pin.sym} 680 1120 0 0 {name=l97 lab=VDD}
 C {lab_pin.sym} 720 1280 2 0 {name=l98 lab=VSS}
-C {nand2_hv.sym} 1400 1200 0 0 {name=XL1A}
-C {lab_pin.sym} 1360 1180 0 0 {name=l99 lab=TC}
-C {lab_pin.sym} 1360 1220 0 0 {name=l100 lab=t1}
+C {inv_hv.sym} 4200 1200 0 0 {name=XNT1}
+C {lab_pin.sym} 4160 1200 0 0 {name=l125 lab=t1}
+C {lab_pin.sym} 4240 1200 2 0 {name=l127 lab=t1n}
+C {lab_pin.sym} 4180 1160 0 0 {name=l128 lab=VDD}
+C {lab_pin.sym} 4220 1240 2 0 {name=l129 lab=VSS}
+C {nor2_hv.sym} 1400 1200 0 0 {name=XL1A}
+C {lab_pin.sym} 1360 1180 0 0 {name=l99 lab=TCNI}
+C {lab_pin.sym} 1360 1220 0 0 {name=l100 lab=t1n}
 C {lab_pin.sym} 1440 1200 2 0 {name=l101 lab=l1a}
 C {lab_pin.sym} 1380 1120 0 0 {name=l102 lab=VDD}
 C {lab_pin.sym} 1420 1280 2 0 {name=l103 lab=VSS}
-C {nand2_hv.sym} 2100 1200 0 0 {name=XL1B}
-C {lab_pin.sym} 2060 1180 0 0 {name=l104 lab=TCN}
-C {lab_pin.sym} 2060 1220 0 0 {name=l105 lab=s2}
+C {nor2_hv.sym} 2100 1200 0 0 {name=XL1B}
+C {lab_pin.sym} 2060 1180 0 0 {name=l104 lab=TCI}
+C {lab_pin.sym} 2060 1220 0 0 {name=l105 lab=s2n}
 C {lab_pin.sym} 2140 1200 2 0 {name=l106 lab=l1b}
 C {lab_pin.sym} 2080 1120 0 0 {name=l107 lab=VDD}
 C {lab_pin.sym} 2120 1280 2 0 {name=l108 lab=VSS}
-C {nand2_hv.sym} 2800 1200 0 0 {name=XL1Y}
+C {nor2_hv.sym} 2800 1200 0 0 {name=XL1Y}
 C {lab_pin.sym} 2760 1180 0 0 {name=l109 lab=l1a}
 C {lab_pin.sym} 2760 1220 0 0 {name=l110 lab=l1b}
-C {lab_pin.sym} 2840 1200 2 0 {name=l111 lab=D1}
+C {lab_pin.sym} 2840 1200 2 0 {name=l111 lab=D1N}
 C {lab_pin.sym} 2780 1120 0 0 {name=l112 lab=VDD}
 C {lab_pin.sym} 2820 1280 2 0 {name=l113 lab=VSS}
 C {nand2_hv.sym} 3500 1200 0 0 {name=XL2A}
@@ -235,6 +241,8 @@ C {lab_pin.sym} 720 2480 2 0 {name=l188 lab=VSS}
 C {ipin.sym} -900 -200 0 0 {name=p1 lab=CK}
 C {ipin.sym} -900 -100 0 0 {name=p2 lab=TC}
 C {ipin.sym} -900 0 0 0 {name=p3 lab=TCN}
+C {ipin.sym} -900 700 0 0 {name=p10 lab=TCI}
+C {ipin.sym} -900 800 0 0 {name=p11 lab=TCNI}
 C {ipin.sym} -900 100 0 0 {name=p4 lab=A0}
 C {ipin.sym} -900 200 0 0 {name=p5 lab=A1}
 C {ipin.sym} -900 300 0 0 {name=p6 lab=A2}

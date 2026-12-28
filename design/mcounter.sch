@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: mcounter -- program counter (issue #521): synchronous /2/3 prescaler (active-low q0, q1; fanout-split copy XQ0B and guaranteed-complement shadow flop XQ0N so every QN fanout is <= 4 and every fast-stage D input has fanout = 1) driving a half-rate 3-bit down counter u[2:0] that counts M[3:1] and swallows one extra CKL cycle when M0 = 1 and u = 1, giving exact period M = 2*M[3:1] + M0 for every M in 2..15. All flops share CKL; u[2:0] updates only when q0 = 0 (at most every 2 CKL cycles), so its next-state decode and swallow flag have a 2-cycle multicycle window. Every single-cycle critical path is 1 gate (Dq0, Dq0b, Dq0n, Dq1, DT, DTN) or 2 two-input NAND2 gates from QN (Du0..Du2), with zero NAND3 gates. TC/TCN are registered in XFT/XFTN and buffered from their QN nodes by inv2x_hv. Self-starting and self-recovering from all 512 initial states.
+sg13g2-lc-pll :: mcounter -- program counter (issue #521): synchronous /2/3 prescaler (active-low q0, q1; fanout-split copy XQ0B and guaranteed-complement shadow flop XQ0N so every QN fanout is <= 4 and every fast-stage D input has fanout = 1) driving a half-rate 3-bit down counter u[2:0] that counts M[3:1] and swallows one extra CKL cycle when M0 = 1 and u = 1, giving exact period M = 2*M[3:1] + M0 for every M in 2..15. All flops share CKL; u[2:0] updates only when q0 = 0 (at most every 2 CKL cycles), so its next-state decode and swallow flag have a 2-cycle multicycle window. Every single-cycle critical path is 1 gate (Dq0, Dq0b, Dq0n, Dq1, DT, DTN) or 2 two-input NAND2 gates from QN (Du0..Du2), with zero NAND3 gates. TC/TCN are registered in XFT/XFTN and buffered from their QN nodes by inv2x_hv. TCI (= XFTN QN, not TCN) and TCNI (= XFT QN, not TC) are the unbuffered complements, exported for the acounter's MC stage (issue #97, modulus-control race). Self-starting and self-recovering from all 512 initial states.
 }
 G {}
 K {}
@@ -59,23 +59,23 @@ C {dff_tg_hv_qn.sym} 700 400 0 0 {name=XFT}
 C {lab_pin.sym} 660 380 0 0 {name=l43 lab=DT}
 C {lab_pin.sym} 660 420 0 0 {name=l44 lab=CK}
 C {lab_pin.sym} 740 400 2 0 {name=l45 lab=tc_q}
-C {lab_pin.sym} 740 370 2 0 {name=l46 lab=tcn_i}
+C {lab_pin.sym} 740 370 2 0 {name=l46 lab=TCNI}
 C {lab_pin.sym} 680 320 0 0 {name=l47 lab=VDD}
 C {lab_pin.sym} 720 480 2 0 {name=l48 lab=VSS}
 C {dff_tg_hv_qn.sym} 1400 400 0 0 {name=XFTN}
 C {lab_pin.sym} 1360 380 0 0 {name=l49 lab=DTN}
 C {lab_pin.sym} 1360 420 0 0 {name=l50 lab=CK}
 C {lab_pin.sym} 1440 400 2 0 {name=l51 lab=tcn_q}
-C {lab_pin.sym} 1440 370 2 0 {name=l52 lab=tc_i}
+C {lab_pin.sym} 1440 370 2 0 {name=l52 lab=TCI}
 C {lab_pin.sym} 1380 320 0 0 {name=l53 lab=VDD}
 C {lab_pin.sym} 1420 480 2 0 {name=l54 lab=VSS}
 C {inv2x_hv.sym} 2100 400 0 0 {name=XBTC1}
-C {lab_pin.sym} 2060 400 0 0 {name=l55 lab=tcn_i}
+C {lab_pin.sym} 2060 400 0 0 {name=l55 lab=TCNI}
 C {lab_pin.sym} 2140 400 2 0 {name=l56 lab=TC}
 C {lab_pin.sym} 2080 360 0 0 {name=l57 lab=VDD}
 C {lab_pin.sym} 2120 440 2 0 {name=l58 lab=VSS}
 C {inv2x_hv.sym} 2800 400 0 0 {name=XBTCN1}
-C {lab_pin.sym} 2760 400 0 0 {name=l59 lab=tc_i}
+C {lab_pin.sym} 2760 400 0 0 {name=l59 lab=TCI}
 C {lab_pin.sym} 2840 400 2 0 {name=l60 lab=TCN}
 C {lab_pin.sym} 2780 360 0 0 {name=l61 lab=VDD}
 C {lab_pin.sym} 2820 440 2 0 {name=l62 lab=VSS}
@@ -310,5 +310,7 @@ C {ipin.sym} -900 100 0 0 {name=p4 lab=M2}
 C {ipin.sym} -900 200 0 0 {name=p5 lab=M3}
 C {opin.sym} -900 300 0 0 {name=p6 lab=TC}
 C {opin.sym} -900 400 0 0 {name=p7 lab=TCN}
+C {opin.sym} -900 700 0 0 {name=p10 lab=TCI}
+C {opin.sym} -900 800 0 0 {name=p11 lab=TCNI}
 C {iopin.sym} -900 500 0 0 {name=p8 lab=VDD}
 C {iopin.sym} -900 600 0 0 {name=p9 lab=VSS}

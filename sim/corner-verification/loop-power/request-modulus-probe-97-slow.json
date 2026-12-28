@@ -1,0 +1,197 @@
+{
+ "_comment": [
+  "Item 5 corner envelope, spec row 11 (loop power excluding the VCO core), stage 2 of the spec C-grid.",
+  "Circuit: CML prescaler + M/A divider at N = 100 driven at 5.0 GHz (design/netlist/{prescaler,divider}.spice). PFD + CP + bias, lock detector, reference and clock buffering are NOT in this circuit.",
+  "Per corner: ipavg / idavg = mean supply current of each rail over 40n-120n; tfb = 3 FB periods (rise 1 to rise 4 after 40n); 3 x 19.5-20.5 ns means the divider divides to 50 MHz.",
+  "Power limits are NOT set on the requests: the 20 mW budget needs PFD+CP+bias added and the owed blocks; the record grades it.",
+  "Issue #97 modulus-control probe: SLOW 27 C 3.63 V, SLOW 125 C 3.63 V, SLOW 27 C 2.97 V, SLOW 125 C 2.97 V. Same bench, ramp, transient and rail measurements as the stage-2 grid; adds crossing series on mc, xdiv.ckl, xdiv.tc and psp - psn and a waveform of the counter state, to read the swallowed (divide-by-9) prescaler periods per FB period and the mc edge times against the divider clock."
+ ],
+ "netlist": "loop_power_body.spice",
+ "netlist_source": "schematic",
+ "engine": "ngspice",
+ "backend": "batch",
+ "models": {
+  "pdk": "ihp-sg13g2"
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "4p 120n 0 4p"
+ },
+ "measurements": [
+  {
+   "name": "ipavg",
+   "unit": "A",
+   "spec_row": "11",
+   "spice": ".meas tran ipavg avg i(vddp) from=40n to=120n"
+  },
+  {
+   "name": "idavg",
+   "unit": "A",
+   "spec_row": "11",
+   "spice": ".meas tran idavg avg i(vddd) from=40n to=120n"
+  },
+  {
+   "name": "tfb",
+   "unit": "s",
+   "spec_row": "11",
+   "on_unreached": "null",
+   "spice": ".meas tran tfb trig v(fb) val=1.65 td=40n rise=1 targ v(fb) val=1.65 td=40n rise=4"
+  },
+  {
+   "name": "fbmax",
+   "unit": "V",
+   "spice": ".meas tran fbmax max v(fb) from=40n to=120n"
+  },
+  {
+   "name": "fbmin",
+   "unit": "V",
+   "spice": ".meas tran fbmin min v(fb) from=40n to=120n"
+  },
+  {
+   "name": "pspp",
+   "unit": "V",
+   "spice": ".meas tran pspp pp v(psp) from=40n to=120n"
+  },
+  {
+   "name": "fbr",
+   "crossings": {
+    "signal": "v(fb)",
+    "level": 1.65,
+    "edge": "rise",
+    "from": "40n",
+    "max": 400
+   }
+  },
+  {
+   "name": "mcf",
+   "crossings": {
+    "signal": "v(mc)",
+    "level": 1.65,
+    "edge": "fall",
+    "from": "40n",
+    "max": 400
+   }
+  },
+  {
+   "name": "mcr",
+   "crossings": {
+    "signal": "v(mc)",
+    "level": 1.65,
+    "edge": "rise",
+    "from": "40n",
+    "max": 400
+   }
+  },
+  {
+   "name": "ckr",
+   "crossings": {
+    "signal": "v(xdiv.ckl)",
+    "level": 1.65,
+    "edge": "rise",
+    "from": "40n",
+    "max": 400
+   }
+  },
+  {
+   "name": "tcr",
+   "crossings": {
+    "signal": "v(xdiv.tc)",
+    "level": 1.65,
+    "edge": "rise",
+    "from": "40n",
+    "max": 400
+   }
+  },
+  {
+   "name": "psx",
+   "crossings": {
+    "signal": "v(psp) - v(psn)",
+    "level": 0.0,
+    "edge": "either",
+    "from": "40n",
+    "max": 400
+   }
+  }
+ ],
+ "corners": {
+  "process": [
+   {
+    "name": "SLOW",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOShv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+      "section": "hbt_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   }
+  ],
+  "temperature_c": [
+   27,
+   125
+  ],
+  "params": {
+   "vddv": [
+    3.63,
+    2.97
+   ]
+  }
+ },
+ "options": {
+  "timeout_s": 600,
+  "keep_artifacts": true,
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"
+  ],
+  "ngspice_init": [
+   "set ngbehavior=hsa"
+  ],
+  "waveforms": true,
+  "save_vectors": [
+   "v(fb)",
+   "v(mc)",
+   "v(psp)",
+   "v(psn)",
+   "v(inp)",
+   "v(inn)",
+   "v(xdiv.ck)",
+   "v(xdiv.ckl)",
+   "v(xdiv.tc)",
+   "v(xdiv.tcn)",
+   "v(xdiv.xa.mc)",
+   "v(xdiv.xa.s2)",
+   "v(xdiv.xa.s3)",
+   "v(xdiv.xa.s4)",
+   "v(xdiv.xa.s5)",
+   "v(xdiv.xa.s6)",
+   "v(xdiv.xm.q0)",
+   "v(xdiv.xm.q1)",
+   "v(xdiv.xm.q0_b)",
+   "v(xdiv.xm.q0n_q)",
+   "v(xdiv.xm.u0)",
+   "v(xdiv.xm.u1)",
+   "v(xdiv.xm.u2)",
+   "v(xdiv.xm.tc_q)",
+   "v(xdiv.xm.tcn_q)",
+   "v(xdiv.xm.dq1)",
+   "v(xdiv.xm.dq0)",
+   "v(xdiv.xm.du0)",
+   "v(xdiv.xm.du1)",
+   "v(xdiv.xm.du2)",
+   "v(xdiv.xm.dt)"
+  ]
+ }
+}

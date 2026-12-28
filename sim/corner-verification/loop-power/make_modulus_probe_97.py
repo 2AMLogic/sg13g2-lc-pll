@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Issue #97: prescaler/modulus-control probe at chosen stage-2 corners, derived from the grid request.
 
-    python3 -I make_modulus_probe_97.py --corner SLOW:125:3.63 [--corner SLOW:27:3.63 ...]
+    python3 -I make_modulus_probe_97.py --corner SLOW:125:3.63 [--corner SLOW:27:3.63 ...] [--out request-modulus-probe-97-<tag>.json]
 
 Reads request-stage2-res.json (make_requests.py --res-stage2) and writes request-modulus-probe-97.json:
 the same ramped bench, transient and rail measurements, with the FB edge series plus crossing series on
@@ -72,10 +72,11 @@ def probe(corners):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--corner", action="append", required=True, help="PROC:T:VDD, e.g. SLOW:125:3.63 (repeatable)")
+    ap.add_argument("--out", default=OUT, help="request file to write (default request-modulus-probe-97.json)")
     a = ap.parse_args()
     corners = [(c.split(":")[0], int(c.split(":")[1]), float(c.split(":")[2])) for c in a.corner]
     request = probe(corners)
-    with open(OUT, "w") as f:
+    with open(a.out, "w") as f:
         json.dump(request, f, indent=1)
         f.write("\n")
     print(OUT)

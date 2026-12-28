@@ -228,3 +228,20 @@ def test_archived_grid_reports_complete_coverage():
     assert "14 of 18 corners divide by 100" in text
     assert "4 converge with wrong division" in text
     assert "grid corners are unreported" not in text
+
+
+def test_nominal_ramped_run_supports_row_11_subtotal():
+    # The DC-start bench produced no measurements on this divider. Check the
+    # separate fleet run's edge series before using its rail currents.
+    report = cs.read_report(os.path.join(
+        HERE, "..", "..", "loop-power", "records", "20261221-1eb2590-ramped-nominal-klt-report.json.gz"
+    ))
+    corner, = report["corners"]
+    row, = cs.grade([cs.classify(corner)])
+    assert (row["t"], row["vdd"]) == (27, 3.3)
+    assert row["outcome"] == cs.DIVIDES
+    assert row["modulus"] == 100
+    assert len(row["edges"]) == 4
+    assert round(row["pp"], 2) == 6.37
+    assert round(row["pd"], 2) == 20.24
+    assert round(row["sum"], 2) == 28.32
