@@ -1,5 +1,5 @@
 v {xschem version=3.4.8RC file_version=1.3
-sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, so the tail Vce stays under BVCEO; RIN 10k -> 5k and RB 31k -> 15.6k at the same ratio, issue #97), 0.625*VDD reference divider (was 0.7*VDD: bm crossed it 0.55 ns after MC at 125 C because the margin was only 0.056*VDD; 0.13*VDD now, and the MC-low pair Vce stays under BVCEO, issue #97), loaded pair
+sg13g2-lc-pll :: mc_conv -- CMOS (0/3.3 V) modulus control to CML: RIN/RB input divider (MC high puts bm at 0.756*VDD, so the tail Vce stays under BVCEO; RIN 10k -> 5k and RB 31k -> 15.6k at the same ratio, issue #97), 0.65*VDD reference divider (was 0.7*VDD: bm crossed it 0.55 ns after MC at 125 C because the margin was only 0.056*VDD; 0.107*VDD now. Not lower: at 0.625*VDD the off-side pair Vce reached 2.22 V at 3.630 V against BVCEO 2.2 V, issue #97), loaded pair
 }
 G {}
 K {}
@@ -12,7 +12,7 @@ C {lab_pin.sym} 400 30 2 0 {name=l2 lab=bm}
 C {sg13g2_pr/rppd.sym} 800 0 0 0 {name=RD1 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=46.4u}
 C {lab_pin.sym} 800 -30 2 0 {name=l3 lab=VDD}
 C {lab_pin.sym} 800 30 2 0 {name=l4 lab=vr}
-C {sg13g2_pr/rppd.sym} 1200 0 0 0 {name=RD2 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=77.0u}
+C {sg13g2_pr/rppd.sym} 1200 0 0 0 {name=RD2 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=85.7u}
 C {lab_pin.sym} 1200 -30 2 0 {name=l5 lab=vr}
 C {lab_pin.sym} 1200 30 2 0 {name=l6 lab=VSS}
 C {sg13g2_pr/rppd.sym} 1600 0 0 0 {name=RL1 model=rppd body=VSS spiceprefix=X w=1u b=0 m=1 l=9.05u}
