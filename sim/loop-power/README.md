@@ -19,13 +19,17 @@ slave nodes of two counter flops, then `Dynamic gmin stepping failed`, no data r
 [on the #676 branch](records/20261221-123527-1eb2590-ngspice.txt)). On the divider before #97 it ran
 ([`9eb9ce5`, DC start](records/20261221-042044-9eb9ce5.md)).
 
-**Nominal.** On the current circuit (`3c59672`, adopted in #732), the ramped fleet
-bench gives **28.45 mW** at 5.0 GHz, 27 °C and 3.300 V. Four FB rising edges in the
-40–120 ns window give 50.00 MHz. The prescaler uses 6.41 mW and the M/A divider
-20.32 mW. Including the 1.71 mW PFD, charge-pump and bias contribution gives a
-subtotal 8.45 mW above the 20 mW target. The change to the `mc_conv` reference and
-input resistors accounts for the 0.13 mW increase over the earlier ramped fleet run.
-[Current nominal fleet record](records/20261228-3c59672-ramped-nominal.md)
+**Nominal.** On the circuit from #732 (`3c59672`), the nominal driver and the
+ramped fleet bench both give **28.45 mW** at 5.0 GHz, 27 °C and 3.300 V. Both
+report mean rail currents of 1.94381 mA for the prescaler and 6.15672 mA for the
+M/A divider. Adding the 1.7142 mW PFD, charge-pump and bias contribution before
+rounding gives 28.445949 mW, or 8.45 mW over the 20 mW target. The four FB rising
+edges in the 40–120 ns window confirm division by 100. Using the unrounded mean
+period gives 49.99 MHz, consistent with the fleet's 60.0114 ns across three periods.
+The change to the `mc_conv` reference and input resistors accounts for the 0.13 mW
+increase over the earlier ramped fleet run.
+[Nominal driver record](records/20261228-122246-2d386e6.md) ·
+[Nominal fleet record on the same circuit](records/20261228-3c59672-ramped-nominal.md)
 
 On the circuit from #676, the nominal driver and the fleet bench both gave
 **28.32 mW** with the same 3 ns ramp, netlists and averaging window. Their mean rail

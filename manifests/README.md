@@ -103,6 +103,12 @@ reclaim; `cold_start ok in 1626.4s`, 34/34), envelope committed unedited. The ma
 through the inventory's hash, which #731 does not change, so `sg13g2-lc-pll.signoff.json` did not
 move.
 
+On PR #733, the driver and template changed after that run. At `2d386e6`,
+`klt signoff --attest 9 --check` reports drift on the driver (check 8) and deck
+(check 24). Regenerating signoff grades item 9 as `unmet / stale_evidence`.
+Reproducing the committed five-item verdict requires a Spot cold start on the
+corrected bench.
+
 ## Attest envelopes (T1 items 1, 2, 9 and 10)
 
 Four T1 items are evidenced by a `klt signoff --attest` envelope, and all four
