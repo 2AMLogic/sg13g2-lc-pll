@@ -30,6 +30,7 @@ def replay(tmp_path):
     simulator = tmp_path / "ngspice-fixture"
     simulator.write_text(
         '#!/bin/sh\ncat "$FIXTURE/rail-currents"\ncp "$FIXTURE/feedback" fb.data\n'
+        'exit "$SIM_RC"\n'
     )
     simulator.chmod(0o755)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
@@ -39,26 +40,57 @@ def replay(tmp_path):
     return tmp_path
 
 
+def run_driver(replay, edges_ns, *, ip=-1.94381e-3, idiv=-6.15672e-3,
+               stop_ns=120, last_sample_ns=None, sim_rc=0):
+    (replay / "rail-currents").write_text(f"ipavg = {ip}\nidavg = {idiv}\n")
+    trace = ["0 0"]
+    for edge_ns in edges_ns:
+        trace.extend([f"{(edge_ns - 1) * 1e-9} 0", f"{(edge_ns + 1) * 1e-9} 3.3"])
+    end_ns = stop_ns if last_sample_ns is None else last_sample_ns
+    trace.append(f"{end_ns}e-9 0")
+    (replay / "feedback").write_text("\n".join(trace) + "\n")
+    env = dict(os.environ, FIXTURE=str(replay), NGSPICE=str(replay / "ngspice-fixture"),
+               RECORD_DIR=str(replay / "records"), W0="40n", TSTOP=f"{stop_ns}n",
+               OMP_NUM_THREADS="1", SIM_RC=str(sim_rc))
+    return subprocess.run(["bash", replay / "scripts/run-loop-power.sh"], env=env,
+                          capture_output=True, text=True, timeout=60)
+
+
 @pytest.mark.parametrize("ip, idiv, first_ns, period_ns, expected", [
     (-1.92953e-3, -6.13281e-3, 45, 20.0, ("28.32 mW", "50.00 MHz")),  # 1eb2590
     (-1.94381e-3, -6.15672e-3, 45, 20.0038, ("28.45 mW", "49.99 MHz")),  # 3c59672
-    (-1.94381e-3, -6.15672e-3, 45, 19.949, ("did NOT reach FB = 50 MHz",)),  # below 19.95 ns
-    (-1.94381e-3, -6.15672e-3, 45, 19.8, ("did NOT reach FB = 50 MHz",)),  # /99 control
+    (-1.94381e-3, -6.15672e-3, 45, 19.949, ("N = 100 divide unconfirmed",)),  # below 19.95 ns
+    (-1.94381e-3, -6.15672e-3, 45, 19.8, ("N = 100 divide unconfirmed",)),  # /99 control
+    (-1.94381e-3, -6.15672e-3, 45, 19.95, ("N = 100 divide confirmed",)),
+    (-1.94381e-3, -6.15672e-3, 45, 20.05, ("N = 100 divide confirmed",)),
     # The first crossing lies before W0, even though its second sample is inside.
     (-1.92953e-3, -6.13281e-3, 39.9, 20.0, ("3 edges in window",)),
 ])
 def test_nominal_record(replay, ip, idiv, first_ns, period_ns, expected):
-    (replay / "rail-currents").write_text(f"ipavg = {ip}\nidavg = {idiv}\n")
-    trace = ["0 0"]
-    for cycle in range(4):
-        edge_ns = first_ns + cycle * period_ns
-        trace.extend([f"{(edge_ns - 1) * 1e-9} 0", f"{(edge_ns + 1) * 1e-9} 3.3"])
-    (replay / "feedback").write_text("\n".join(trace) + "\n")
+    edges = [first_ns + cycle * period_ns for cycle in range(4)]
+    run = run_driver(replay, edges, ip=ip, idiv=idiv)
+    assert run.returncode == 0, run.stderr
     records = replay / "records"
-    env = dict(os.environ, FIXTURE=str(replay), NGSPICE=str(replay / "ngspice-fixture"),
-               RECORD_DIR=str(records), W0="40n", TSTOP="120n", OMP_NUM_THREADS="1")
-    subprocess.run(["bash", replay / "scripts/run-loop-power.sh"], env=env, check=True)
     record, = records.glob("*.md")
     result = record.read_text().splitlines()[2]
     for field in expected:
         assert field in result
+
+
+@pytest.mark.parametrize("sim_rc, last_sample_ns", [(1, 98), (0, 98), (1, 120)])
+def test_incomplete_or_failed_run_keeps_only_log(replay, sim_rc, last_sample_ns):
+    run = run_driver(replay, [45, 65, 85], sim_rc=sim_rc, last_sample_ns=last_sample_ns)
+    assert run.returncode != 0
+    records = replay / "records"
+    log, = records.glob("*-ngspice.txt")
+    assert str(log) in run.stderr
+    assert "idavg" in log.read_text()
+    assert not list(records.glob("*.md"))
+
+
+def test_single_divide_by_99_cycle(replay):
+    run = run_driver(replay, [45, 65, 85, 104.8, 124.8, 144.8, 164.8], stop_ns=180)
+    assert run.returncode == 0, run.stderr
+    assert "divide_ok: no" in run.stdout
+    record, = (replay / "records").glob("*.md")
+    assert "50.08 MHz" in record.read_text()

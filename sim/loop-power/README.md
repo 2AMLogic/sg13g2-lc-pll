@@ -48,8 +48,10 @@ contains the rest of the requests and their records.
 The [local ramped run at `7642903`](records/20261221-135136-7642903.md) was the #676 branch's trial of
 this same start-up, reverted there because it drifted the item-9 envelope without a cold start.
 
-The record states whether the FB output actually divides to 50 MHz in the window; if it does not, the currents
-are labelled as not a row 11 number. The lock detector (`design/lock_detector.sch`, not simulated in this bench) and the
+The driver retains the simulator log on failure. It writes a power record only after ngspice succeeds,
+both rail averages are available, and the FB trace reaches `TSTOP`. Confirming division by 100 requires
+at least three rising crossings at 1.65 V in the window and every consecutive interval within 19.95–20.05 ns.
+The displayed FB frequency uses the mean period. The lock detector (`design/lock_detector.sch`, not simulated in this bench) and the
 reference and clock buffering (no schematic) are listed as owed, not counted as zero.
 
 The issue-84 shared-clock-pair attempt (`records/20261106-issue84-shared-clock-pair-attempt.md`) cites scratch

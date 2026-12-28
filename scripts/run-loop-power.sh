@@ -38,35 +38,51 @@ write_spiceinit "${WORK}"
 
 record_stamp
 REC="${REC_DIR}/${ID}.md"
+LOG="${REC_DIR}/${ID}-ngspice.txt"
 assert_new_record "${REC}"
+assert_new_record "${LOG}"
 T_START="$(date +%s)"
 set +e
 ( cd "${WORK}" && HOME="${WORK}" "${NGSPICE}" -b loop_power.spice ) > "${WORK}/ngspice.log" 2>&1
 NG_RC=$?
 set -e
 WALL=$(( $(date +%s) - T_START ))
-cp "${WORK}/ngspice.log" "${REC_DIR}/${ID}-ngspice.txt"
-grep -q '^ipavg' "${WORK}/ngspice.log" && grep -q '^idavg' "${WORK}/ngspice.log" && [ -s "${WORK}/fb.data" ] \
-  || { echo "run-loop-power: ngspice produced no measurements (rc=${NG_RC}); see ${REC_DIR}/${ID}-ngspice.txt" >&2; exit 1; }
-check_no_ignored_models "${REC_DIR}/${ID}-ngspice.txt"
-M() { awk -v k="$1" '$1==k {print $3}' "${WORK}/ngspice.log" | head -1; }
-IP="$(M ipavg)"; ID_="$(M idavg)"
-[ -n "${IP}" ] && [ -n "${ID_}" ] || die "could not read the averaged currents"
-# FB: rising 1.65 V crossings in [W0, TSTOP]
-read -r FB_N FB_T < <(awk -v from_ns="${W0%n}" '
+cp "${WORK}/ngspice.log" "${LOG}"
+(( NG_RC == 0 )) || die "ngspice exited ${NG_RC}; see ${LOG}"
+check_no_ignored_models "${LOG}"
+rail_current() {
+  awk -v name="$1" '
+    $1 == name && $2 == "=" && $3 ~ /^[-+]?[0-9]*[.]?[0-9]+([eE][-+]?[0-9]+)?$/ { print $3; exit }
+  ' "${LOG}"
+}
+IP="$(rail_current ipavg)"; ID_="$(rail_current idavg)"
+[ -n "${IP}" ] && [ -n "${ID_}" ] || die "missing averaged rail currents; see ${LOG}"
+
+# Confirm each complete FB period in the window; use the mean only for the frequency display.
+read -r FB_N FB_T DIV_OK < <(awk -v start="${W0%n}e-9" -v stop="${TSTOP%n}e-9" '
+  # wrdata uses 17 digits; allow for floating-point roundoff when comparing times.
+  BEGIN { roundoff = stop * 1e-14 }
   NR > 1 && prev_v < 1.65 && $2 >= 1.65 {
     crossing = prev_t + (1.65 - prev_v) * ($1 - prev_t) / ($2 - prev_v)
-    if (crossing >= from_ns * 1e-9) {
-      if (++edges == 1) first = crossing
+    if (crossing >= start && crossing <= stop) {
+      if (++edges == 1) {
+        first = crossing
+      } else {
+        period = crossing - last
+        if (period < 19.95e-9 - roundoff || period > 20.05e-9 + roundoff) bad_period = 1
+      }
       last = crossing
     }
   }
-  { prev_v = $2; prev_t = $1 }
-  END { printf "%d %.17g\n", edges, (edges > 1 ? (last - first) / (edges - 1) : 0) }
-' "${WORK}/fb.data")
+  { prev_v = $2; prev_t = $1 + 0 }
+  END {
+    if (!NR || !(prev_t >= stop - roundoff)) exit 1
+    mean = edges > 1 ? (last - first) / (edges - 1) : 0
+    printf "%d %.17g %s\n", edges, mean, (edges >= 3 && !bad_period ? "yes" : "no")
+  }
+' "${WORK}/fb.data") || die "FB trace did not reach TSTOP=${TSTOP}; see ${LOG}"
 FB_MHZ="$(awk -v t="${FB_T}" 'BEGIN{ if (t>0) printf "%.2f", 1e-6/t; else print "NA" }')"
 IPUA="$(awk -v i="${IP}" 'BEGIN{printf "%.1f", -i*1e6}')"; IDUA="$(awk -v i="${ID_}" 'BEGIN{printf "%.1f", -i*1e6}')"
-DIV_OK="$(awk -v t="${FB_T}" -v n="${FB_N}" 'BEGIN{ print (n>=3 && t>=19.95e-9 && t<=20.05e-9) ? "yes" : "no" }')"
 # newest locked loop-tran record: PFD + CP + bias power
 LT="$(ls -1 "${ROOT}"/sim/loop-tran/records/*.md 2>/dev/null | tail -1 || true)"
 LT_P=""; if [ -n "${LT}" ]; then LT_P="$(grep -o 'bias (row 11 part, same window)\*\*: [0-9.]* uA mean from the 3.3 V rail = [0-9.]* uW' "${LT}" | grep -o '= [0-9.]* uW' | grep -o '[0-9.]*' || true)"; fi
@@ -84,14 +100,14 @@ read -r PP PD LT_MW TOT < <(awk -v ip="${IP}" -v idiv="${ID_}" -v bias_uw="${LT_
   if [ "${DIV_OK}" = yes ]; then
     echo "**Result (simulated, nominal corner only, not measured; row 11 NOT graded; start-up: 3 ns ramp from 0 V, no powered DC operating point): prescaler ${PP} mW + M/A divider ${PD} mW at 5.0 GHz in, N = 100 divide confirmed (FB ${FB_MHZ} MHz, ${FB_N} edges in window)$([ -n "${LT_P}" ] && echo "; with PFD + CP + bias ${LT_MW} mW from \`$(basename "${LT}")\`: ${TOT} mW of the 20 mW budget, for the circuits that exist")."'**'
   else
-    echo "**Result: the divide chain did NOT reach FB = 50 MHz in the window (FB ${FB_MHZ} MHz, ${FB_N} edges). The currents below are for a chain that is not dividing by 100 and are not a row 11 number.**"
+    echo "**Result: N = 100 divide unconfirmed (mean FB ${FB_MHZ} MHz, ${FB_N} edges in window). The currents below cannot be used for row 11.**"
   fi
   echo
   echo "- **Scope**: nominal only: \`hbt_typ\`, \`mos_tt\`, \`cap_typ\`, \`res_typ\`, 27 C, 3.3 V. No corner grid. Spec row 11 is **not graded**: it is a C-grid row and its sum needs the lock detector, reference and clock buffering, which are **not in this bench** (listed as owed, not as zero: the lock detector has a schematic, \`design/lock_detector.sch\`, but is not simulated here; reference and clock buffering have none). Row 11 allocates prescaler <= 10 mW, CP + PFD + bias <= 2 mW, post-prescaler counters + lock detector <= 4 mW, reference and clock buffering <= 4 mW."
   echo "- **Netlists**: \`design/netlist/prescaler.spice\` sha256 \`$(sha256sum "${PRESC_NETLIST}" | cut -d' ' -f1)\`, \`design/netlist/divider.spice\` sha256 \`$(sha256sum "${DIV_NETLIST}" | cut -d' ' -f1)\`, both checked fresh against their schematics with \`design/netlist.sh --check\` before the run."
   echo "- **Deck**: \`sim/loop-power/loop_power.spice.tmpl\` sha256 \`$(sha256sum "${ROOT}/sim/loop-power/loop_power.spice.tmpl" | cut -d' ' -f1)\`, placeholder substitution only."
   echo "- **Stimulus**: ideal differential sine, 5.0 GHz, 0.4 Vpp differential (0.1 V amplitude per side, antiphase), common mode 3.3 V once ramped, zero source impedance (the VCO core is excluded by the row's definition). Division code N = 100 (M = 12, A = 4; P = 8/9, DR-005). Ideal 50 uA reference current into the shared IREF node, as in \`design/pll_top.sch\` (its source is **not** in the design: that bias generation is not counted and is not an owed zero either)."
-  echo "- **Method (ramped transient average, no powered DC operating point)**: both rails, the 50 uA reference and the drive common mode ramp from 0 V over 3 ns, the start-up of \`sim/corner-verification/loop-power/loop_power_body.spice\` (the stage-2 corner bench), with no latch seeding. \`tran\` runs without \`uic\`, so ngspice solves an initial operating point with the sources at their t = 0 values (rails and drive at 0 V). \`tran 4p ${TSTOP} 0 4p\`; supply current of each rail averaged over ${W0}-${TSTOP} (\`meas ... avg\`), power = 3.3 V x |I|. The prescaler rail also carries the 50 uA reference. FB rising edges at 1.65 V counted in the same window to confirm the division (${FB_N} edges, mean period $(awk -v t="${FB_T}" 'BEGIN{printf "%.2f", t*1e9}') ns). Window ${W0}-${TSTOP} is $(awk -v a="${FB_T}" -v w="${W0%n}" -v e="${TSTOP%n}" 'BEGIN{ if (a>0) printf "%.1f", (e-w)*1e-9/a; else print "NA"}') FB periods; the divide-by-2, /4/5 and counter chain is fully dynamic, so the average depends on the clock being present."
+  echo "- **Method (ramped transient average, no powered DC operating point)**: both rails, the 50 uA reference and the drive common mode ramp from 0 V over 3 ns, the start-up of \`sim/corner-verification/loop-power/loop_power_body.spice\` (the stage-2 corner bench), with no latch seeding. \`tran\` runs without \`uic\`, so ngspice solves an initial operating point with the sources at their t = 0 values (rails and drive at 0 V). \`tran 4p ${TSTOP} 0 4p\`; supply current of each rail averaged over ${W0}-${TSTOP} (\`meas ... avg\`), power = 3.3 V x |I|. The prescaler rail also carries the 50 uA reference. Division requires at least three FB rising edges at 1.65 V in the same window and every complete period within 19.95–20.05 ns (${FB_N} edges, mean period $(awk -v t="${FB_T}" 'BEGIN{printf "%.2f", t*1e9}') ns). Window ${W0}-${TSTOP} is $(awk -v a="${FB_T}" -v w="${W0%n}" -v e="${TSTOP%n}" 'BEGIN{ if (a>0) printf "%.1f", (e-w)*1e-9/a; else print "NA"}') FB periods; the divide-by-2, /4/5 and counter chain is fully dynamic, so the average depends on the clock being present."
   echo "- **Powered DC operating point (no clock)**: not taken. The deck has no separate \`op\` measurement: the powered DC state of the #97 divider does not converge in ngspice 47 (\`singular matrix\` on two counter-flop slave nodes, then \`Dynamic gmin stepping failed\`; issue #731), which is why the start-up is the ramp above."
   echo "- **PFD + CP + bias**: $([ -n "${LT_P}" ] && echo "${LT_MW} mW taken from \`sim/loop-tran/records/$(basename "${LT}")\` (locked-state mean supply current of the real PFD/CP, 50 MHz, 200 uA I_cp, IREF 20 uA ideal), not re-simulated here." || echo "no locked loop-tran record found; not included.")"
   echo "- **PDK**: IHP-Open-PDK $(jq -r .pdk.release_tag "${PINS}") (model libraries hash-checked against \`sim/pins.json\`); PSP103 OSDI \`psp103.osdi\` sha256 \`$(jq -r .psp103.osdi_sha256 "${PINS}")\` (pinned)"

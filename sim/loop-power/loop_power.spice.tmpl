@@ -36,6 +36,7 @@ pre_osdi @@OSDI_R3@@
 tran 4p @@TSTOP@@ 0 4p
 meas tran ipavg avg i(vddp) from=@@W0@@ to=@@TSTOP@@
 meas tran idavg avg i(vddd) from=@@W0@@ to=@@TSTOP@@
+set numdgt=17
 wrdata @@OUT_DIR@@/fb.data v(fb) v(mc)
 .endc
 .end
