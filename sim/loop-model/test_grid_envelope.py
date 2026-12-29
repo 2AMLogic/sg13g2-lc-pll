@@ -19,7 +19,7 @@ def _inputs():
 
 
 def test_grid_is_135_by_three_res_plus_18():
-    pts = ge.grid(*_inputs())
+    pts = ge.grid(*_inputs()[:2])
     assert len(pts) == 135 * 3 + 18 == len({p[0] for p in pts})
 
 
@@ -27,7 +27,7 @@ def test_missing_icp_corner_is_refused():
     icp1, icp2, flts = _inputs()
     icp1.pop("mos_tt/novdd/27C")
     with pytest.raises(KeyError):
-        ge.grid(icp1, icp2, flts)
+        ge.grid(icp1, icp2)
 
 
 def test_missing_value_is_refused():
@@ -39,6 +39,6 @@ def test_missing_value_is_refused():
 def test_negative_control_a_bad_filter_corner_fails():
     icp1, icp2, flts = _inputs()
     flts[("wcs", "wcs", 125)] = dict(NOM, r1_ohm=NOM["r1_ohm"] * 5)
-    rows = ge.evaluate(ge.grid(icp1, icp2, flts), flts, lm.DEFAULT_OP)
+    rows = ge.evaluate(ge.grid(icp1, icp2), flts, lm.DEFAULT_OP)
     bad = {r["corner_id"] for r in rows if r["status"] == "fail"}
     assert bad and all("125C" in c for c in bad)

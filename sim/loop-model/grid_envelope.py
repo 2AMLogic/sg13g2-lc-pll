@@ -76,7 +76,7 @@ def filter_values(report):
     return out
 
 
-def grid(icp1, icp2, flts):
+def grid(icp1, icp2):
     """[(corner_id, I_up, I_dn, filter key)] for stage 1 x RES plus stage 2. `icp*` = values() of the CP reports."""
     pts = []
     for m in corner_set.MOS:
@@ -134,7 +134,7 @@ def main(argv=None):
         icp1 = values(reports["icp_stage1"], ["iup_165", "idn_165"])
         icp2 = values(reports["icp_stage2"], ["iup_165", "idn_165"])
         flts = filter_values(reports["filter"])
-        pts = grid(icp1, icp2, flts)
+        pts = grid(icp1, icp2)
     except (InputError, KeyError) as exc:
         sys.exit("grid_envelope: unusable input: %s" % exc)
     rows = evaluate(pts, flts, op)

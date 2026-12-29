@@ -105,9 +105,9 @@ buffering. The later prescaler change still needs a loop-power rerun.
 
 `make_requests.py --row11` writes `request-row11-stage{1,2}.json`: resistor models loaded (stage 1 at res_typ), 20 mW limit on
 prescaler + divider + the 1.71 mW PFD/CP/bias constant. `make_row11_record.py` reads the two klt reports, which are the `klt signoff`
-envelopes. Stage 2 is complete; stage 1 returned 18 of 135 units because the fleet stayed at its instance / vCPU caps and the other 13
-shard jobs never launched. They are listed in the [record](loop-power/records/20261229-121159-d940e2b-row11.md). The nominal unit is among them.
-To finish, rerun `request-row11-stage1.json` with `--max-units-per-job 9`.
+envelopes. Stage 2 is complete; stage 1 returned 18 of 135 units: the fleet stayed at its instance / vCPU caps and the other 13
+shard jobs were cancelled with no result. They are listed in the [record](loop-power/records/20261229-121159-d940e2b-row11.md). The nominal unit is among them.
+To finish, rerun `request-row11-stage1.json` with `--max-units-per-job 9 --wait-for-capacity 600`.
 
 ## `loop-filter/`: R and C per corner (row 5 input)
 
@@ -157,7 +157,7 @@ Some `request-*.json` files are generator output and are no longer tracked (`.gi
 | 7 | **gap** | lower edge at 1.65 V passes all 33 corners (worst 1.57 % at SLOW/2.970 V/125 C after #67); upper edge `V_hi,req` needs G4 (`sg13g2-vco#53`, tracked in #86) |
 | 1, 9, 10 | **gap** | benches run on a behavioural VCO/divider stand-in; G4 (`sg13g2-vco#53`), G2 (#173), divider (#97/#199); tracked in #86. A stand-in envelope is never reported as a pass |
 | 8 | **gap** | method L partial (in-band inputs #252/#253), method T not run (G6, #88); tracked in #86 |
-| 11 | **fail**, grid incomplete | 36 of 153 units returned (stage 1: 18 of 135; stage 2: 18 of 18), all divide and all exceed 20 mW: 22.37-36.19 mW, binding FAST/125 °C/3.630 V. 117 stage-1 units never launched and are owed. [Record](loop-power/records/20261229-121159-d940e2b-row11.md) |
+| 11 | **fail**, grid incomplete | 36 of 153 units returned (stage 1: 18 of 135; stage 2: 18 of 18), all divide and all exceed 20 mW: 22.37-36.19 mW, binding FAST/125 °C/3.630 V. 117 stage-1 units were not returned (jobs cancelled) and are owed. [Record](loop-power/records/20261229-121159-d940e2b-row11.md) |
 
 The prescaler follower Vce against BVCEO (2.2 V min) at the minimum-supply corner is **not**
 reported in `cp-dc` (the CP netlist contains no prescaler); it is recorded over the supply

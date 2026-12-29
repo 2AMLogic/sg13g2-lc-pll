@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import itertools
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -36,6 +37,42 @@ def expected():
     return s1 + s2
 
 
+def lost_reason(corner):
+    """The report's own account of why a unit's shard returned nothing."""
+    msg = next((d.get("message") or "" for d in corner.get("diagnostics", []) if d.get("code") == "lost_shard"), "")
+    job = re.search(r"job (klt-sim-[0-9a-f]+)", msg)
+    name = "`%s`" % job.group(1) if job else "its job"
+    if "was cancelled" in msg:
+        return "lost_shard: %s was cancelled" % name
+    state = re.search(r"is (\w+); re-run --attach", msg)
+    if "--collect-partial" in msg and state:
+        return "lost_shard: %s was unfinished (%s) at partial collection" % (name, state.group(1))
+    return "lost_shard: %s returned no result" % name
+
+
+def provenance(report):
+    """What one report says about its submit and collection. Nothing is inferred from a missing field."""
+    remote = (report.get("environment") or {}).get("remote") or {}
+    fleet = [f for f in remote.get("fleet") or [] if f]
+    waits = [f["capacity_wait"] for f in fleet if f.get("capacity_wait")]
+    if waits:
+        wait = "capacity wait %s recorded on %d of %d returned jobs" % (
+            ", ".join(sorted({"%g s (from %s)" % (w["requested_s"], w["source"]) for w in waits})), len(waits), len(fleet))
+    else:
+        wait = ("**no capacity wait is recorded**, so this report does not establish whether "
+                "`--wait-for-capacity` was passed at submit")
+    lost = [lost_reason(c) for c in report.get("corners", [])
+            if any(d.get("code") == "lost_shard" for d in c.get("diagnostics", []))]
+    if not lost:
+        return wait
+    partial = any("--collect-partial" in (d.get("message") or "")
+                  for c in report.get("corners", []) for d in c.get("diagnostics", []))
+    cancelled = sum(r.endswith("was cancelled") for r in lost)
+    return "%s; %s%d units lost (%d in cancelled jobs, %d otherwise unreturned)" % (
+        wait, "collected with `--attach --collect-partial`; " if partial else "", len(lost), cancelled,
+        len(lost) - cancelled)
+
+
 def rows_of(reports):
     """{(process, T, VDD): row} over all reports; a duplicated or off-grid unit is an error."""
     rows, grid = {}, set(expected())
@@ -45,12 +82,12 @@ def rows_of(reports):
             key = (r["proc"], r["t"], r["vdd"])
             if key not in grid or key in rows:
                 raise ValueError("unit %s is off the C-grid or duplicated" % (key,))
+            if "lost_shard" in r["diagnostics"]:
+                r["outcome"], r["reason"] = "not returned", lost_reason(c)
             ok = r["outcome"] == cs.DIVIDES
             r["pp"] = -r["ip"] * r["vdd"] * 1e3 if ok else None
             r["pd"] = -r["id_"] * r["vdd"] * 1e3 if ok else None
             r["sum"] = r["pp"] + r["pd"] + OTHER_MW if ok else None
-            if "lost_shard" in r["diagnostics"]:
-                r["outcome"], r["reason"] = "not returned", "lost_shard: the batch job never launched"
             rows[key] = r
     return rows
 
@@ -104,6 +141,8 @@ def record(reports, commit):
       "period from 40 ns within 0.25 % of 20.00 ns (`classify_stage2.py`).")
     w("- **Fleet jobs**: stage 1 %s; stage 2 %s. Runner `klt` %s." % (
         ", ".join("`%s`" % j for j in jobs[0]) or "-", ", ".join("`%s`" % j for j in jobs[1]) or "-", ", ".join(klts) or "-"))
+    w("- **Submit and capacity wait** (read from the reports; the submit command lines were not retained): stage 1: %s. "
+      "Stage 2: %s." % (provenance(reports[0]), provenance(reports[1])))
     w("- **Simulator**: the fleet ran %s, %s." % (
         ngpin.engine([e for e in engines if e is not None], unknown="an unstated version"),
         ngpin.verdict(engines, source="the reports' `environment.engine_version`")))
