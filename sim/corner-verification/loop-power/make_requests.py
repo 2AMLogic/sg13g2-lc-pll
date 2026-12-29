@@ -72,6 +72,8 @@ def row11(stage):
     """Row 11 envelope requests (issue #39): stage 1 (135) or stage 2 (18) with PDK resistors loaded and the 20 mW
     limit on the simulated subtotal. spec §Corner set: the loop power bound applies at the worst grid point."""
     d = req(stage)
+    # In the request, not only on the command line: a resubmission that forgets --wait-for-capacity still waits.
+    d["batch"] = {"max_units_per_job": 9, "capacity_wait_s": 600}
     if stage == 1:
         for p in d["corners"]["process"]:
             p["sections"] += corner_set.sections(("res",), res="typ")

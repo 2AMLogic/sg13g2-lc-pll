@@ -107,7 +107,8 @@ buffering. The later prescaler change still needs a loop-power rerun.
 prescaler + divider + the 1.71 mW PFD/CP/bias constant. `make_row11_record.py` reads the two klt reports, which are the `klt signoff`
 envelopes. Stage 2 is complete; stage 1 returned 18 of 135 units: the fleet stayed at its instance / vCPU caps and the other 13
 shard jobs were cancelled with no result. They are listed in the [record](loop-power/records/20261229-121159-d940e2b-row11.md). The nominal unit is among them.
-To finish, rerun `request-row11-stage1.json` with `--max-units-per-job 9 --wait-for-capacity 600`.
+To finish, rerun `request-row11-stage1.json`. Both requests now carry `batch.max_units_per_job: 9` and `batch.capacity_wait_s: 600`
+(added after that run), so the submit waits for capacity without a flag.
 
 ## `loop-filter/`: R and C per corner (row 5 input)
 

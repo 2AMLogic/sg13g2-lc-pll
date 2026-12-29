@@ -1,8 +1,13 @@
 """Row 11 record: grid coverage, non-results left out, and no path to a pass."""
+import json
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pytest
+
+m_dir = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, m_dir)
+import make_requests  # noqa: E402
 import make_row11_record as m  # noqa: E402
 
 
@@ -52,3 +57,12 @@ def test_capacity_wait_is_reported_only_when_recorded():
     rep = {"environment": {"remote": {"fleet": [None, {"capacity_wait": wait}]}}, "corners": []}
     assert "capacity wait 1500 s (from flag) recorded on 1 of 1" in m.provenance(rep)
     assert "no capacity wait is recorded" in m.provenance({"corners": []})
+
+
+@pytest.mark.parametrize("stage", (1, 2))
+def test_requests_wait_for_capacity_and_match_the_generator(stage):
+    with open(os.path.join(m_dir, "request-row11-stage%d.json" % stage)) as f:
+        committed = json.load(f)
+    assert committed == make_requests.row11(stage)
+    assert committed["batch"]["capacity_wait_s"] >= 600
+    assert committed["batch"]["max_units_per_job"] == 9
