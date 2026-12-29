@@ -6,6 +6,7 @@ Writes request-stage1.json and request-stage2.json next to this file.
 `--missing RECORD...` instead writes request-stage1-missing<i>.json for the stage-1 units absent from the given records.
 Stage 1 = 5 MOS x 3 MIM x 3 HBT x 3 T = 135 points at 3.300 V.
 Stage 2 = SLOW/TYP/FAST x 3 T x {2.970, 3.630} V = 18 sub-corners (DR-004 bundles).
+`--row11` writes request-row11-stage{1,2}.json, the limits-bearing row 11 envelope requests (issue #39).
 """
 import json
 import os
@@ -60,6 +61,43 @@ def req(stage):
         }
     d["options"] = {"timeout_s": 600, "keep_artifacts": True,
                     "osdi_preload": corner_set.osdi_preload()}
+    return d
+
+
+PFD_CP_BIAS_W = 1.71e-3  # sim/loop-power/records/20261103-065025-67d1431-dirty.md, nominal corner only
+P_LIMIT_W = 20e-3  # spec row 11 target (ratified; DR-003's 30 mW fallback is proposed, not ratified)
+
+
+def row11(stage):
+    """Row 11 envelope requests (issue #39): stage 1 (135) or stage 2 (18) with PDK resistors loaded and the 20 mW
+    limit on the simulated subtotal. spec §Corner set: the loop power bound applies at the worst grid point."""
+    d = req(stage)
+    if stage == 1:
+        for p in d["corners"]["process"]:
+            p["sections"] += corner_set.sections(("res",), res="typ")
+    else:
+        for p in d["corners"]["process"]:
+            p["sections"] += corner_set.bundle_sections(p["name"], ("res",))
+    d["options"] = {"timeout_s": 2400, "keep_artifacts": True, "ngspice_init": ["set ngbehavior=hsa"],
+                    "osdi_preload": corner_set.osdi_preload("r3_cmc.osdi")}
+    d["measurements"][2]["limits"] = {"min": 58.5e-9, "max": 61.5e-9}
+    del d["measurements"][2]["spec_row"]  # tfb is the divide validity check, not a power result
+    for m in d["measurements"][:2]:
+        del m["spec_row"]
+    d["measurements"] += [
+        {"name": "p_bench", "unit": "W",
+         "spice": ".meas tran p_bench avg par('-(i(vddp)+i(vddd))*v(vddp)') from=%s to=%s" % (W0, TSTOP)},
+        {"name": "p_subtotal", "unit": "W", "spec_row": "11", "limits": {"max": P_LIMIT_W},
+         "spice": ".meas tran p_subtotal param='p_bench+%g'" % PFD_CP_BIAS_W},
+        FB_RISES,
+    ]
+    d["_comment"][3] = ("p_subtotal = prescaler + divider (simulated) + %.2f mW PFD/CP/bias (one nominal-corner constant), "
+                        "limit 20 mW at every point (spec §Corner set: the bound applies at the worst grid point). The lock "
+                        "detector, reference and clock buffering are OWED, not zero: p_subtotal is a lower bound on row 11, so "
+                        "it can show a fail and can never show a pass." % (PFD_CP_BIAS_W * 1e3))
+    d["_comment"].append("RESISTOR CORNER: %s" % (
+        "the 135-point grid has no resistor axis; cornerRES.lib res_typ is used at every point."
+        if stage == 1 else "cornerRES.lib follows the bundle (SLOW/TYP/FAST = res_wcs/res_typ/res_bcs)."))
     return d
 
 
@@ -129,7 +167,12 @@ def res_stage2(m40=False):
 
 if __name__ == "__main__":
     import sys
-    if len(sys.argv) > 1 and sys.argv[1] in ("--res-stage2", "--res-stage2-m40"):
+    if len(sys.argv) > 1 and sys.argv[1] == "--row11":
+        for stage in (1, 2):
+            with open(os.path.join(HERE, "request-row11-stage%d.json" % stage), "w") as f:
+                json.dump(row11(stage), f, indent=1)
+                f.write("\n")
+    elif len(sys.argv) > 1 and sys.argv[1] in ("--res-stage2", "--res-stage2-m40"):
         m40 = sys.argv[1].endswith("m40")
         with open(os.path.join(HERE, "request-stage2-res%s.json" % ("-m40" if m40 else "")), "w") as f:
             json.dump(res_stage2(m40), f, indent=1)

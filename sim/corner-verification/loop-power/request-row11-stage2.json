@@ -1,0 +1,171 @@
+{
+ "_comment": [
+  "Item 5 corner envelope, spec row 11 (loop power excluding the VCO core), stage 2 of the spec C-grid.",
+  "Circuit: CML prescaler + M/A divider at N = 100 driven at 5.0 GHz (design/netlist/{prescaler,divider}.spice). PFD + CP + bias, lock detector, reference and clock buffering are NOT in this circuit.",
+  "Per corner: ipavg / idavg = mean supply current of each rail over 40n-120n; tfb = 3 FB periods (rise 1 to rise 4 after 40n); 3 x 19.5-20.5 ns means the divider divides to 50 MHz.",
+  "p_subtotal = prescaler + divider (simulated) + 1.71 mW PFD/CP/bias (one nominal-corner constant), limit 20 mW at every point (spec \u00a7Corner set: the bound applies at the worst grid point). The lock detector, reference and clock buffering are OWED, not zero: p_subtotal is a lower bound on row 11, so it can show a fail and can never show a pass.",
+  "RESISTOR CORNER: cornerRES.lib follows the bundle (SLOW/TYP/FAST = res_wcs/res_typ/res_bcs)."
+ ],
+ "netlist": "loop_power_body.spice",
+ "netlist_source": "schematic",
+ "engine": "ngspice",
+ "backend": "batch",
+ "models": {
+  "pdk": "ihp-sg13g2"
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "4p 120n 0 4p"
+ },
+ "measurements": [
+  {
+   "name": "ipavg",
+   "unit": "A",
+   "spice": ".meas tran ipavg avg i(vddp) from=40n to=120n"
+  },
+  {
+   "name": "idavg",
+   "unit": "A",
+   "spice": ".meas tran idavg avg i(vddd) from=40n to=120n"
+  },
+  {
+   "name": "tfb",
+   "unit": "s",
+   "on_unreached": "null",
+   "spice": ".meas tran tfb trig v(fb) val=1.65 td=40n rise=1 targ v(fb) val=1.65 td=40n rise=4",
+   "limits": {
+    "min": 5.85e-08,
+    "max": 6.15e-08
+   }
+  },
+  {
+   "name": "fbmax",
+   "unit": "V",
+   "spice": ".meas tran fbmax max v(fb) from=40n to=120n"
+  },
+  {
+   "name": "fbmin",
+   "unit": "V",
+   "spice": ".meas tran fbmin min v(fb) from=40n to=120n"
+  },
+  {
+   "name": "pspp",
+   "unit": "V",
+   "spice": ".meas tran pspp pp v(psp) from=40n to=120n"
+  },
+  {
+   "name": "p_bench",
+   "unit": "W",
+   "spice": ".meas tran p_bench avg par('-(i(vddp)+i(vddd))*v(vddp)') from=40n to=120n"
+  },
+  {
+   "name": "p_subtotal",
+   "unit": "W",
+   "spec_row": "11",
+   "limits": {
+    "max": 0.02
+   },
+   "spice": ".meas tran p_subtotal param='p_bench+0.00171'"
+  },
+  {
+   "name": "fbr",
+   "crossings": {
+    "signal": "v(fb)",
+    "level": 1.65,
+    "edge": "rise",
+    "from": "40n",
+    "max": 50
+   }
+  }
+ ],
+ "corners": {
+  "process": [
+   {
+    "name": "SLOW",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOShv.lib",
+      "section": "mos_ss"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+      "section": "hbt_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     }
+    ]
+   },
+   {
+    "name": "TYP",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOShv.lib",
+      "section": "mos_tt"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+      "section": "hbt_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     }
+    ]
+   },
+   {
+    "name": "FAST",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerMOShv.lib",
+      "section": "mos_ff"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_bcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerHBT.lib",
+      "section": "hbt_bcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     }
+    ]
+   }
+  ],
+  "temperature_c": [
+   -40,
+   27,
+   125
+  ],
+  "params": {
+   "vddv": [
+    2.97,
+    3.63
+   ]
+  }
+ },
+ "options": {
+  "timeout_s": 2400,
+  "keep_artifacts": true,
+  "ngspice_init": [
+   "set ngbehavior=hsa"
+  ],
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"
+  ]
+ }
+}
