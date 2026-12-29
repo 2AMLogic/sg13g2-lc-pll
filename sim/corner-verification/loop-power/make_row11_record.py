@@ -49,6 +49,8 @@ def rows_of(reports):
             r["pp"] = -r["ip"] * r["vdd"] * 1e3 if ok else None
             r["pd"] = -r["id_"] * r["vdd"] * 1e3 if ok else None
             r["sum"] = r["pp"] + r["pd"] + OTHER_MW if ok else None
+            if "lost_shard" in r["diagnostics"]:
+                r["outcome"], r["reason"] = "not returned", "lost_shard: the batch job never launched"
             rows[key] = r
     return rows
 
@@ -86,11 +88,12 @@ def record(reports, commit):
     nom = rows.get(NOMINAL)
     w("- **Nominal** (TYP devices, 27 C, 3.300 V, resistors res_typ): %s." % (
         "%.2f mW (prescaler %.2f + divider %.2f + %.2f)" % (nom["sum"], nom["pp"], nom["pd"], OTHER_MW)
-        if nom and nom["sum"] is not None else "not a power result"))
+        if nom and nom["sum"] is not None else "**not a power result in these reports**. The separate nominal run on the same netlists and ramped "
+        "body, `sim/loop-power/records/20261228-3c59672-ramped-nominal.md`, gives 28.45 mW; it is not part of this envelope"))
     w("- **Where the limit applies**: row 11's Condition column names the nominal rail at 27 C and its Corner set column "
       "\"nominal, then C-grid\"; spec §Corner set says power is reported per grid point and the bound applies at the worst "
-      "point. The requests put the %g mW limit on every unit. The verdict is the same at the nominal point alone when the "
-      "nominal line above exceeds it. DR-003's 30 mW fallback is proposed, not ratified, and is not used." % LIMIT_MW)
+      "point. The requests put the %g mW limit on every unit. The fail here rests on the grid points; "
+      "the nominal line above states the nominal point. DR-003's 30 mW fallback is proposed, not ratified, and is not used." % LIMIT_MW)
     w("- **Owed, not counted as zero**: the lock detector and the reference and clock buffering are not in the bench. The "
       "PFD/CP/bias term is one nominal-corner constant (%.2f mW, `sim/loop-power/records/20261103-065025-67d1431-dirty.md`), "
       "not a corner value. The subtotal is therefore incomplete: it supports a fail, never a pass." % OTHER_MW)
