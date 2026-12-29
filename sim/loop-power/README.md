@@ -25,11 +25,13 @@ report mean rail currents of 1.94381 mA for the prescaler and 6.15672 mA for the
 M/A divider. Adding the 1.7142 mW PFD, charge-pump and bias contribution before
 rounding gives 28.445949 mW, or 8.45 mW over the 20 mW target. The four FB rising
 edges in the 40–120 ns window gave individual periods of 20.0065, 20.0032 and 20.0016 ns.
-All three confirm division by 100. Using the unrounded mean
-period gives 49.99 MHz, consistent with the fleet's 60.0114 ns across three periods.
+The first rise was 19.7218 ns after the window opened and the last was
+0.2668 ns before it closed. The three periods and both window-end gaps confirm
+division by 100. Using the unrounded mean period gives 49.99 MHz, consistent
+with the fleet's 60.0114 ns across three periods.
 The change to the `mc_conv` reference and input resistors accounts for the 0.13 mW
 increase over the earlier ramped fleet run.
-[Nominal driver record with per-cycle grading](records/20261228-125116-3775446.md) ·
+[Nominal driver record with per-cycle and window-end grading](records/20261229-104608-3e203dc.md) ·
 [Nominal fleet record on the same circuit](records/20261228-3c59672-ramped-nominal.md)
 
 On the circuit from #676, the nominal driver and the fleet bench both gave
