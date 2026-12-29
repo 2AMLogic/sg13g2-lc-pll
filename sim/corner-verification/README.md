@@ -101,6 +101,21 @@ buffering. The later prescaler change still needs a loop-power rerun.
 - **Start-up question and stage-1 increment (2026-11-03)**: the stage-2 grid on the nominal start-up converges at 3 of 18 corners and never divides where the ramp does not, so non-division at 3.630 V and 125 C is treated as a design finding (#97, related #84); `loop_power_body.spice` is unchanged. Stage 1 is now 71 of 135 returned (21 new from a 29-request per-shard resubmission stopped after 68 min), 5 divide (22.41-24.07 mW with the nominal PFD/CP/bias constant), 64 owed, not run locally. See `loop-power/records/20261103-stage1-accounting-and-startup.md` and `loop-power/records/20261103-215804-0a8000d-stage1.md`.
 - **Stage 1 complete (2026-11-04)**: the 7 owed units went to the fleet in one attempt and all returned (3 requests, jobs `klt-sim-4b4630ab2aff`, `-34fad66c6d16`, `-3a00ca345b4a`); stage 1 is 135 of 135, 24 divide (22.41-24.07 mW with the nominal PFD/CP/bias constant, before the owed lock detector, reference and clock buffering), 111 do not divide. Row 11 stays `fail`; ngspice-46 on the fleet against pin 47; simulated, not measured. See `loop-power/records/20261104-stage1-complete-135.md`.
 
+### Limits-bearing envelope on December 29 (issue #39)
+
+`make_requests.py --row11` writes `request-row11-stage{1,2}.json`: resistor models loaded (stage 1 at res_typ), 20 mW limit on
+prescaler + divider + the 1.71 mW PFD/CP/bias constant. `make_row11_record.py` reads the two klt reports, which are the `klt signoff`
+envelopes. Stage 2 is complete; stage 1 returned 18 of 135 units: the fleet stayed at its instance / vCPU caps and the other 13
+shard jobs were cancelled with no result. They are listed in the [record](loop-power/records/20261229-121159-d940e2b-row11.md). The nominal unit is among them.
+To finish, rerun `request-row11-stage1.json`. Both requests now carry `batch.max_units_per_job: 9` and `batch.capacity_wait_s: 600`
+(added after that run), so the submit waits for capacity without a flag.
+
+## `loop-filter/`: R and C per corner (row 5 input)
+
+`make_requests.py` writes `request-filter.json` (res x cap x T, 27 units); `filter_body.spice` holds the five elements of the
+`loopfilter` subcircuit. `sim/loop-model/grid_envelope.py` combines it with the `cp-dc` I_cp reports into the row 5 envelope. The I_cp
+inputs were rerun for it on ngspice 47 (the row 6 citations are unchanged).
+
 ## `vco-prescaler-load/`: gate G2, VCO rows 1, 2, 6, 7 with the prescaler on the tank (issue #87)
 
 `make_requests.py` writes the circuit bodies (`vco_{loaded,unloaded}.spice`: the fetched, sha256-verified pinned VCO deck, element lines verbatim,
@@ -138,12 +153,12 @@ Some `request-*.json` files are generator output and are no longer tracked (`.gi
 
 | Row | State | Why |
 |---|---|---|
-| 5 | **partial** (method L) | The cited model passed 180 points from 18 supply corners at 2.970 and 3.630 V (I_up and I_dn × five Kvco values). Bandwidth was 0.777–1.248 MHz and minimum phase margin was 52.48°. The 135-point 3.300 V grid, filter R/C spread and local Kvco from G4 remain open. [Model envelope](../loop-model/records/20261115-101634-6a08197-row5-envelope.json) · [Inputs and limits](../loop-model/records/20261115-101634-6a08197-row5-envelope.md) |
+| 5 | enveloped, passes (method L) | 4230 points: the 135-point 3.300 V grid at three resistor corners plus the 18 supply sub-corners, with filter R/C varied. f_c 0.724-1.331 MHz, minimum PM 48.19°. Local Kvco from G4 stays open (Kvco is the spec section 3 range). [Record](../loop-model/records/20261229-110221-20cd1a1-row5-grid-envelope.md) |
 | 6 | enveloped, passes all 33 | `cp-dc` (`20261103-221e27b-stage{1,2}.json`, cited in manifest, graded `met`) |
 | 7 | **gap** | lower edge at 1.65 V passes all 33 corners (worst 1.57 % at SLOW/2.970 V/125 C after #67); upper edge `V_hi,req` needs G4 (`sg13g2-vco#53`, tracked in #86) |
 | 1, 9, 10 | **gap** | benches run on a behavioural VCO/divider stand-in; G4 (`sg13g2-vco#53`), G2 (#173), divider (#97/#199); tracked in #86. A stand-in envelope is never reported as a pass |
 | 8 | **gap** | method L partial (in-band inputs #252/#253), method T not run (G6, #88); tracked in #86 |
-| 11 | **fail on recorded revisions, gap open** | November 4 stage 1 had 24/135 dividing corners at 22.41–24.07 mW. November 10 stage 2 had 15/18 at 50 MHz (8/9 at 3.630 V). The subtotal reached 31.77 mW against 20 mW. Loop power still needs a rerun after the prescaler change. [Stage 1 record](loop-power/records/20261104-stage1-complete-135.md) · [Stage 2 results](#stage-2-on-november-10-revision-2022314) |
+| 11 | **fail**, grid incomplete | 36 of 153 units returned (stage 1: 18 of 135; stage 2: 18 of 18), all divide and all exceed 20 mW: 22.37-36.19 mW, binding FAST/125 °C/3.630 V. 117 stage-1 units were not returned (jobs cancelled) and are owed. [Record](loop-power/records/20261229-121159-d940e2b-row11.md) |
 
 The prescaler follower Vce against BVCEO (2.2 V min) at the minimum-supply corner is **not**
 reported in `cp-dc` (the CP netlist contains no prescaler); it is recorded over the supply

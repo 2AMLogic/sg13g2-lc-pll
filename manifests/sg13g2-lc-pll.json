@@ -30,10 +30,24 @@
         ]
       },
       {
-        "file": "sim/loop-model/records/20261115-101634-6a08197-row5-envelope.json",
-        "content_hash": "sha256:e001d0b1fa13fc0d40cab7f4a9f7e433009efb029b2d389090eff1999cdb6943",
+        "file": "sim/loop-model/records/20261229-110221-20cd1a1-row5-grid-envelope.json",
+        "content_hash": "sha256:83644498be5a08a5635ccd3546a27563a150da8869a93c2712f07d26b64f6028",
         "rows": [
           "5"
+        ]
+      },
+      {
+        "file": "sim/corner-verification/loop-power/records/20261229-121159-d940e2b-row11-stage1-klt-report.json",
+        "content_hash": "sha256:96d7e1a23e7cd395032467cd57a02bc7fe66a0a87fc05fc4dec4e2fcc45b95fd",
+        "rows": [
+          "11"
+        ]
+      },
+      {
+        "file": "sim/corner-verification/loop-power/records/20261229-121159-d940e2b-row11-stage2-klt-report.json",
+        "content_hash": "sha256:96d7e1a23e7cd395032467cd57a02bc7fe66a0a87fc05fc4dec4e2fcc45b95fd",
+        "rows": [
+          "11"
         ]
       }
     ],
@@ -63,7 +77,7 @@
       },
       {
         "id": "1",
-        "gap": "lock at 5.0 GHz runs on a behavioural VCO/divider stand-in (sim/loop-tran); needs graded VCO f(Vctrl) (G4, sg13g2-vco#53), VCO+prescaler load re-check (G2, #173), and divider corner fix (#97, #199); tracked in #86. Not enveloped: a stand-in sweep is not a row-1 result"
+        "gap": "lock at 5.0 GHz runs on a behavioural VCO/divider stand-in (sim/loop-tran); needs graded VCO f(Vctrl) (G4, sg13g2-vco#53) and the real chain in the loop; tracked in #86. Not enveloped: a stand-in sweep is not a row-1 result"
       },
       {
         "id": "5"
@@ -74,19 +88,18 @@
       },
       {
         "id": "8",
-        "gap": "method L partial (in-band inputs #252/#253), method T not run (G6, #88); needs the real chain, tracked in #86"
+        "gap": "method L and method T jitter are not graded over the C-grid (G6, #88); needs the real chain, tracked in #86"
       },
       {
         "id": "9",
-        "gap": "reference spur runs on the stand-in VCO (G4 sg13g2-vco#53, G2 #173, divider #97/#199); tracked in #86"
+        "gap": "reference spur runs on the stand-in VCO (G4, sg13g2-vco#53); needs the real chain, tracked in #86"
       },
       {
         "id": "10",
-        "gap": "lock time runs on the stand-in VCO and divider (G4 sg13g2-vco#53, G2 #173, divider #97/#199); tracked in #86"
+        "gap": "lock time runs on the stand-in VCO and divider (G4, sg13g2-vco#53); needs the real chain, tracked in #86"
       },
       {
-        "id": "11",
-        "gap": "stage 1 had 24/135 dividing corners (sim/corner-verification/loop-power/records/20261104-stage1-complete-135.md). Stage 2 on 2022314 had 15/18, including 8/9 at 3.630 V (20261110-051905-2022314-stage2.md and its -40 C retry 20261110-053343-2022314-stage2.md in the same directory). SLOW at 125 C missed on both rails and TYP at 125 C missed at 2.970 V. The subtotal reached 31.77 mW against 20 mW before the lock detector, reference and clock buffering. The later prescaler change still needs a loop-power rerun (design/README.md). A passing klt sim envelope is still owed (#84 power budget, #97/#199 division)."
+        "id": "11"
       }
     ],
     "6": [

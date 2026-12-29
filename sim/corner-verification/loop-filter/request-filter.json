@@ -1,0 +1,204 @@
+{
+ "_comment": [
+  "Item 5 row 5 input: loop-filter element currents at 1 V AC, 1 MHz, per res x cap corner and temperature. R = 1/Re(Y), C = Im(Y)/(2 pi 1 MHz) with Y = -I(source). Observations, no limits."
+ ],
+ "netlist": "filter_body.spice",
+ "netlist_source": "schematic",
+ "engine": "ngspice",
+ "backend": "batch",
+ "models": {
+  "pdk": "ihp-sg13g2"
+ },
+ "analysis": {
+  "kind": "ac",
+  "args": "dec 10 100k 10meg"
+ },
+ "measurements": [
+  {
+   "name": "r1_re",
+   "unit": "A",
+   "spice": ".meas ac r1_re find vr(o_r1) at=1meg"
+  },
+  {
+   "name": "r1_im",
+   "unit": "A",
+   "spice": ".meas ac r1_im find vi(o_r1) at=1meg"
+  },
+  {
+   "name": "r3_re",
+   "unit": "A",
+   "spice": ".meas ac r3_re find vr(o_r3) at=1meg"
+  },
+  {
+   "name": "r3_im",
+   "unit": "A",
+   "spice": ".meas ac r3_im find vi(o_r3) at=1meg"
+  },
+  {
+   "name": "c1_re",
+   "unit": "A",
+   "spice": ".meas ac c1_re find vr(o_c1) at=1meg"
+  },
+  {
+   "name": "c1_im",
+   "unit": "A",
+   "spice": ".meas ac c1_im find vi(o_c1) at=1meg"
+  },
+  {
+   "name": "c2_re",
+   "unit": "A",
+   "spice": ".meas ac c2_re find vr(o_c2) at=1meg"
+  },
+  {
+   "name": "c2_im",
+   "unit": "A",
+   "spice": ".meas ac c2_im find vi(o_c2) at=1meg"
+  },
+  {
+   "name": "c3_re",
+   "unit": "A",
+   "spice": ".meas ac c3_re find vr(o_c3) at=1meg"
+  },
+  {
+   "name": "c3_im",
+   "unit": "A",
+   "spice": ".meas ac c3_im find vi(o_c3) at=1meg"
+  }
+ ],
+ "corners": {
+  "process": [
+   {
+    "name": "res_typ/cap_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     }
+    ]
+   },
+   {
+    "name": "res_typ/cap_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_bcs"
+     }
+    ]
+   },
+   {
+    "name": "res_typ/cap_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_typ"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_wcs"
+     }
+    ]
+   },
+   {
+    "name": "res_bcs/cap_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     }
+    ]
+   },
+   {
+    "name": "res_bcs/cap_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_bcs"
+     }
+    ]
+   },
+   {
+    "name": "res_bcs/cap_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_bcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_wcs"
+     }
+    ]
+   },
+   {
+    "name": "res_wcs/cap_typ",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_typ"
+     }
+    ]
+   },
+   {
+    "name": "res_wcs/cap_bcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_bcs"
+     }
+    ]
+   },
+   {
+    "name": "res_wcs/cap_wcs",
+    "sections": [
+     {
+      "lib": "libs.tech/ngspice/models/cornerRES.lib",
+      "section": "res_wcs"
+     },
+     {
+      "lib": "libs.tech/ngspice/models/cornerCAP.lib",
+      "section": "cap_wcs"
+     }
+    ]
+   }
+  ],
+  "temperature_c": [
+   -40,
+   27,
+   125
+  ]
+ },
+ "options": {
+  "timeout_s": 120,
+  "keep_artifacts": true,
+  "ngspice_init": [
+   "set ngbehavior=hsa"
+  ],
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi"
+  ]
+ }
+}
