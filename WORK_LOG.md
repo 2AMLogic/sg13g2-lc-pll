@@ -8,6 +8,16 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-28
+
+- **PR #737**: refactor(sim): reuse the shared klt report reader in the three loop-power scripts
+- **PR #736**: chore(loom): resync installed Loom to v0.20.196
+- **PR #732**: fix(prescaler): mc_conv reference and input RC so all 18 stage-2 corners divide (#97)
+- **PR #676**: fix: shorten the divider's modulus-control path and rerun the stage-2 grid
+- **Issue #735** (closed): Reuse the shared klt report reader in the three loop-power scripts
+- **Issue #146** (closed): Consolidate crossing-probe boilerplate across 11 loop-power make_*_97 generators
+- **Issue #97** (closed): Verify divider/prescaler division at the stage-2 C-grid supply limits
+
 ### 2026-12-26
 
 - **PR #728**: refactor(layout): drop the unused rails/order parameters from the block router
