@@ -8,6 +8,13 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-29
+
+- **PR #742**: chore(loom): resync installed Loom to v0.20.203
+- **PR #741**: feat(sim): row 5 C-grid envelope and partial row 11 loop-power envelope (fail)
+- **PR #740**: chore(loom): resync installed Loom to v0.20.200
+- **PR #738**: chore(loom): resync installed Loom to v0.20.199
+
 ### 2026-12-28
 
 - **PR #737**: refactor(sim): reuse the shared klt report reader in the three loop-power scripts
@@ -697,19 +704,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 ### 2026-11-01
 
 - **PR #54**: Bump Repo Skills 0.24.7 -> 0.25.1
-
-### 2026-10-30
-
-- **Issue #19** (closed): PFD + charge-pump schematic (SG13G2 HV MOS) with a DC compliance / up-down mismatch testbench for spec row 7
-- **PR #53**: feat: re-pin sg13g2-pll PFD to reset-parity fix and re-grade at 50 MHz
-- **PR #23**: docs: record upstream PFD reset-parity issue and re-pin path
-
-### 2026-10-29
-
-- **Issue #33** (closed): T1 item 10 (repo hygiene): README reproduction steps, harness tests in CI, klt signoff --attest 10
-- **PR #42**: ci: add harness workflow, reproduce-records README and item 10 attestation
-
-### 2026-10-28
-
-- **PR #50**: docs(measurements): add characterization report skeleton and item 8 inventory
 

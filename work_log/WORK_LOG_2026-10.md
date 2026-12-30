@@ -2,6 +2,21 @@
 
 Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon work-docs archive`.
 
+### 2026-10-30
+
+- **Issue #19** (closed): PFD + charge-pump schematic (SG13G2 HV MOS) with a DC compliance / up-down mismatch testbench for spec row 7
+- **PR #53**: feat: re-pin sg13g2-pll PFD to reset-parity fix and re-grade at 50 MHz
+- **PR #23**: docs: record upstream PFD reset-parity issue and re-pin path
+
+### 2026-10-29
+
+- **Issue #33** (closed): T1 item 10 (repo hygiene): README reproduction steps, harness tests in CI, klt signoff --attest 10
+- **PR #42**: ci: add harness workflow, reproduce-records README and item 10 attestation
+
+### 2026-10-28
+
+- **PR #50**: docs(measurements): add characterization report skeleton and item 8 inventory
+
 ### 2026-10-24
 
 - **PR #6**: ci: grade T1 tier state with klt signoff against a committed verdict
