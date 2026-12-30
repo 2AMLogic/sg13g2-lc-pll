@@ -694,21 +694,21 @@ def build_block(cell, subckt, netlist, out_dir, input_first=(), hbt_split_bases=
     rails = {g["tap_net"] for g in groups if "tap_net" in g}
     y_top = max(b.y1 for b in blocks.values())
     if banded:
-        conn, rejected, metal, lift = routing.banded_plan([[blocks[gid] for gid in row] for row in rows])
+        conn, metal, lift = routing.banded_plan([[blocks[gid] for gid in row] for row in rows])
         for row, base in zip(rows, lift):
             for gid in row:
                 origins[gid]["y"] = round(base, 3)
     elif channel:
-        conn, rejected, metal = routing.channel_plan(blocks, y_top)
+        conn, metal = routing.channel_plan(blocks, y_top)
     else:
         conn, rejected, metal = routing.plan(blocks, order, rails, y_top)
-    if rejected:
-        # finish() gave up on a between-block leg of each of these nets. Nothing is drawn:
-        # the router's own nearest-first completion would detour outside the modelled
-        # plane pair (invisible to the spacing model), and a net with several pins per
-        # block still has every pin on some in-block leg, so neither gen-compose's
-        # unrouted_nets nor the routing record below could see the open.
-        raise RuntimeError(f"{cell}: routing plan could not draw a between-block leg of {sorted(set(rejected))}")
+        if rejected:
+            # finish() gave up on a between-block leg of each of these nets. Nothing is drawn:
+            # the router's own nearest-first completion would detour outside the modelled
+            # plane pair (invisible to the spacing model), and a net with several pins per
+            # block still has every pin on some in-block leg, so neither gen-compose's
+            # unrouted_nets nor the routing record below could see the open.
+            raise RuntimeError(f"{cell}: routing plan could not draw a between-block leg of {sorted(set(rejected))}")
     connectivity = []
     for n, e in sorted(conn.items(), key=lambda kv: (kv[0] in rails, -len(kv[1]["pins"]), kv[0])):
         if len(e["pins"]) >= 2:

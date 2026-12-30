@@ -545,7 +545,7 @@ def cmd_legs(root):
     order, y_top = ["w", "e"], 2.0
     fail = 0
 
-    conn, _, _ = R.channel_plan(blocks, y_top)
+    conn, _ = R.channel_plan(blocks, y_top)
     ok = all(len(conn[n]["legs"]) == 1 and len(conn[n]["pins"]) == 2 for n in ("M", "N"))
     print(("PASS" if ok else "FAIL") + " legs: each channel net connects its two pins")
     fail += 0 if ok else 1
@@ -1149,10 +1149,10 @@ def cmd_bands(root):
         ]
 
     rows = bands()
-    conn, rejected, metal, lift = R.banded_plan(rows)
+    conn, metal, lift = R.banded_plan(rows)
     pins = {(p["block"], p["port"]): p for row in rows for b in row for p in b.pins}
 
-    # 1. Every multi-pin net is one tree over its pins; nothing is rejected; a single pin gets no leg.
+    # 1. Every multi-pin net is one tree over its pins. A single pin gets no leg.
     def tree(net):
         e = conn[net]
         group = {(r["block"], r["port"]): (r["block"], r["port"]) for r in e["pins"]}
@@ -1165,7 +1165,7 @@ def cmd_bands(root):
             group[find((leg["from_pin"]["block"], leg["from_pin"]["port"]))] = find((leg["to_pin"]["block"], leg["to_pin"]["port"]))
         return len(e["legs"]) == len(e["pins"]) - 1 and len({find(k) for k in group}) == 1
     multi = [n for n, e in conn.items() if len(e["pins"]) > 1]
-    check(rejected == [] and len(multi) == 11 and all(tree(n) for n in multi) and conn["lone"]["legs"] == []
+    check(len(multi) == 11 and all(tree(n) for n in multi) and conn["lone"]["legs"] == []
           and sum(len(e["pins"]) for e in conn.values()) == len(pins),
           f"bands: {len(multi)} multi-pin nets are each one tree over their pins, the single-pin net has no leg")
 
