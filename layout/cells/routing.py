@@ -1283,7 +1283,7 @@ def channel_plan(blocks, y_top):
                 raise PlanError(f"{net}: channel blocked between {_ref(a)} and {_ref(b)}")
             legs.append(leg)
         conn[net] = {"pins": [_ref(p) for p in pins], "legs": legs}
-    return conn, [], metal
+    return conn, metal
 
 
 def _pack(intervals, gap):
@@ -1332,7 +1332,7 @@ def banded_plan(rows):
 
     The bands are stacked here, since a channel is as tall as its track count: each block
     (bbox, pins, obstacles) is lifted to its band's height in place. Returns
-    (conn, [], metal, [lift per band]); the caller places band k's blocks at y = lift[k]."""
+    (conn, metal, lift). The caller places band k's blocks at y = lift[k]."""
     cols, span = [], {}
     for i, row in enumerate(rows):
         by = collections.defaultdict(list)
@@ -1393,7 +1393,7 @@ def banded_plan(rows):
         x = riser[net]
         for (a, ya), (b, yb) in zip(ends[net], ends[net][1:]):
             draw(net, a, b, [(a[1], ya), (x, ya, V_ROLE), (x, yb, H_ROLE), (b[1], yb)])
-    return conn, [], metal, lift
+    return conn, metal, lift
 
 
 def plan(blocks, order, rails, y_top):
