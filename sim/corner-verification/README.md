@@ -142,12 +142,50 @@ G2 stays open: row 1 does not close, 125 C is ungraded, row 6 is a proxy.
 
 ## Generated request files (not committed, issue #106)
 
-Some `request-*.json` files are generator output and are no longer tracked (`.gitignore` lists the patterns). Records and results stay append-only; these inputs are rebuilt on demand. Digests and the byte-for-byte regeneration check are in `loop-power/records/20261106-issue106-generated-requests-removed.md`.
+Some `request-*.json` files are generator output and are no longer tracked (`.gitignore` lists the patterns). Records and results stay append-only; these inputs are rebuilt on demand. Digests and the byte-for-byte regeneration check for the families listed here are in `loop-power/records/20261106-issue106-generated-requests-removed.md`; the #97 probe requests have their own subsection below.
 
 - `loop-power/request-stage2-97-s-<PROC>-<T>-<VDD>.json` (18): `cd sim/corner-verification/loop-power && python3 -I make_stage2_shards_97.py` (reads the tracked `request-stage2-97-fix1.json`). Run it before any `make_*_97*.py` probe script, which reads these shards from the current directory.
 - `loop-power/request-stage1-missing<i>.json`: `python3 -I make_requests.py --missing <stage-1 records>`. The set that was recorded is two runs: indices 3..21 from the `20261103-133412`, `20261103-193448`, `20261103-215804` records, indices 0..2 from those plus `20261104-032646`.
 - `vco-prescaler-load/request-{loaded,unloaded}-stage{1,2}[-<shard>].json` (16): `scripts/fetch-vco.sh && python3 -I sim/corner-verification/vco-prescaler-load/make_requests.py`.
 - `vco-prescaler-load/{vco_loaded,vco_unloaded,vco_loaded_dsubw,vco_unloaded_dsubw,svar_dsubw125,sg13g2_inductor_em}.spice` (issue #212): written by the same command. `sg13g2_inductor_em.spice` is a copy of the pinned `.fetched/` VCO inductor model. Records that name these decks are unchanged; see `vco-prescaler-load/records/20261112-issue212-generated-decks-removed.md`.
+
+### `loop-power/` #97 probe requests (31, issue #143)
+
+The `bittrace*`, `clock`, `d2settle`, `diag125`, `dtgate`, `edge`, `forced`, `forcedprobe*`, `probe-97-b`, `slew`, `state`, `statesnap` and `tclevels` requests. Inputs, all tracked in `loop-power/`: `request-stage2-97-fix1.json`, `request-modulus-97-a2.json`, `loop_power_body.spice`, the generators, and `../../corner_set.py`. The generators read each other's output, so keep this order. `make_dt_gate_probe_97.py` runs twice (the `34` argument writes the `-n34` request), and `repair_res_loading.py` comes last: without it none of the 31 matches. It must be given the file names, as below (see the [record](loop-power/records/20261231-issue143-generated-requests-removed.md)). From a fresh checkout, in bash:
+
+```sh
+cd sim/corner-verification/loop-power
+(
+set -e
+python3 -I make_stage2_shards_97.py
+python3 -I make_125c_requests_97.py
+python3 -I make_bit_trace_97.py
+python3 -I make_bit_trace_97b.py
+python3 -I make_bit_trace_97c.py
+python3 -I make_d2_settle_97.py
+python3 -I make_edge_trace_97.py
+python3 -I make_slew_probe_97.py
+python3 -I make_state_snap_97.py
+python3 -I make_tc_levels_97.py
+python3 -I make_forced_state_97.py
+python3 -I make_forced_probe_97.py
+python3 -I make_forced_probe_97b.py
+python3 -I make_forced_probe_97c.py
+python3 -I make_dt_gate_probe_97.py
+python3 -I make_dt_gate_probe_97.py 34
+python3 -I make_state_requests_97.py
+python3 -I make_clock_probe_97.py
+python3 -I make_probe_requests_97.py
+python3 -I repair_res_loading.py request-bittrace*-97-*.json request-clock-97-*.json request-d2settle-97-*.json \
+  request-diag125-97-*.json request-dtgate-97-*.json request-edge-97-*.json \
+  request-forced-97-*.json request-forcedprobe*-97-*.json request-probe-97-b.json \
+  request-slew-97-*.json request-state-97-*.json request-statesnap-97-*.json \
+  request-tclevels-97-*.json
+sed -n '/^```sha256$/,/^```$/{//!p}' records/20261231-issue143-generated-requests-removed.md | sha256sum -c --quiet
+)
+```
+
+No output from the last command means all 31 digests match.
 
 ## Row status
 
