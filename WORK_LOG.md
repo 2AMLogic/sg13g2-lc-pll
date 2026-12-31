@@ -8,6 +8,20 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - [2026-10](work_log/WORK_LOG_2026-10.md)
 
+### 2026-12-31
+
+- **PR #747**: chore(sim): stop tracking 31 regenerable #97 probe request JSONs (#143)
+- **PR #749**: Derive the row 11 record grid from its simulation requests
+- **PR #748**: Derive integrated-router endpoint stacks from wire levels
+- **Issue #143** (closed): Stop tracking 31 regenerable loop-power probe request JSONs (extends #106)
+- **Issue #745** (closed): Derive the row 11 record grid from its simulation requests
+- **Issue #746** (closed): Use the path’s metal levels for integrated-router endpoint stacks
+
+### 2026-12-30
+
+- **PR #744**: refactor(layout): drop empty rejection lists from channel and banded plans
+- **Issue #734** (closed): Remove empty rejection lists from channel and banded layout planners
+
 ### 2026-12-29
 
 - **PR #742**: chore(loom): resync installed Loom to v0.20.203
