@@ -18,8 +18,17 @@ def corner(proc, t, vdd, i=-5e-3, exit_code=0):
             "engine_exit_code": exit_code, "measurements": meas}
 
 
-def test_grid_is_153():
-    assert len(m.expected()) == 153 == len(set(m.expected()))
+def committed_request(stage):
+    with open(os.path.join(m_dir, "request-row11-stage%d.json" % stage)) as f:
+        return json.load(f)
+
+
+def test_grid_is_the_committed_requests_153_units_in_order():
+    keys = [(p["name"], t, v)
+            for grid in (committed_request(s)["corners"] for s in (1, 2))
+            for p in grid["process"] for t in grid["temperature_c"] for v in grid["params"]["vddv"]]
+    assert m.expected() == keys
+    assert len(keys) == 153 == len(set(keys))
 
 
 def test_missing_and_nonconverged_units_are_listed_not_counted():
@@ -61,8 +70,7 @@ def test_capacity_wait_is_reported_only_when_recorded():
 
 @pytest.mark.parametrize("stage", (1, 2))
 def test_requests_wait_for_capacity_and_match_the_generator(stage):
-    with open(os.path.join(m_dir, "request-row11-stage%d.json" % stage)) as f:
-        committed = json.load(f)
+    committed = committed_request(stage)
     assert committed == make_requests.row11(stage)
     assert committed["batch"]["capacity_wait_s"] >= 600
     assert committed["batch"]["max_units_per_job"] == 9

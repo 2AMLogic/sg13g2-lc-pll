@@ -20,10 +20,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 sys.path.insert(0, HERE)
 import classify_stage2 as cs  # noqa: E402
-import corner_set  # noqa: E402
 import make_requests  # noqa: E402
 import ngpin  # noqa: E402
-from record_util import load_report  # noqa: E402
+from record_util import load_report, request_corners  # noqa: E402
 
 LIMIT_MW = make_requests.P_LIMIT_W * 1e3
 OTHER_MW = make_requests.PFD_CP_BIAS_W * 1e3
@@ -31,10 +30,12 @@ NOMINAL = ("mos_tt/cap_typ/hbt_typ", 27, 3.3)
 
 
 def expected():
-    s1 = [("mos_%s/cap_%s/hbt_%s" % k, t, corner_set.V_STAGE1) for k in
-          itertools.product(corner_set.MOS, corner_set.MIM, corner_set.HBT) for t in corner_set.TEMPS]
-    s2 = list(itertools.product(corner_set.BUNDLES, corner_set.TEMPS, corner_set.V_STAGE2))
-    return s1 + s2
+    """[(process, T, VDD)] that the two row 11 requests ask for, stage 1 first; returned or not."""
+    keys = []
+    for stage in (1, 2):
+        blocks, temps, vddv, _ = request_corners(make_requests.row11(stage))
+        keys += itertools.product([b["name"] for b in blocks], temps, vddv)
+    return keys
 
 
 def lost_reason(corner):
