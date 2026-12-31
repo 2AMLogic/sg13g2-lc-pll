@@ -336,18 +336,17 @@ def candidates(p, q, span):
 
 
 def path_shapes(dbu, pts, tank, width=None, tm2=False):
-    """Wire + via shapes for a Manhattan path (excluding endpoint stacks). Tank: all TM1.
-    tm2 (#344): all TopMetal2 at the strap width. Else H=Metal5, V=Metal4 at `width`."""
-    shapes = {}
+    """Return wire and bend-via shapes and the first and last wire levels in METALS.
+
+    Tank wires use TopMetal1 and straps use TopMetal2. Other paths use Metal5 for
+    horizontal segments and Metal4 for vertical segments.
+    """
     segs = list(zip(pts, pts[1:]))
-    if tank:
-        for a, b in segs:
-            shapes.setdefault(126, []).append(wire(dbu, a, b, W_TANK))
-        return shapes, None
-    if tm2:
-        for a, b in segs:
-            shapes.setdefault(134, []).append(wire(dbu, a, b, W_TM2))
-        return shapes, None
+    if tank or tm2:
+        level, wire_width = (5, W_TANK) if tank else (6, W_TM2)
+        wires = [wire(dbu, a, b, wire_width) for a, b in segs]
+        return {METALS[level][1]: wires}, level, level
+    shapes = {}
     levels = []
     for a, b in segs:
         horiz = abs(a[1] - b[1]) < 1e-9
@@ -358,7 +357,7 @@ def path_shapes(dbu, pts, tank, width=None, tm2=False):
         if levels[i] != levels[i - 1]:
             for k, v in stack(dbu, segs[i][0], 3, 4).items():
                 shapes.setdefault(k, []).extend(v)
-    return shapes, levels
+    return shapes, levels[0], levels[-1]
 
 
 def trim_pad(b, via, base_m1, sp):
@@ -593,49 +592,38 @@ class Router:
                         abs(a[0] - b[0]) < 1e-9 and a[0] < PLACE[cell][1][0] and min(a[1], b[1]) < PSP_FLOOR_Y
                         for a, b in zip(pts, pts[1:])):
                     continue
-                shapes, levels = path_shapes(dbu, pts, tank, width, tm2)
-                # endpoint stacks
-                if tank:
-                    end_levels = [5, 5]
-                elif tm2:
-                    end_levels = [6, 6]
-                else:
-                    end_levels = [levels[0], levels[-1]]
-                st = {}
-                pin_lvls = [(cell, port, pb, end_levels[1])]
+                shapes, first_level, last_level = path_shapes(dbu, pts, tank, width, tm2)
+                pin_lvls = [(cell, port, pb, last_level)]
                 if stack_at_base:
-                    pin_lvls.insert(0, (ends[0][0], ends[0][1], pa, end_levels[0]))
+                    pin_lvls.insert(0, (ends[0][0], ends[0][1], pa, first_level))
                 for owner, oport, (lay, ptx), lv in pin_lvls:
                     pl = LEVEL[lay]
                     if owner in ROUTED_CELLS and (owner, oport) not in square:
                         square[owner, oport] = self.square_planes(ptx, net, obs_cache)
                     for k, v in stack(dbu, ptx, min(pl, lv), max(pl, lv), cell_pin=owner in ROUTED_CELLS,
                                        square=square.get((owner, oport), ())).items():
-                        st.setdefault(k, []).extend(v)
-                allshapes = {k: list(v) for k, v in shapes.items()}
-                for k, v in st.items():
-                    allshapes.setdefault(k, []).extend(v)
-                if ends[0][0] != "vco" and cell != "vco" and self.enters_keepout(allshapes):
+                        shapes.setdefault(k, []).extend(v)
+                if ends[0][0] != "vco" and cell != "vco" and self.enters_keepout(shapes):
                     continue
                 # collision check against existing geometry on each layer, excluding the pin's own polygon
                 bad = 0
-                for k, bs in allshapes.items():
+                for k, bs in shapes.items():
                     if k not in obs_cache:
                         obs_cache[k] = self.foreign(k, net)
                     bad += layer_collisions(dbu, bs, obs_cache[k],
                                             [pt2 for (lay, pt2) in (pa, pb) if lay == k]).count()
                 if best is None or bad < best[0]:
-                    best = (bad, pts, allshapes, None if levels is None else levels[0])
+                    best = (bad, pts, shapes, first_level)
                 if bad == 0:
                     break
             if best is None:
                 sys.exit(f"gen_integrated: {net}: no legal route from {ends[0][0]}.{ends[0][1]} "
                          f"to {cell}.{port} satisfies the approach constraints and VCO keep-out; refusing")
-            bad, pts, allshapes, exit_level = best
+            bad, pts, shapes, exit_level = best
             if base_exit is None:
                 base_exit = exit_level
             if os.environ.get("LAYOUT_DEBUG_COLLISIONS"):
-                for k, bs in allshapes.items():
+                for k, bs in shapes.items():
                     if k not in obs_cache:
                         obs_cache[k] = self.foreign(k, net)
                     hit = layer_collisions(dbu, bs, obs_cache[k], [pt2 for (lay, pt2) in (pa, pb) if lay == k])
@@ -643,7 +631,7 @@ class Router:
                         b = poly.bbox()
                         print(f"DBG {net}->{cell}.{port} layer {k}/{0}: hits foreign polygon "
                               f"[{b.left*dbu:.2f},{b.bottom*dbu:.2f},{b.right*dbu:.2f},{b.top*dbu:.2f}]")
-            self.commit(net, allshapes)
+            self.commit(net, shapes)
             seglen = length(pts)
             total += seglen
             rec["segments"].append({"from": f"{ends[0][0]}.{ends[0][1]}", "to": f"{cell}.{port}",
