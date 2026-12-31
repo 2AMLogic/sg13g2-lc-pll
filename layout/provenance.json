@@ -16,7 +16,7 @@
   },
   "gen_integrated": {
    "path": "layout/gen_integrated.py",
-   "sha256": "ee5d5f206a7968eb755b3413ecffd385439628e8cc3018e90a9567e04076ea73"
+   "sha256": "4cc99c5b86fb4f2cde1b28636ea121fb5c41e4b1bfa4bd14177f43769fac12a4"
   },
   "gen_top": {
    "path": "layout/gen_top.py",
