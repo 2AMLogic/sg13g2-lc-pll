@@ -82,13 +82,13 @@ Each row's `cmp` result is "identical" (31 of 31, above).
 
 ## Citation map
 
-Every file under `records/` (including the compressed reports) was scanned for `request-` names, with `{a,b}`, `<x>` and `*` patterns expanded against the 31. Each name below reads as `request-<name>.json`: rebuild it with the commands above and check it against its digest.
+Every file under `records/` (including the compressed reports) was scanned for `request-` names, with `{a,b}`, `<x>` and `*` patterns expanded against the 31. In the counter-state/clock-chain record, each `-b.json` takes its prefix from the request on the same line. For the setup-phase record, `make_forced_probe_97c.py` gives the filenames of the FAST and TYP runs. To verify a table entry, rebuild `request-<name>.json` and compare its SHA-256 with the digest above.
 
-| citing record (in `loop-power/records/`) | removed requests it names |
+| citing record (in `loop-power/records/`) | removed requests |
 |---|---|
 | `20261104-issue97-125c-diagnosis-measurements.json` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97`, `slew-97-SLOW-125-2.97`, `slew-97-TYP-125-2.97`, `slew-97-TYP-27-2.97` |
 | `20261104-issue97-clockbuffer-refutation.md` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
-| `20261104-issue97-counter-state-clock-chain.md` | `clock-97-a`, `probe-97-b`, `state-97-a`, `state-97-c` |
+| `20261104-issue97-counter-state-clock-chain.md` | `state-97-a`, `state-97-b`, `probe-97-b`, `clock-97-a`, `clock-97-b`, `state-97-c` |
 | `20261104-issue97-d-delay-hold-trial-measurements.json` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
 | `20261104-issue97-d-delay-hold-trial.md` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
 | `20261104-issue97-d2-settle.md` | `d2settle-97-FAST-125-2.97`, `d2settle-97-TYP-27-2.97` |
@@ -98,7 +98,7 @@ Every file under `records/` (including the compressed reports) was scanned for `
 | `20261104-issue97-stage2-18-corner-after-selfbias.md` | `clock-97-b` |
 | `20261104-issue97-tc-fanout-split.md` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
 | `20261105-issue97-bit-trace.md` | `bittrace-97-FAST-125-2.97` |
-| `20261105-issue97-fast-typ-125c-setup-phase.md` | `forcedprobe-97-SLOW-125-2.97` |
+| `20261105-issue97-fast-typ-125c-setup-phase.md` | `forcedprobe-97-SLOW-125-2.97` (seed), `forcedprobe-97-FAST-125-2.97` and `forcedprobe-97-TYP-125-2.97` (run inputs) |
 | `20261105-issue97-mcounter-qn-tc2-in-tree.md` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
 | `20261105-issue97-qn-tap-plus-tc2-trial-measurements.json` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
 | `20261105-issue97-qn-tap-plus-tc2-trial.md` | `diag125-97-FAST-2.97`, `diag125-97-SLOW-2.97`, `diag125-97-SLOW-3.63`, `diag125-97-TYP-2.97` |
