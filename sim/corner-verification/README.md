@@ -127,6 +127,23 @@ python3 -I make_row11_record.py \
 cmp "$out_dir/row11.md" records/20270101-001531-f7e95a7-row11.md
 ```
 
+### Breakdown and gap on January 1, 2027 (issue #753)
+
+`analyze_row11_breakdown.py` reads the same two reports and writes the
+[breakdown](loop-power/records/20270101-054139-2ef2037-row11-breakdown.md): block contributions at 2.970, 3.300 and 3.630 V, the
+binding block and corner, the nominal-to-worst reconciliation, and the gap to 20 mW with a stated allowance for each load no bench
+measures. It runs no simulation and grades nothing; the row 11 record above stays the graded one.
+[DR-010](../../spec/decision-records/DR-010-row11-loop-power-limit.md) (proposed, not ratified) rests on it. In the same directory:
+
+```sh
+out_dir=$(mktemp -d)
+python3 -I analyze_row11_breakdown.py \
+  --stage1 records/20270101-001531-f7e95a7-row11-stage1-klt-report.json \
+  --stage2 records/20261229-121159-d940e2b-row11-stage2-klt-report.json \
+  --commit 2ef2037 --out "$out_dir/breakdown.md"
+cmp "$out_dir/breakdown.md" records/20270101-054139-2ef2037-row11-breakdown.md
+```
+
 ## `loop-filter/`: R and C per corner (row 5 input)
 
 `make_requests.py` writes `request-filter.json` (res x cap x T, 27 units); `filter_body.spice` holds the five elements of the
@@ -213,7 +230,7 @@ No output from the last command means all 31 digests match.
 | 7 | **gap** | lower edge at 1.65 V passes all 33 corners (worst 1.57 % at SLOW/2.970 V/125 C after #67); upper edge `V_hi,req` needs G4 (`sg13g2-vco#53`, tracked in #86) |
 | 1, 9, 10 | **gap** | benches run on a behavioural VCO/divider stand-in; G4 (`sg13g2-vco#53`), G2 (#173), divider (#97/#199); tracked in #86. A stand-in envelope is never reported as a pass |
 | 8 | **gap** | method L partial (in-band inputs #252/#253), method T not run (G6, #88); tracked in #86 |
-| 11 | **fail**, all 153 points | 153 of 153 points (stage 1: 135; stage 2: 18) divide and exceed 20 mW on an incomplete subtotal: 22.37-36.19 mW, binding FAST/125 °C/3.630 V, nominal 28.44 mW. Lock detector and reference/clock buffering are owed. [Record](loop-power/records/20270101-001531-f7e95a7-row11.md) |
+| 11 | **fail**, all 153 points | 153 of 153 points (stage 1: 135; stage 2: 18) divide and exceed 20 mW on an incomplete subtotal: 22.37-36.19 mW, binding FAST/125 °C/3.630 V, nominal 28.44 mW. Lock detector and reference/clock buffering are owed. [Record](loop-power/records/20270101-001531-f7e95a7-row11.md) · [breakdown](loop-power/records/20270101-054139-2ef2037-row11-breakdown.md) |
 
 The prescaler follower Vce against BVCEO (2.2 V min) at the minimum-supply corner is **not**
 reported in `cp-dc` (the CP netlist contains no prescaler); it is recorded over the supply
