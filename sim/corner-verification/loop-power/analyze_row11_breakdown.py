@@ -10,7 +10,7 @@ allowance is an upper figure to size a gap or a limit with: it is never a result
 with one is never a pass. The breakdown needs all 153 units to divide by 100; otherwise it is refused.
 """
 import argparse
-import hashlib
+import json
 import math
 import os
 import sys
@@ -18,9 +18,16 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))
 sys.path.insert(0, HERE)
+import classify_stage2 as cs  # noqa: E402
 import make_requests  # noqa: E402
 import make_row11_record as m  # noqa: E402
-from record_util import load_report  # noqa: E402
+from record_util import sha256_bytes  # noqa: E402
+
+# The conclusions in this breakdown apply only to the two committed reports behind #751.
+REPORT_SHA256 = {
+    1: "50e1f8ed12970517e8724b939740187a986c527caf6ebc0a866a7f7de10a27d7",
+    2: "c765d7dfced8ae6fb2e0b60f55b8ef64f37e030c22e289f954e8ae9e0e7e657d",
+}
 
 V_MAX, F_REF = 3.63, 50e6
 # lock_detector's delay-window cap_cmim (45 um x 45 um at 1.5 fF/um2, design/README.md), one full charge per reference period.
@@ -65,7 +72,17 @@ def where(r):
     return "%s, %s C, %.2f V" % (r["proc"], r["t"], r["vdd"])
 
 
-def record(reports, commit, sources=()):
+def record(stage1, stage2, commit):
+    reports, sources = [], []
+    for stage, path in enumerate((stage1, stage2), 1):
+        with open(path, "rb") as f:
+            raw = f.read()
+        digest = sha256_bytes(raw)
+        if digest != REPORT_SHA256[stage]:
+            raise ValueError(f"{path} does not match the stage {stage} report from #751 (SHA-256 mismatch)")
+        reports.append(json.loads(raw))
+        sources.append((os.path.basename(path), digest))
+
     hashes = m.netlist_hashes(reports[0])
     if hashes != m.netlist_hashes(reports[1]):
         raise ValueError("reports record different netlist closures")
@@ -204,26 +221,27 @@ def record(reports, commit, sources=()):
         "`%s` `%s`" % (path, sha[:12]) for path, sha in hashes.items()))
     w("- Method, fleet jobs and simulator are those of the row 11 record: `klt sim` on the Spot batch fleet, "
       "transient `4p 120n 0 4p`, ideal 5.0 GHz differential drive, rail currents averaged over 40-120 ns, a unit "
-      "counted only if every FB period is 20.00 ns (N = 100).")
+      f"counted only if every FB period from 40 ns is within {100 * cs.MODULUS_TOL:g} % of 20.00 ns "
+      "(N = 100, `classify_stage2.py`).")
     return "\n".join(out) + "\n"
 
 
 def main():
-    ap = argparse.ArgumentParser()
+    ap = argparse.ArgumentParser(description="Replay the row 11 breakdown from the two committed reports in #751.")
     ap.add_argument("--stage1", required=True)
     ap.add_argument("--stage2", required=True)
     ap.add_argument("--commit", default="unknown")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    paths = (a.stage1, a.stage2)
-    sources = [(os.path.basename(p), hashlib.sha256(open(p, "rb").read()).hexdigest()) for p in paths]
     try:
-        text = record([load_report(p) for p in paths], a.commit, sources)
-    except ValueError as exc:
+        text = record(a.stage1, a.stage2, a.commit)
+    except (OSError, ValueError) as exc:
         ap.error(str(exc))
-    if os.path.exists(a.out):
+    try:
+        with open(a.out, "x", encoding="utf-8") as f:
+            f.write(text)
+    except FileExistsError:
         sys.exit("%s exists: records are append-only" % a.out)
-    open(a.out, "w").write(text)
     print(a.out)
 
 

@@ -132,7 +132,8 @@ cmp "$out_dir/row11.md" records/20270101-001531-f7e95a7-row11.md
 `analyze_row11_breakdown.py` reads the same two reports and writes the
 [breakdown](loop-power/records/20270101-054139-2ef2037-row11-breakdown.md): block contributions at 2.970, 3.300 and 3.630 V, the
 binding block and corner, the nominal-to-worst reconciliation, and the gap to 20 mW with a stated allowance for each load no bench
-measures. It runs no simulation and grades nothing; the row 11 record above stays the graded one.
+measures. The conclusions apply only to the two reports cited by #751. The script verifies their SHA-256 digests before
+parsing and rejects any changes, including JSON reformatting. It runs no simulations. The row 11 record above remains the graded result.
 [DR-010](../../spec/decision-records/DR-010-row11-loop-power-limit.md) (proposed, not ratified) rests on it. In the same directory:
 
 ```sh
