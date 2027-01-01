@@ -74,3 +74,12 @@ def test_requests_wait_for_capacity_and_match_the_generator(stage):
     assert committed == make_requests.row11(stage)
     assert committed["batch"]["capacity_wait_s"] >= 600
     assert committed["batch"]["max_units_per_job"] == 9
+
+
+def test_reports_on_different_netlists_are_rejected():
+    def rep(sha):
+        return {"corners": [], "environment": {"netlist_closure": [{"path": "a.spice", "sha256": sha}]}}
+
+    assert "`a.spice` `1111`" in m.record([rep("1111"), rep("1111")], "abc")
+    with pytest.raises(ValueError, match="netlist closures"):
+        m.record([rep("1111"), rep("2222")], "abc")

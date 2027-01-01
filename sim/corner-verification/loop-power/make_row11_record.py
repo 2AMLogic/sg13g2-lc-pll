@@ -74,6 +74,15 @@ def provenance(report):
         len(lost) - cancelled)
 
 
+def closure_of(reports):
+    """The netlist closure the reports share; two reports on different netlists are not one grid."""
+    got = [tuple((f["path"], f["sha256"]) for f in (r.get("environment") or {}).get("netlist_closure") or [])
+           for r in reports]
+    if len(set(got)) != 1:
+        raise ValueError("reports record different netlist closures")
+    return got[0]
+
+
 def rows_of(reports):
     """{(process, T, VDD): row} over all reports; a duplicated or off-grid unit is an error."""
     rows, grid = {}, set(expected())
@@ -99,6 +108,7 @@ def verdict(rows):
 
 
 def record(reports, commit):
+    closure = closure_of(reports)
     rows = rows_of(reports)
     grid = expected()
     ok = [rows[k] for k in grid if k in rows and rows[k]["sum"] is not None]
@@ -140,9 +150,12 @@ def record(reports, commit):
       "`4p 120n 0 4p`, currents averaged over 40-120 ns. Stage 1 = 135 points at 3.300 V with resistors at res_typ (the grid "
       "has no resistor axis); stage 2 = 18 supply sub-corners with the bundle's resistor corner. Divide check: every FB "
       "period from 40 ns within 0.25 % of 20.00 ns (`classify_stage2.py`).")
+    if closure:
+        w("- **Netlist revision** (identical in both reports): %s." % ", ".join(
+            "`%s` `%s`" % (path, sha[:12]) for path, sha in closure))
     w("- **Fleet jobs**: stage 1 %s; stage 2 %s. Runner `klt` %s." % (
         ", ".join("`%s`" % j for j in jobs[0]) or "-", ", ".join("`%s`" % j for j in jobs[1]) or "-", ", ".join(klts) or "-"))
-    w("- **Submit and capacity wait** (read from the reports; the submit command lines were not retained): stage 1: %s. "
+    w("- **Submit and capacity wait** (read from the reports): stage 1: %s. "
       "Stage 2: %s." % (provenance(reports[0]), provenance(reports[1])))
     w("- **Simulator**: the fleet ran %s, %s." % (
         ngpin.engine([e for e in engines if e is not None], unknown="an unstated version"),

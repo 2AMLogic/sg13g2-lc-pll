@@ -810,7 +810,7 @@
           "reason": null
         },
         {
-          "citation": "sim/corner-verification/loop-power/records/20261229-121159-d940e2b-row11-stage1-klt-report.json",
+          "citation": "sim/corner-verification/loop-power/records/20270101-001531-f7e95a7-row11-stage1-klt-report.json",
           "rows": [
             "11"
           ],
@@ -830,17 +830,12 @@
         "critical_metric_blockers": [
           {
             "metric": "sim__corner__failed_count",
-            "value": 18,
-            "higher_is_better": false
-          },
-          {
-            "metric": "sim__corner__errored_count",
-            "value": 117,
+            "value": 135,
             "higher_is_better": false
           }
         ],
         "failed_citations": [
-          "sim/corner-verification/loop-power/records/20261229-121159-d940e2b-row11-stage1-klt-report.json",
+          "sim/corner-verification/loop-power/records/20270101-001531-f7e95a7-row11-stage1-klt-report.json",
           "sim/corner-verification/loop-power/records/20261229-121159-d940e2b-row11-stage2-klt-report.json"
         ],
         "failed_rows": [

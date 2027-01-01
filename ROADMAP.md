@@ -93,7 +93,6 @@ Design findings that are open:
   text.
 - **ERC supply spec graded for item 11** (#38) and **PEX delta** (#41): after #37. #41 is also the
   first extracted number for the tank-node load.
-- **Row 11 C-grid envelope** (part of #39): after #97, and a loop-power rerun with the changed divider.
 - **Row 8 method T cross-check** (#86): after G6 (#88).
 
 ## Later
