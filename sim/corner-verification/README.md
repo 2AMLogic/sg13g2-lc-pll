@@ -114,8 +114,18 @@ The whole of `request-row11-stage1.json` was rerun with `--wait-for-capacity 600
 (15 jobs, ngspice 47 matching the pin; simulated, not measured). With the December 29 stage-2 report, on the same netlist closure,
 the [record](loop-power/records/20270101-001531-f7e95a7-row11.md) covers all 153 points and supersedes the December 29 one. The
 committed stage-1 report has one edit: the local `-o` directory prefix was removed from the `artifacts.log` and `artifacts.deck`
-paths, leaving them relative to it. To reproduce, run the command above from `loop-power/` and pass both reports to
-`make_row11_record.py`.
+paths, leaving them relative to it. From the repository root, regenerate the January record from the two fleet reports
+and compare it with the committed copy.
+
+```sh
+cd sim/corner-verification/loop-power
+out_dir=$(mktemp -d)
+python3 -I make_row11_record.py \
+  --stage1 records/20270101-001531-f7e95a7-row11-stage1-klt-report.json \
+  --stage2 records/20261229-121159-d940e2b-row11-stage2-klt-report.json \
+  --commit f7e95a7 --out "$out_dir/row11.md"
+cmp "$out_dir/row11.md" records/20270101-001531-f7e95a7-row11.md
+```
 
 ## `loop-filter/`: R and C per corner (row 5 input)
 

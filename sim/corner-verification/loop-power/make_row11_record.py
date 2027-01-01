@@ -10,7 +10,6 @@ not dividing) is listed and left out of the power range. The subtotal omits the 
 reference/clock buffering, so a subtotal under the limit is never reported as a pass.
 """
 import argparse
-import hashlib
 import itertools
 import os
 import re
@@ -27,6 +26,11 @@ from record_util import load_report, request_corners  # noqa: E402
 LIMIT_MW = make_requests.P_LIMIT_W * 1e3
 OTHER_MW = make_requests.PFD_CP_BIAS_W * 1e3
 NOMINAL = ("mos_tt/cap_typ/hbt_typ", 27, 3.3)
+REQUIRED_NETLISTS = {
+    "sim/corner-verification/loop-power/loop_power_body.spice",
+    "design/netlist/prescaler.spice",
+    "design/netlist/divider.spice",
+}
 
 
 def expected():
@@ -74,13 +78,26 @@ def provenance(report):
         len(lost) - cancelled)
 
 
-def closure_of(reports):
-    """The netlist closure the reports share; two reports on different netlists are not one grid."""
-    got = [tuple((f["path"], f["sha256"]) for f in (r.get("environment") or {}).get("netlist_closure") or [])
-           for r in reports]
-    if len(set(got)) != 1:
-        raise ValueError("reports record different netlist closures")
-    return got[0]
+def netlist_hashes(report):
+    """Read the hashes recorded by the simulator for the row 11 bench and its includes."""
+    entries = (report.get("environment") or {}).get("netlist_closure")
+    if not isinstance(entries, list):
+        raise ValueError("expected a netlist closure listing the bench and its includes")
+    hashes = {}
+    for entry in entries:
+        if not isinstance(entry, dict) or not isinstance(entry.get("path"), str) or not entry["path"]:
+            raise ValueError("missing file path in netlist closure")
+        path = entry["path"]
+        if path in hashes:
+            raise ValueError(f"duplicate netlist closure entry for {path}")
+        digest = entry.get("sha256")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-fA-F]{64}", digest):
+            raise ValueError(f"missing or invalid SHA-256 for {path}")
+        hashes[path] = digest.lower()
+    missing = REQUIRED_NETLISTS - hashes.keys()
+    if missing:
+        raise ValueError("netlist closure missing " + ", ".join(sorted(missing)))
+    return hashes
 
 
 def rows_of(reports):
@@ -108,7 +125,9 @@ def verdict(rows):
 
 
 def record(reports, commit):
-    closure = closure_of(reports)
+    stage1_hashes, stage2_hashes = map(netlist_hashes, reports)
+    if stage1_hashes != stage2_hashes:
+        raise ValueError("reports record different netlist closures")
     rows = rows_of(reports)
     grid = expected()
     ok = [rows[k] for k in grid if k in rows and rows[k]["sum"] is not None]
@@ -150,9 +169,8 @@ def record(reports, commit):
       "`4p 120n 0 4p`, currents averaged over 40-120 ns. Stage 1 = 135 points at 3.300 V with resistors at res_typ (the grid "
       "has no resistor axis); stage 2 = 18 supply sub-corners with the bundle's resistor corner. Divide check: every FB "
       "period from 40 ns within 0.25 % of 20.00 ns (`classify_stage2.py`).")
-    if closure:
-        w("- **Netlist revision** (identical in both reports): %s." % ", ".join(
-            "`%s` `%s`" % (path, sha[:12]) for path, sha in closure))
+    w("- **Netlist revision** (identical in both reports): %s." % ", ".join(
+        "`%s` `%s`" % (path, sha[:12]) for path, sha in stage1_hashes.items()))
     w("- **Fleet jobs**: stage 1 %s; stage 2 %s. Runner `klt` %s." % (
         ", ".join("`%s`" % j for j in jobs[0]) or "-", ", ".join("`%s`" % j for j in jobs[1]) or "-", ", ".join(klts) or "-"))
     w("- **Submit and capacity wait** (read from the reports): stage 1: %s. "
@@ -184,7 +202,10 @@ def main():
     ap.add_argument("--commit", default="unknown")
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
-    text = record([load_report(a.stage1), load_report(a.stage2)], a.commit)
+    try:
+        text = record([load_report(a.stage1), load_report(a.stage2)], a.commit)
+    except ValueError as exc:
+        ap.error(str(exc))
     if os.path.exists(a.out):
         sys.exit("%s exists: records are append-only" % a.out)
     open(a.out, "w").write(text)
