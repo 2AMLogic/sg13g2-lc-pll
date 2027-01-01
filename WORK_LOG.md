@@ -6,7 +6,14 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 ## Archives
 
+- [2026-11](work_log/WORK_LOG_2026-11.md)
 - [2026-10](work_log/WORK_LOG_2026-10.md)
+
+### 2027-01-01
+
+- **PR #754**: spec: propose 45 mW for row 11 from a per-block C-grid breakdown (#753)
+- **PR #751**: sim: row 11 C-grid complete: all 153 points exceed 20 mW (#39)
+- **Issue #753** (closed): Row 11 power misses 20 mW across the C-grid (22.37–36.19 mW): own the reduction or the target
 
 ### 2026-12-31
 
@@ -714,8 +721,4 @@ Chronological record of merged PRs and closed issues, maintained by the Guide tr
 
 - **Issue #31** (closed): T1 item 1 (design sources): prescaler schematics (CML divide-by-2 + divide-by-4/5) and close gates G1/G3
 - **PR #44**: feat: CML prescaler (/2 + /4/5) schematics with G1 load and G3 flavour evidence
-
-### 2026-11-01
-
-- **PR #54**: Bump Repo Skills 0.24.7 -> 0.25.1
 
