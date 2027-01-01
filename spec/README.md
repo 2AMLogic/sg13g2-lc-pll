@@ -17,6 +17,8 @@
   override; the pinned `klt` selects it (operator ruling of 2026-11-23 on #223).
   `DR-009` puts the adopted `lock_detector`'s pull-up body on `VSS` as a recorded local
   divergence from the `sg13g2-pll` pin (sizing unchanged); proposed.
+  `DR-010` proposes a row 11 loop-power limit of <= 45 mW at the worst C-grid point, after
+  the C-grid envelope showed DR-003's 30 mW is exceeded at 3.63 V; proposed, not ratified.
   This index lists only records on `main`. A `DR-NNN` number is claimed by the PR
   that proposes it, so the next free number is read off `main` plus the open PRs,
   not cached here.
