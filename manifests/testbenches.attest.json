@@ -3,14 +3,14 @@
   "kind": "generic",
   "status": "pass",
   "t1_item": 9,
-  "summary": "T1 item 9 (Testbenches shipped): 34/34 attestation checks passed (klt signoff --attest)",
+  "summary": "T1 item 9 (Testbenches shipped): 37/37 attestation checks passed (klt signoff --attest)",
   "source": "sim/testbench-inventory.json",
   "attestation": {
     "producer": "klt signoff --attest",
     "inventory_schema_version": 1,
     "hash_algorithm": "sha256-raw-bytes",
-    "check_count": 34,
-    "passed_count": 34,
+    "check_count": 37,
+    "passed_count": 37,
     "checks": [
       {
         "check": "present",
@@ -18,6 +18,13 @@
         "path": "scripts/divider_speed_counts.py",
         "passed": true,
         "content_hash": "sha256:fa8fb1daf8d8ea24e75b078ea833360bd50a56bd611e7a6152a6422a7bb04f84"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "scripts/jitter_t_analyze.py",
+        "passed": true,
+        "content_hash": "sha256:c4629d4a91d99944af6eb249c0725daade44b8838bd70a29a2709d5437315201"
       },
       {
         "check": "present",
@@ -60,6 +67,13 @@
         "path": "scripts/run-divider-elab.sh",
         "passed": true,
         "content_hash": "sha256:e81eecb4dc29b4ce0afa340d5c126c0c803da4d7e9f4c58009a5871d94c1b314"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "scripts/run-jitter-t-cost.sh",
+        "passed": true,
+        "content_hash": "sha256:2228a7019a794f103c816f57a5d9d1dfb750130612902d49902cb05838d6b968"
       },
       {
         "check": "present",
@@ -158,6 +172,13 @@
         "path": "sim/divider-elab/divider_tran.spice.tmpl",
         "passed": true,
         "content_hash": "sha256:933f00cddd4e4fb53f71f8a3fc34792bead6a40e30a1ff436253972f95ef6c59"
+      },
+      {
+        "check": "present",
+        "role": "testbench",
+        "path": "sim/jitter/jitter_t.spice.tmpl",
+        "passed": true,
+        "content_hash": "sha256:cd7df1428d3145be39058ffa5e9cf3da24aaa55f92e542f700d922a483d11e88"
       },
       {
         "check": "present",
@@ -274,7 +295,7 @@
         "path": "sim/testbench-inventory.json",
         "scope": "repo"
       },
-      "content_hash": "sha256:553ee4432cd8f5f018017b362f1f3ae19accc485e6cff7fe44c47cd909673af2"
+      "content_hash": "sha256:c20df8d45a8c29a4cdb6819697e6b789a520fbbaefa7ef7b3496ac63f002cb78"
     }
   }
 }

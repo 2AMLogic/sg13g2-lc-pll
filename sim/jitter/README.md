@@ -1,8 +1,8 @@
 # sim/jitter
 
 Spec row 8, method L (spec section 4): the linear phase-domain model of `sim/loop-model` at the design point,
-written as a dated record with every section 4 method field. The method T cross-check (window >= 100 us,
->= 8 windows) is not run and the record says why (gate G6; no oscillating VCO). Not graded.
+written as a dated record with every section 4 method field. Gate G6 has a cost measurement on the divided-down
+output of the stand-in loop. The method T jitter cross-check (at least eight 100 µs windows) remains open under #86.
 
 Five terms. Two are computed here: the VCO's target 1/f^2 line and R1 thermal noise. The three in-band terms
 (reference x N^2, PFD/CP x N^2, divider/prescaler) are **inputs**, given as single-sideband phase-noise tables
@@ -15,7 +15,7 @@ sweep. The pump's term now has its first real input, the charge pump alone and a
 conversion of `sim/pump-noise/records/20261201-055759-32664d5-conversion.md` (#524), whose jitter record
 [`records/20261201-055802-32664d5.md`](records/20261201-055802-32664d5.md) supplies `pfd_cp_x_N2` and names
 the reference and the divider as still missing. The PFD's edge jitter, the reference source and the divider
-still need their inputs (method T, #88, and R-REF-1's source) for a complete row 8 result.
+still need their inputs (method T, #86, and R-REF-1's source) for a complete row 8 result.
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install numpy pytest     # once
@@ -59,3 +59,19 @@ it next to itself as `<id>-loop-params.json`, and states every value with the so
 value: N, f_ref, f_out, the design I_cp and Kvco, the band and the PM bound are all read from the model's own
 method block. A file that is incomplete, or holds a value that is not a finite positive number, stops the bench
 before any record is written and names the field.
+
+## Method T cost ladder (gate G6)
+
+```bash
+scripts/run-jitter-t-cost.sh --smoke     # ONE short local ngspice (2 us, about 20 s): a probe, not the ladder
+scripts/run-jitter-t-cost.sh             # ladder as ONE `klt sim` deck-list request to the Spot batch fleet
+```
+
+Transient noise (`trnoise` white frequency noise on the behavioural phase accumulator) on the `sim/loop-tran`
+closed loop, divided-down FB output, nominal corner, stop times 20 / 50 / 100 / 200 us, timed per unit.
+Seed control is unverified: same-seed replays on ngspice 47 gave different `trnoise` realizations.
+At about 10.7 s per simulated µs, the 815 µs run projects to about 8,700 s, above the 3,600 s job limit.
+The source uses the spec section 3 target line to estimate run cost. Row 8 remains ungraded.
+See the [cost and estimator-variance record](records/20261103-140556-4050b52-tcost.md) for the
+window counts and the options for #86. Its erratum documents how the original waveform export precision
+affects the variance estimates. New runs export 16 digits and check feedback throughout each complete window.

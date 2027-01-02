@@ -14,6 +14,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
 bash scripts/test-py-compile.sh
 bash scripts/test-spec-index.sh
+python3 -m pytest -q -p no:cacheprovider scripts/test_signoff_readme.py
+python3 -m pytest -q -p no:cacheprovider scripts/test_jitter_t.py   # method T window count and driver exit status (stub klt; no fleet)
 python3 -I scripts/layout_cells_check.py routing "${ROOT}"   # committed routing record per declared routed cell (#350; PDK-free)
 python3 -I scripts/layout_cells_check.py bands "${ROOT}"   # the banded planner on a synthetic four-band cell (#665; PDK-free)
 bash scripts/test-lib-expect.sh   # before its consumers: it decides whether their cases count
