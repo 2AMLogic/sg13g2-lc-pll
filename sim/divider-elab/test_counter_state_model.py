@@ -85,6 +85,13 @@ def test_terminal_decode_is_u1_tick():
     assert hits == [csm.TERMINAL_STATE], "DT asserts for %s" % (hits,)
 
 
+def test_tick_returns_pre_edge_snapshot_and_advances_n100(subs):
+    d = csm.DividerCounters(subs, 12, 4)
+    before = d.snapshot()
+    assert d.tick() == before
+    assert d.snapshot() != before
+
+
 def test_dt_registered_phase_separation(subs):
     # DT asserts once per period on (u=1, q0=0); registered TC fires one CKL cycle later,
     # with TCN = not TC on every cycle of the period.

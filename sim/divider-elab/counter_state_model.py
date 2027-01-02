@@ -175,10 +175,13 @@ class DividerCounters:
         }
 
     def tick(self):
+        """Advance both counters by one CKL edge and return the pre-edge snapshot."""
         vm = self.m.settle(self.ext)
+        before = self.snapshot(vm)
         va = self.a.settle(dict(self.ext, TC=vm["TC"], TCN=vm["TCN"], TCI=vm["TCI"], TCNI=vm["TCNI"]))
         self.m.latch(vm)
         self.a.latch(va)
+        return before
 
     def limit_cycle(self, max_clocks=200):
         """The periodic joint state cycle reached from the all-zero power-on state."""
@@ -188,11 +191,7 @@ class DividerCounters:
             if key in seen:
                 return hist[seen[key]:]
             seen[key] = len(hist)
-            vm = self.m.settle(self.ext)
-            hist.append(self.snapshot(vm))
-            va = self.a.settle(dict(self.ext, TC=vm["TC"], TCN=vm["TCN"], TCI=vm["TCI"], TCNI=vm["TCNI"]))
-            self.m.latch(vm)
-            self.a.latch(va)
+            hist.append(self.tick())
             key = self._key()
         raise AssertionError("no repeated joint state within %d CKL cycles" % max_clocks)
 
