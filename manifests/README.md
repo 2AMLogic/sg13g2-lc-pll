@@ -94,6 +94,21 @@ and the envelope is the outcome of a second real cold start, submitted on the sa
 `repo-script` lane (group `rs-20261224T111455Z-871a8d7`, pinned klt 0.9.1, on the PR's tree
 `871a8d7` plus an uncommitted job wrapper) and committed unedited.
 
+2026-12-28: a third real cold start re-stamped the envelope after #731 (`scripts/run-loop-power.sh`
+and `sim/loop-power/loop_power.spice.tmpl`: the nominal loop-power bench takes the stage-2 corner
+bench's 3 ns ramp, because the powered DC start does not converge on the #97 divider). Same lane and
+recipe (group `rs-20261228T104256Z-89abf132`, pinned klt 0.9.1 on the tree of `89abf13` plus the
+uncommitted job wrapper, image `ami-001472b34c8e75632`, `c6i.4xlarge` Spot, one launch attempt, no
+reclaim; `cold_start ok in 1626.4s`, 34/34), envelope committed unedited. The manifest cites item 9
+through the inventory's hash, which #731 does not change, so `sg13g2-lc-pll.signoff.json` did not
+move.
+
+On PR #733, the driver and template changed after that run. At `2d386e6`,
+`klt signoff --attest 9 --check` reports drift on the driver (check 8) and deck
+(check 24). Regenerating signoff grades item 9 as `unmet / stale_evidence`.
+Reproducing the committed five-item verdict requires a Spot cold start on the
+corrected bench.
+
 ## Attest envelopes (T1 items 1, 2, 9 and 10)
 
 Four T1 items are evidenced by a `klt signoff --attest` envelope, and all four
